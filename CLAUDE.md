@@ -28,7 +28,7 @@ Specs live in `spec/`, mirroring `src/`, named `<unit>.spec.ts`, and import what
 
 ## Architecture
 
-Layers, in call order (which is also alphabetical): `http` → `mcp` → `services` → `stores`. Nothing imports upward: stores know nothing of services, and services know nothing of MCP.
+Layers, in call order: `http` → `mcp` → `services` → `stores`, with `domain` beneath services. Nothing imports upward: stores know nothing of services, and services know nothing of MCP.
 
 - **`src/server.ts`**: the composition root. It creates the `Vault`, then the services (`createServices`), then the HTTP app.
 - **`src/http/`**: a Hono app. `/mcp` is handled by `createMcpHandler` from the v2 MCP SDK, which is stateless (a fresh `McpServer` per request), so the server can't push notifications. Every route rejects non-localhost `Host` headers, and `/mcp` rejects foreign `Origin` headers.
@@ -38,6 +38,7 @@ Layers, in call order (which is also alphabetical): `http` → `mcp` → `servic
   - `views/<name>/`: `show-<name>.ts` registers the show tool and its `ui://` resource. `app/` holds the browser code (`index.html`, `main.ts`, `render.ts`, `styles.css`). Show tools return their data as text and `structuredContent` too, so the model can discuss what the user sees.
   - `views/shared/`: `theme.css` (the tokens: a green-phosphor terminal in dark, its printout in light), `base.css`, `components.css` (panel, labels, buttons, readouts, signal-bar ratings, activity ramp), `fonts.css` (Doto, Chakra Petch and Azeret Mono, bundled and inlined as woff2, since a view can't load fonts from a URL), browser helpers shared by views (`readouts.ts`, `ratings.ts`, `guards.ts`), and `view-app.ts` (creates and connects the ext-apps `App`, follows the host's theme).
   - `uris.ts`: every URI the server serves. It's browser-safe, so views import URIs from here, never from server modules (which would bundle server code into the view).
+- **`src/domain/`**: the domain model's value objects (e.g. `Callsign`): classes with a private constructor and a static `parse()` that validates and normalizes, serializing to plain strings. Services use them; what crosses to views and the vault stays plain data.
 - **`src/services/<domain>/`**: domain logic. `model.ts` holds types only (views import them), while I/O and logic live in separate files. Band conditions (HamQSL) and solar images (NASA SDO) are fetched and cached in memory here; they don't touch the vault. Band activity is the one live feed: `BandActivityService` opens an MQTT connection to PSKReporter on the first request, keeps a 15-minute window of receptions in memory, and closes after 10 minutes with no requests. Since the server can't push, its view polls the resource every 10 seconds, and that polling also keeps the feed open.
 - **`src/stores/`**: file I/O on the **vault**, a folder of plain, user-owned files in open formats (JSON now, ADIF planned for the logbook). `Vault` does safe writes (temp file, then rename) and refuses paths that escape its root. Stores are classes constructed with a `Vault`, so tests can point one at a temp folder.
 - **The vault's location** is the OS's per-user app data folder plus a layout version: `~/.local/share/shackalope/v1` on Linux, with `Shackalope` folders on macOS and Windows. A future layout gets `v2/` and migrates from `v1/`.
@@ -53,7 +54,7 @@ Hosts fetch a view's HTML over MCP (`resources/read` on its `ui://` URI) and put
 ## Conventions
 
 - **Commits:** a single brief line, with no Claude attribution or trailers. The `attribution` setting in `.claude/settings.json` turns off the automatic trailers.
-- **Imports:** path aliases `@mcp/*`, `@services/*` and `@stores/*` for any import that goes up a folder; same-folder and child imports stay relative. No `.js` extensions (`moduleResolution: "bundler"`). CSS `@import`s stay relative.
+- **Imports:** path aliases `@domain/*`, `@mcp/*`, `@services/*` and `@stores/*` for any import that goes up a folder; same-folder and child imports stay relative. No `.js` extensions (`moduleResolution: "bundler"`). CSS `@import`s stay relative.
 - **TypeScript style** follows Guy's personal style (the `code-typescript-like-guy` skill), enforced for formatting by `.prettierrc`. A Claude Code `PostToolUse` hook (`.claude/hooks/format.ts`) runs Prettier on every file Claude writes or edits; Prettier never rewraps comments or strings, so keep those within 80 columns by hand.
 - **Files** are named for what they hold: one file per tool (`get-…`, `set-…`, `show-…`), resources named for their URI scheme.
 
