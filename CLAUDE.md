@@ -8,16 +8,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
+Six scripts, on purpose: keep it that way rather than adding helpers. The `dev:*` scripts are plumbing that `dev` runs, listed right under it.
+
 - `npm run dev`: builds once, then runs three watchers via `concurrently`:
   - `dev:views`: `vite build --watch` (rebuilds the views)
   - `dev:server`: `node --watch dist/server.js` (the MCP server on `http://localhost:3000/mcp`, restarted when its bundle changes)
   - `dev:preview`: the Vite dev server, hosting the view preview at `http://localhost:5173/preview/`
-- `npm run build`: `rimraf dist && vite build` (server bundle plus one page per view)
+- `npm run build`: type check, then `rimraf dist && vite build` (server bundle plus one page per view). A type error stops it before `dist/` is deleted.
 - `npm start`: runs the built server. `PORT` overrides 3000.
-- `npm run typecheck`: two passes. The root `tsconfig.json` covers server code; `src/mcp/views/tsconfig.json` covers browser code (DOM types, no Node types).
-- `npm run format` / `npm run format:check`: Prettier over the whole project.
+- `npm test`: type check, then Vitest over every spec in `spec/`. `npm test -- spec/<path>/<unit>.spec.ts` runs one unit's spec. A type error anywhere fails it.
+- `npm run check -- src/<path>/<unit>.ts`: the unit check. It runs the unit's spec (`spec/<path>/<unit>.spec.ts`, mirroring `src/`) with coverage scoped to the unit, then mutation tests the unit with Stryker against that spec alone. Both thresholds are 100%, and it fails when either is missed.
+- `npm run format`: Prettier over the whole project.
 
-There are no tests yet; Vitest is planned and should reuse `vite.config.ts` (aliases included).
+The type check is two `tsc` passes, in both `build` and `test`: the root `tsconfig.json` covers server code, specs and scripts; `src/mcp/views/tsconfig.json` covers browser code (DOM types, no Node types). Vite and Vitest strip types without checking them, so nothing else catches a type error.
+
+## Tests
+
+Specs live in `spec/`, mirroring `src/`, named `<unit>.spec.ts`, and import what they test through the path aliases. `vitest.config.ts` merges `vite.config.ts` for those aliases. Its `UNIT_SPEC` environment variable narrows a run to one spec; `scripts/check-unit.ts` sets it so Stryker counts only the unit's own spec. Stryker is configured in `stryker.config.mjs`, which explains why it names a tsconfig that doesn't exist (TypeScript 7 has no JS API). Mark an accepted equivalent mutant with a `// Stryker disable next-line <mutator>: <reason>` comment.
 
 ## Architecture
 

@@ -15,7 +15,14 @@
       "@stores/*": ["./src/stores/*"]
     }
   },
-  "include": ["src", ".claude/hooks", "vite.config.ts"],
+  "include": [
+    "src",
+    "spec",
+    "scripts",
+    ".claude/hooks",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ],
   "exclude": [
     "src/mcp/views/*/app",
     "src/mcp/views/shared",
