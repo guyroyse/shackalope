@@ -1,4 +1,7 @@
 const GRID_SQUARE = /^([A-Ra-r]{2})([0-9]{2})([A-Xa-x]{2})?$/
+const FIELD_LENGTH = 2
+const SQUARE_LENGTH = 4
+const SUBSQUARE_LENGTH = 6
 
 export class GridSquare {
   #text: string
@@ -18,6 +21,18 @@ export class GridSquare {
     return new GridSquare(
       `${field.toUpperCase()}${square}${subsquare.toLowerCase()}`
     )
+  }
+
+  get field(): string {
+    return this.#text.slice(0, FIELD_LENGTH)
+  }
+
+  get square(): GridSquare {
+    return new GridSquare(this.#text.slice(0, SQUARE_LENGTH))
+  }
+
+  get subsquare(): GridSquare | null {
+    return this.#text.length === SUBSQUARE_LENGTH ? this : null
   }
 
   toString(): string {

@@ -255,4 +255,158 @@ describe('GridSquare', () => {
       expect(json).toBe('{"grid":"EN80ab"}')
     })
   })
+
+  describe('field', () => {
+    describe('with a field and a square', () => {
+      it.each([
+        { text: 'EN80', expected: 'EN' },
+        { text: 'AA00', expected: 'AA' },
+        { text: 'RR99', expected: 'RR' }
+      ])('returns $expected for $text', ({ text, expected }) => {
+        const grid = GridSquare.parse(text)
+
+        const field = grid.field
+
+        expect(field).toBe(expected)
+      })
+    })
+
+    describe('with a field, a square and a subsquare', () => {
+      it.each([
+        { text: 'EN80ab', expected: 'EN' },
+        { text: 'AA00aa', expected: 'AA' },
+        { text: 'RR99xx', expected: 'RR' }
+      ])('returns $expected for $text', ({ text, expected }) => {
+        const grid = GridSquare.parse(text)
+
+        const field = grid.field
+
+        expect(field).toBe(expected)
+      })
+    })
+
+    describe('with mixed-case input', () => {
+      it.each([
+        { text: 'en80', expected: 'EN' },
+        { text: 'En80AB', expected: 'EN' },
+        { text: ' eN80aB ', expected: 'EN' }
+      ])('returns the uppercase field for "$text"', ({ text, expected }) => {
+        const grid = GridSquare.parse(text)
+
+        const field = grid.field
+
+        expect(field).toBe(expected)
+      })
+    })
+  })
+
+  describe('square', () => {
+    describe('with a field and a square', () => {
+      it.each(SQUARES)('returns a grid square of %s', text => {
+        const grid = GridSquare.parse(text)
+
+        const square = grid.square
+
+        expect(square.toString()).toBe(text)
+      })
+
+      it('returns a GridSquare', () => {
+        const grid = GridSquare.parse('EN80')
+
+        const square = grid.square
+
+        expect(square).toBeInstanceOf(GridSquare)
+      })
+    })
+
+    describe('with a field, a square and a subsquare', () => {
+      it.each([
+        { text: 'EN80ab', expected: 'EN80' },
+        { text: 'AA00aa', expected: 'AA00' },
+        { text: 'RR99xx', expected: 'RR99' },
+        { text: 'JO01xa', expected: 'JO01' },
+        { text: 'FN31pr', expected: 'FN31' }
+      ])('returns $expected for $text', ({ text, expected }) => {
+        const grid = GridSquare.parse(text)
+
+        const square = grid.square
+
+        expect(square.toString()).toBe(expected)
+      })
+
+      it('returns a GridSquare', () => {
+        const grid = GridSquare.parse('EN80ab')
+
+        const square = grid.square
+
+        expect(square).toBeInstanceOf(GridSquare)
+      })
+
+      it('returns a grid square without a subsquare', () => {
+        const grid = GridSquare.parse('EN80ab')
+
+        const square = grid.square
+
+        expect(square.subsquare).toBeNull()
+      })
+    })
+
+    describe('with mixed-case input', () => {
+      it.each([
+        { text: 'en80', expected: 'EN80' },
+        { text: 'En80AB', expected: 'EN80' },
+        { text: ' eN80aB ', expected: 'EN80' }
+      ])('returns $expected for "$text"', ({ text, expected }) => {
+        const grid = GridSquare.parse(text)
+
+        const square = grid.square
+
+        expect(square.toString()).toBe(expected)
+      })
+    })
+  })
+
+  describe('subsquare', () => {
+    describe('with a field and a square', () => {
+      it.each(SQUARES)('returns null for %s', text => {
+        const grid = GridSquare.parse(text)
+
+        const subsquare = grid.subsquare
+
+        expect(subsquare).toBeNull()
+      })
+    })
+
+    describe('with a field, a square and a subsquare', () => {
+      it.each(SUBSQUARES)('returns a grid square of %s', text => {
+        const grid = GridSquare.parse(text)
+
+        const subsquare = grid.subsquare
+
+        expect(subsquare?.toString()).toBe(text)
+      })
+
+      it('returns a GridSquare', () => {
+        const grid = GridSquare.parse('EN80ab')
+
+        const subsquare = grid.subsquare
+
+        expect(subsquare).toBeInstanceOf(GridSquare)
+      })
+    })
+
+    describe('with mixed-case input', () => {
+      it.each([
+        { text: 'En80AB', expected: 'EN80ab' },
+        { text: 'en80Ab', expected: 'EN80ab' },
+        { text: ' eN80aB ', expected: 'EN80ab' }
+      ])('returns $expected for "$text"', ({ text, expected }) => {
+        const grid = GridSquare.parse(text)
+
+        const subsquare = grid.subsquare
+
+        expect(subsquare?.toString()).toBe(expected)
+      })
+    })
+  })
 })
