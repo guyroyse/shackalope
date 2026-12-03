@@ -424,6 +424,18 @@ describe('Callsign', () => {
       expect(json).toBe('KH6/W1AW')
     })
 
+    it.each([
+      { text: 'W1AW', what: 'a base call only' },
+      { text: 'W1AW/P', what: 'a suffix' },
+      { text: 'KH6/W1AW/P', what: 'a prefix and a suffix' }
+    ])('joins the parts present with $what ($text)', ({ text }) => {
+      const callsign = Callsign.parse(text)
+
+      const json = callsign.toJSON()
+
+      expect(json).toBe(text)
+    })
+
     it('serializes as a plain JSON string', () => {
       const call = Callsign.parse(' kh6/w1aw ')
 

@@ -27,43 +27,49 @@ const ROLE_FITS: Record<Role, (part: string) => boolean> = {
 }
 
 export class Callsign {
-  #text: string
-  #parts: Parts
+  #prefix: string | null
+  #baseCall: string
+  #suffix: string | null
 
-  private constructor(text: string, parts: Parts) {
-    this.#text = text
-    this.#parts = parts
+  private constructor(
+    prefix: string | null,
+    baseCall: string,
+    suffix: string | null
+  ) {
+    this.#prefix = prefix
+    this.#baseCall = baseCall
+    this.#suffix = suffix
   }
 
   static parse(text: string): Callsign {
     const trimmed = text.trim()
     if (trimmed === '') throw new Error("a callsign can't be blank")
 
-    const normalized = trimmed.toUpperCase()
-    const parts = readParts(normalized)
+    const parts = readParts(trimmed.toUpperCase())
     if (!parts) throw new Error(`"${trimmed}" doesn't look like a callsign`)
 
-    return new Callsign(normalized, parts)
+    return new Callsign(parts.prefix, parts.baseCall, parts.suffix)
   }
 
   get prefix(): string | null {
-    return this.#parts.prefix
+    return this.#prefix
   }
 
   get suffix(): string | null {
-    return this.#parts.suffix
+    return this.#suffix
   }
 
   get baseCall(): Callsign {
-    return Callsign.parse(this.#parts.baseCall)
+    return Callsign.parse(this.#baseCall)
   }
 
   toString(): string {
-    return this.#text
+    const parts = [this.#prefix, this.#baseCall, this.#suffix]
+    return parts.filter(part => part !== null).join('/')
   }
 
   toJSON(): string {
-    return this.#text
+    return this.toString()
   }
 }
 
