@@ -34,6 +34,32 @@ const THE_DEFAULT_STATION_RECORD: StationJSON = {
   grid: null
 }
 
+const DATA_THAT_IS_NOT_A_PLAIN_OBJECT = [
+  { data: null, why: 'null' },
+  { data: undefined, why: 'undefined' },
+  { data: 0, why: 'zero' },
+  { data: 42, why: 'a number' },
+  { data: '', why: 'an empty string' },
+  { data: A_CALLSIGN, why: 'a callsign as a string' },
+  { data: JSON.stringify(A_STATION_RECORD), why: 'a JSON string' },
+  { data: true, why: 'true' },
+  { data: false, why: 'false' },
+  { data: [], why: 'an empty array' },
+  { data: [A_STATION_RECORD], why: 'an array holding a record' },
+  {
+    data: Object.assign([], A_STATION_RECORD),
+    why: 'an array with the fields of a record'
+  }
+]
+
+const REJECTED_CALLSIGNS = [
+  { text: 'not a callsign', why: 'words' },
+  { text: 'W1', why: 'no suffix after the digit' },
+  { text: '1234', why: 'only digits' },
+  { text: 'W1AW/P/M', why: 'two suffixes' },
+  { text: 'W1AW!', why: 'punctuation' }
+]
+
 const VALUES_THAT_ARE_NOT_STRINGS = [
   { value: null, why: 'null' },
   { value: undefined, why: 'undefined' },
@@ -43,6 +69,11 @@ const VALUES_THAT_ARE_NOT_STRINGS = [
   { value: false, why: 'false' },
   { value: {}, why: 'an object' },
   { value: [], why: 'an empty array' }
+]
+
+const CALLSIGNS_THAT_ARE_NOT_STRINGS = [
+  ...VALUES_THAT_ARE_NOT_STRINGS,
+  { value: [A_CALLSIGN], why: 'an array holding a callsign' }
 ]
 
 const BLANK_STRINGS = [
@@ -90,6 +121,37 @@ function recordWithout(field: keyof StationJSON): Record<string, unknown> {
 }
 
 describe('Station', () => {
+  describe('DEFAULT_CALLSIGN', () => {
+    it('is a Callsign', () => {
+      const callsign = Station.DEFAULT_CALLSIGN
+
+      expect(callsign).toBeInstanceOf(Callsign)
+    })
+
+    it('reads as N0CALL', () => {
+      const callsign = Station.DEFAULT_CALLSIGN
+
+      expect(callsign.toString()).toBe('N0CALL')
+    })
+
+    it('is the same instance every time it is read', () => {
+      const first = Station.DEFAULT_CALLSIGN
+
+      const second = Station.DEFAULT_CALLSIGN
+
+      expect(second).toBe(first)
+    })
+
+    it('cannot be reassigned', () => {
+      function reassign(): void {
+        /* @ts-expect-error the type check fails unless it is read only */
+        Station.DEFAULT_CALLSIGN = Callsign.parse(A_CALLSIGN)
+      }
+
+      expect(reassign).toBeTypeOf('function')
+    })
+  })
+
   describe('of', () => {
     it('returns a Station', () => {
       const station = aStation()
@@ -325,27 +387,23 @@ describe('Station', () => {
     })
 
     describe('with data that is not a plain object', () => {
-      it.each([
-        { data: null, why: 'null' },
-        { data: undefined, why: 'undefined' },
-        { data: 0, why: 'zero' },
-        { data: 42, why: 'a number' },
-        { data: '', why: 'an empty string' },
-        { data: A_CALLSIGN, why: 'a callsign as a string' },
-        { data: JSON.stringify(A_STATION_RECORD), why: 'a JSON string' },
-        { data: true, why: 'true' },
-        { data: false, why: 'false' },
-        { data: [], why: 'an empty array' },
-        { data: [A_STATION_RECORD], why: 'an array holding a record' },
-        {
-          data: Object.assign([], A_STATION_RECORD),
-          why: 'an array with the fields of a record'
-        }
-      ])('returns the default station for $why', ({ data }) => {
-        const station = Station.fromJSON(data)
+      it.each(DATA_THAT_IS_NOT_A_PLAIN_OBJECT)(
+        'returns the default station for $why',
+        ({ data }) => {
+          const station = Station.fromJSON(data)
 
-        expect(station.toJSON()).toStrictEqual(THE_DEFAULT_STATION_RECORD)
-      })
+          expect(station.toJSON()).toStrictEqual(THE_DEFAULT_STATION_RECORD)
+        }
+      )
+
+      it.each(DATA_THAT_IS_NOT_A_PLAIN_OBJECT)(
+        'gives it DEFAULT_CALLSIGN itself for $why',
+        ({ data }) => {
+          const station = Station.fromJSON(data)
+
+          expect(station.callsign).toBe(Station.DEFAULT_CALLSIGN)
+        }
+      )
     })
 
     describe('with an empty object', () => {
@@ -353,6 +411,12 @@ describe('Station', () => {
         const station = Station.fromJSON({})
 
         expect(station.toJSON()).toStrictEqual(THE_DEFAULT_STATION_RECORD)
+      })
+
+      it('gives it DEFAULT_CALLSIGN itself', () => {
+        const station = Station.fromJSON({})
+
+        expect(station.callsign).toBe(Station.DEFAULT_CALLSIGN)
       })
     })
 
@@ -368,6 +432,19 @@ describe('Station', () => {
         const station = Station.fromJSON(record)
 
         expect(station.toJSON()).toStrictEqual(THE_DEFAULT_STATION_RECORD)
+      })
+
+      it('gives it DEFAULT_CALLSIGN itself', () => {
+        const record = {
+          callsign: 'not a callsign',
+          operatorName: '   ',
+          qth: 42,
+          grid: 'ZZ99'
+        }
+
+        const station = Station.fromJSON(record)
+
+        expect(station.callsign).toBe(Station.DEFAULT_CALLSIGN)
       })
     })
 
@@ -387,17 +464,23 @@ describe('Station', () => {
     })
 
     describe('with a callsign that Callsign.parse rejects', () => {
-      it.each([
-        { text: 'not a callsign', why: 'words' },
-        { text: 'W1', why: 'no suffix after the digit' },
-        { text: '1234', why: 'only digits' },
-        { text: 'W1AW/P/M', why: 'two suffixes' },
-        { text: 'W1AW!', why: 'punctuation' }
-      ])('returns N0CALL for $why ($text)', ({ text }) => {
-        const station = Station.fromJSON(recordWith({ callsign: text }))
+      it.each(REJECTED_CALLSIGNS)(
+        'returns N0CALL for $why ($text)',
+        ({ text }) => {
+          const station = Station.fromJSON(recordWith({ callsign: text }))
 
-        expect(station.callsign.toString()).toBe('N0CALL')
-      })
+          expect(station.callsign.toString()).toBe('N0CALL')
+        }
+      )
+
+      it.each(REJECTED_CALLSIGNS)(
+        'returns DEFAULT_CALLSIGN itself for $why ($text)',
+        ({ text }) => {
+          const station = Station.fromJSON(recordWith({ callsign: text }))
+
+          expect(station.callsign).toBe(Station.DEFAULT_CALLSIGN)
+        }
+      )
     })
 
     describe('with a blank callsign', () => {
@@ -406,17 +489,35 @@ describe('Station', () => {
 
         expect(station.callsign.toString()).toBe('N0CALL')
       })
+
+      it.each(BLANK_STRINGS)(
+        'returns DEFAULT_CALLSIGN itself for $why',
+        ({ value }) => {
+          const station = Station.fromJSON(recordWith({ callsign: value }))
+
+          expect(station.callsign).toBe(Station.DEFAULT_CALLSIGN)
+        }
+      )
     })
 
     describe('with a callsign that is not a string', () => {
-      it.each([
-        ...VALUES_THAT_ARE_NOT_STRINGS,
-        { value: [A_CALLSIGN], why: 'an array holding a callsign' }
-      ])('returns N0CALL for $why', ({ value }) => {
-        const station = Station.fromJSON(recordWith({ callsign: value }))
+      it.each(CALLSIGNS_THAT_ARE_NOT_STRINGS)(
+        'returns N0CALL for $why',
+        ({ value }) => {
+          const station = Station.fromJSON(recordWith({ callsign: value }))
 
-        expect(station.callsign.toString()).toBe('N0CALL')
-      })
+          expect(station.callsign.toString()).toBe('N0CALL')
+        }
+      )
+
+      it.each(CALLSIGNS_THAT_ARE_NOT_STRINGS)(
+        'returns DEFAULT_CALLSIGN itself for $why',
+        ({ value }) => {
+          const station = Station.fromJSON(recordWith({ callsign: value }))
+
+          expect(station.callsign).toBe(Station.DEFAULT_CALLSIGN)
+        }
+      )
     })
 
     describe('without a callsign', () => {
@@ -424,6 +525,12 @@ describe('Station', () => {
         const station = Station.fromJSON(recordWithout('callsign'))
 
         expect(station.callsign.toString()).toBe('N0CALL')
+      })
+
+      it('returns DEFAULT_CALLSIGN itself', () => {
+        const station = Station.fromJSON(recordWithout('callsign'))
+
+        expect(station.callsign).toBe(Station.DEFAULT_CALLSIGN)
       })
     })
 

@@ -15,8 +15,6 @@ export type StationChanges = {
   grid?: string
 }
 
-const DEFAULT_CALLSIGN = 'N0CALL'
-
 export class StationService {
   #store: StationStorage
 
@@ -54,7 +52,7 @@ export function describeStation(station: Station): string {
 }
 
 function toCallsign(text: string): Callsign {
-  return Callsign.parse(text.trim() || DEFAULT_CALLSIGN)
+  return text.trim() ? Callsign.parse(text) : Station.DEFAULT_CALLSIGN
 }
 
 function toText(text: string): string | null {

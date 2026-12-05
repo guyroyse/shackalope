@@ -15,7 +15,6 @@ type StationFields = {
   grid: GridSquare | null
 }
 
-const DEFAULT_CALLSIGN = 'N0CALL'
 const EXTENDED_LOCATOR = /^(\S{6})\d{2}(?:[A-X]{2})?$/i
 
 export class Station {
@@ -23,6 +22,8 @@ export class Station {
   #operatorName: string | null
   #qth: string | null
   #grid: GridSquare | null
+
+  static readonly DEFAULT_CALLSIGN = Callsign.parse('N0CALL')
 
   private constructor(fields: StationFields) {
     this.#callsign = fields.callsign
@@ -81,7 +82,7 @@ function readCallsign(value: unknown): Callsign {
   try {
     return Callsign.parse(trimmedText(value))
   } catch {
-    return Callsign.parse(DEFAULT_CALLSIGN)
+    return Station.DEFAULT_CALLSIGN
   }
 }
 
