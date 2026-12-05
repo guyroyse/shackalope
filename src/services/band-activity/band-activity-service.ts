@@ -1,9 +1,10 @@
+import type { Coordinates } from '@domain/coordinates'
+import type { GridSquare } from '@domain/grid-square'
 import type { Station } from '@domain/station'
 
 import { ActivityWindow } from './activity-window'
 import { squaresWithin } from './grid-squares'
-import { distanceKm, locatorCenter } from './maidenhead'
-import type { Coordinates } from './maidenhead'
+import { distanceKm, gridCenter, locatorCenter } from './maidenhead'
 import { BANDS, CONTINENTS } from './model'
 import type { BandActivity, FeedState, ReceiverArea, Reception } from './model'
 
@@ -59,7 +60,7 @@ export class BandActivityService {
     const now = this.#now()
     this.#lastAsked = now
 
-    const { grid } = (await this.#station.get()).toJSON()
+    const { grid } = await this.#station.get()
 
     if (grid === null) {
       this.#stop()
@@ -85,18 +86,18 @@ export class BandActivityService {
 
   /* reconnects only when the station's grid changes; an area means the
      feed is open, since only stopping closes it */
-  #listenNear(grid: string, now: number) {
-    if (this.#area?.grid === grid) return
+  #listenNear(grid: GridSquare, now: number) {
+    const name = grid.toString()
+    if (this.#area?.grid === name) return
 
-    /* a station's grid is always a grid square, so always a locator */
-    const center = locatorCenter(grid)!
+    const center = gridCenter(grid)
 
     this.#window.clear()
     this.#feed.connect(squaresWithin(center, RADIUS_KM), reception =>
       this.#hear(reception)
     )
 
-    this.#area = { grid, radiusMiles: RADIUS_MILES }
+    this.#area = { grid: name, radiusMiles: RADIUS_MILES }
     this.#center = center
     this.#listeningSince = now
   }

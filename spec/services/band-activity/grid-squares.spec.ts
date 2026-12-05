@@ -1,22 +1,19 @@
 import { describe, expect, it } from 'vitest'
 
+import { Coordinates } from '@domain/coordinates'
 import { squaresWithin } from '@services/band-activity/grid-squares'
 
-import type { Coordinates } from '@services/band-activity/maidenhead'
-
-const MID_FN31: Coordinates = { latitude: 41.5, longitude: -73 }
-const MID_JJ00: Coordinates = { latitude: 0.5, longitude: 1 }
-const MID_AA00: Coordinates = { latitude: -89.5, longitude: -179 }
-const MID_RR99: Coordinates = { latitude: 89.5, longitude: 179 }
-const A_SQUARE_CORNER: Coordinates = { latitude: 41, longitude: -72 }
-const THE_NORTH_POLE: Coordinates = { latitude: 90, longitude: 0 }
-const THE_SOUTH_POLE: Coordinates = { latitude: -90, longitude: 0 }
-const ON_THE_ANTIMERIDIAN: Coordinates = { latitude: 0, longitude: 180 }
-const ON_THE_ANTIMERIDIAN_WEST: Coordinates = { latitude: 0, longitude: -180 }
-const NEAR_THE_ANTIMERIDIAN: Coordinates = { latitude: 0, longitude: 179.5 }
-const THE_ORIGIN: Coordinates = { latitude: 0, longitude: 0 }
-const OFF_THE_GLOBE: Coordinates = { latitude: 100, longitude: 200 }
-const NO_LATITUDE: Coordinates = { latitude: NaN, longitude: -73 }
+const MID_FN31 = Coordinates.of(41.5, -73)
+const MID_JJ00 = Coordinates.of(0.5, 1)
+const MID_AA00 = Coordinates.of(-89.5, -179)
+const MID_RR99 = Coordinates.of(89.5, 179)
+const A_SQUARE_CORNER = Coordinates.of(41, -72)
+const THE_NORTH_POLE = Coordinates.of(90, 0)
+const THE_SOUTH_POLE = Coordinates.of(-90, 0)
+const ON_THE_ANTIMERIDIAN = Coordinates.of(0, 180)
+const ON_THE_ANTIMERIDIAN_WEST = Coordinates.of(0, -180)
+const NEAR_THE_ANTIMERIDIAN = Coordinates.of(0, 179.5)
+const THE_ORIGIN = Coordinates.of(0, 0)
 
 /* the distances from MID_JJ00 to its square's north and east edges, as
    distanceKm computes them */
@@ -62,12 +59,6 @@ describe('squaresWithin (characterization)', () => {
 
       expect(squares).toStrictEqual(touching)
     })
-
-    it('returns no squares for a point off the globe', () => {
-      const squares = squaresWithin(OFF_THE_GLOBE, 0)
-
-      expect(squares).toStrictEqual([])
-    })
   })
 
   describe('with a negative radius', () => {
@@ -81,14 +72,6 @@ describe('squaresWithin (characterization)', () => {
   describe('with a radius that is not a number', () => {
     it('returns no squares', () => {
       const squares = squaresWithin(MID_FN31, NaN)
-
-      expect(squares).toStrictEqual([])
-    })
-  })
-
-  describe('with a center that is not a number', () => {
-    it('returns no squares', () => {
-      const squares = squaresWithin(NO_LATITUDE, 1000)
 
       expect(squares).toStrictEqual([])
     })

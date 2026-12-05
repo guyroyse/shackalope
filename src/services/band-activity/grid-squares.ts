@@ -1,5 +1,6 @@
+import { Coordinates } from '@domain/coordinates'
+
 import { distanceKm } from './maidenhead'
-import type { Coordinates } from './maidenhead'
 
 const LETTER_A = 'A'.charCodeAt(0)
 
@@ -35,10 +36,10 @@ function nearestPoint(
   const west = column * SQUARE_WIDTH - 180
   const south = row * SQUARE_HEIGHT - 90
 
-  return {
-    latitude: clamp(center.latitude, south, south + SQUARE_HEIGHT),
-    longitude: clamp(center.longitude, west, west + SQUARE_WIDTH)
-  }
+  return Coordinates.of(
+    clamp(center.latitude, south, south + SQUARE_HEIGHT),
+    clamp(center.longitude, west, west + SQUARE_WIDTH)
+  )
 }
 
 function squareName(column: number, row: number): string {

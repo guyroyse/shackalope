@@ -1,30 +1,93 @@
 import { describe, expect, it } from 'vitest'
 
-import { distanceKm, locatorCenter } from '@services/band-activity/maidenhead'
-
-import type { Coordinates } from '@services/band-activity/maidenhead'
+import { Coordinates } from '@domain/coordinates'
+import { GridSquare } from '@domain/grid-square'
+import {
+  distanceKm,
+  gridCenter,
+  locatorCenter
+} from '@services/band-activity/maidenhead'
 
 /* decimal places for toBeCloseTo, where the result is a fraction that
    binary floating point can't hold exactly */
 const DEGREE_PRECISION = 9
 const KM_PRECISION = 6
 
-const THE_ORIGIN: Coordinates = { latitude: 0, longitude: 0 }
-const ONE_DEGREE_EAST: Coordinates = { latitude: 0, longitude: 1 }
-const ONE_DEGREE_NORTH: Coordinates = { latitude: 1, longitude: 0 }
-const THE_ANTIPODE: Coordinates = { latitude: 0, longitude: 180 }
-const THE_NORTH_POLE: Coordinates = { latitude: 90, longitude: 0 }
-const THE_SOUTH_POLE: Coordinates = { latitude: -90, longitude: 0 }
-const HARTFORD: Coordinates = { latitude: 41.7, longitude: -72.7 }
-const LONDON: Coordinates = { latitude: 51.5, longitude: -0.1 }
-const SYDNEY: Coordinates = { latitude: -33.9, longitude: 151.2 }
-const NEW_YORK: Coordinates = { latitude: 40.7, longitude: -74 }
-const WEST_OF_THE_ANTIMERIDIAN: Coordinates = { latitude: 0, longitude: 170 }
-const EAST_OF_THE_ANTIMERIDIAN: Coordinates = { latitude: 0, longitude: -170 }
-const SIXTY_NORTH: Coordinates = { latitude: 60, longitude: 0 }
-const SIXTY_NORTH_TEN_EAST: Coordinates = { latitude: 60, longitude: 10 }
+const THE_ORIGIN = Coordinates.of(0, 0)
+const ONE_DEGREE_EAST = Coordinates.of(0, 1)
+const ONE_DEGREE_NORTH = Coordinates.of(1, 0)
+const THE_ANTIPODE = Coordinates.of(0, 180)
+const THE_NORTH_POLE = Coordinates.of(90, 0)
+const THE_SOUTH_POLE = Coordinates.of(-90, 0)
+const HARTFORD = Coordinates.of(41.7, -72.7)
+const LONDON = Coordinates.of(51.5, -0.1)
+const SYDNEY = Coordinates.of(-33.9, 151.2)
+const NEW_YORK = Coordinates.of(40.7, -74)
+const WEST_OF_THE_ANTIMERIDIAN = Coordinates.of(0, 170)
+const EAST_OF_THE_ANTIMERIDIAN = Coordinates.of(0, -170)
+const SIXTY_NORTH = Coordinates.of(60, 0)
+const SIXTY_NORTH_TEN_EAST = Coordinates.of(60, 10)
 
-describe('locatorCenter (characterization)', () => {
+describe('gridCenter', () => {
+  describe('with a 4-character square', () => {
+    it.each([
+      { grid: 'AA00', center: { latitude: -89.5, longitude: -179 } },
+      { grid: 'RR99', center: { latitude: 89.5, longitude: 179 } },
+      { grid: 'FN31', center: { latitude: 41.5, longitude: -73 } },
+      { grid: 'fn31', center: { latitude: 41.5, longitude: -73 } }
+    ])('returns the exact center of $grid', ({ grid, center }) => {
+      const coordinates = gridCenter(GridSquare.parse(grid))
+
+      expect(coordinates.latitude).toBe(center.latitude)
+      expect(coordinates.longitude).toBe(center.longitude)
+    })
+  })
+
+  describe('with a 6-character subsquare', () => {
+    it.each([
+      {
+        grid: 'FN31pr',
+        center: { latitude: 41.72916666666667, longitude: -72.70833333333333 }
+      },
+      {
+        grid: 'fn31PR',
+        center: { latitude: 41.72916666666667, longitude: -72.70833333333333 }
+      },
+      {
+        grid: 'AA00aa',
+        center: { latitude: -89.97916666666667, longitude: -179.95833333333334 }
+      },
+      {
+        grid: 'RR99xx',
+        center: { latitude: 89.97916666666666, longitude: 179.95833333333331 }
+      }
+    ])('returns the center of $grid', ({ grid, center }) => {
+      const coordinates = gridCenter(GridSquare.parse(grid))
+
+      expect(coordinates.latitude).toBeCloseTo(
+        center.latitude,
+        DEGREE_PRECISION
+      )
+      expect(coordinates.longitude).toBeCloseTo(
+        center.longitude,
+        DEGREE_PRECISION
+      )
+    })
+  })
+
+  describe('with any grid square', () => {
+    it.each([{ grid: 'FN31' }, { grid: 'FN31pr' }])(
+      'returns Coordinates for $grid',
+      ({ grid }) => {
+        const coordinates = gridCenter(GridSquare.parse(grid))
+
+        expect(coordinates).toBeInstanceOf(Coordinates)
+      }
+    )
+  })
+})
+
+describe('locatorCenter', () => {
   describe('with a 2-character field', () => {
     it.each([
       { locator: 'AA', center: { latitude: -85, longitude: -170 } },
@@ -34,7 +97,8 @@ describe('locatorCenter (characterization)', () => {
     ])('returns the exact center of $locator', ({ locator, center }) => {
       const coordinates = locatorCenter(locator)
 
-      expect(coordinates).toStrictEqual(center)
+      expect(coordinates?.latitude).toBe(center.latitude)
+      expect(coordinates?.longitude).toBe(center.longitude)
     })
   })
 
@@ -47,7 +111,8 @@ describe('locatorCenter (characterization)', () => {
     ])('returns the exact center of $locator', ({ locator, center }) => {
       const coordinates = locatorCenter(locator)
 
-      expect(coordinates).toStrictEqual(center)
+      expect(coordinates?.latitude).toBe(center.latitude)
+      expect(coordinates?.longitude).toBe(center.longitude)
     })
   })
 
@@ -151,6 +216,20 @@ describe('locatorCenter (characterization)', () => {
     })
   })
 
+  describe('with a locator of any length', () => {
+    it.each([
+      { locator: 'FN' },
+      { locator: 'FN31' },
+      { locator: 'FN31pr' },
+      { locator: 'FN31pr45' },
+      { locator: 'FN31pr45ab' }
+    ])('returns Coordinates for $locator', ({ locator }) => {
+      const coordinates = locatorCenter(locator)
+
+      expect(coordinates).toBeInstanceOf(Coordinates)
+    })
+  })
+
   describe('with something that is not a locator', () => {
     it.each([
       { locator: '' },
@@ -180,7 +259,7 @@ describe('locatorCenter (characterization)', () => {
   })
 })
 
-describe('distanceKm (characterization)', () => {
+describe('distanceKm', () => {
   describe('between a point and itself', () => {
     it.each([
       { name: 'the origin', point: THE_ORIGIN },

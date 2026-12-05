@@ -1,7 +1,6 @@
-export type Coordinates = {
-  latitude: number
-  longitude: number
-}
+import type { GridSquare } from '@domain/grid-square'
+
+import { Coordinates } from '@domain/coordinates'
 
 /* pairs alternate letters and digits: field (A–R), square (0–9), subsquare
    (a–x), extended square (0–9), and so on; 4 to 10 characters in practice */
@@ -12,10 +11,31 @@ const EARTH_RADIUS_KM = 6371
 /* each pair divides the one before: letters by 18 or 24, digits by 10 */
 const DIVISIONS = [18, 10, 24, 10, 24]
 
+/* the center of the grid square's area */
+export function gridCenter(grid: GridSquare): Coordinates {
+  return centerOf(grid.toString())
+}
+
 /* the center of the locator's area, or null if it isn't a locator */
 export function locatorCenter(locator: string): Coordinates | null {
-  if (!LOCATOR.test(locator)) return null
+  return LOCATOR.test(locator) ? centerOf(locator) : null
+}
 
+/* great-circle distance, by the haversine formula */
+export function distanceKm(from: Coordinates, to: Coordinates): number {
+  const latitudeChange = radians(to.latitude - from.latitude)
+  const longitudeChange = radians(to.longitude - from.longitude)
+
+  const haversine =
+    Math.sin(latitudeChange / 2) ** 2 +
+    Math.cos(radians(from.latitude)) *
+      Math.cos(radians(to.latitude)) *
+      Math.sin(longitudeChange / 2) ** 2
+
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(haversine))
+}
+
+function centerOf(locator: string): Coordinates {
   const upper = locator.toUpperCase()
   let longitude = -180
   let latitude = -90
@@ -31,21 +51,7 @@ export function locatorCenter(locator: string): Coordinates | null {
     latitude += height * pairValue(upper[pair * 2 + 1])
   }
 
-  return { latitude: latitude + height / 2, longitude: longitude + width / 2 }
-}
-
-/* great-circle distance, by the haversine formula */
-export function distanceKm(from: Coordinates, to: Coordinates): number {
-  const latitudeChange = radians(to.latitude - from.latitude)
-  const longitudeChange = radians(to.longitude - from.longitude)
-
-  const haversine =
-    Math.sin(latitudeChange / 2) ** 2 +
-    Math.cos(radians(from.latitude)) *
-      Math.cos(radians(to.latitude)) *
-      Math.sin(longitudeChange / 2) ** 2
-
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(haversine))
+  return Coordinates.of(latitude + height / 2, longitude + width / 2)
 }
 
 function pairValue(character: string): number {
