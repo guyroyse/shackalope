@@ -1,4 +1,5 @@
 import { HamQSL_Source } from '@sources/hamqsl-source'
+import { PSKReporterFeed } from '@sources/pskreporter-feed'
 import { SDO_ImageSource } from '@sources/sdo-image-source'
 import { WebImageSource } from '@sources/web-image-source'
 import { CardImageFileStore } from '@stores/card-image-file-store'
@@ -30,7 +31,11 @@ export function createServices(vault: FolderVault): Services {
       new WebImageSource(),
       Math.random
     ),
-    bandActivity: new BandActivityService(station),
+    bandActivity: new BandActivityService(
+      station,
+      new PSKReporterFeed(),
+      Date.now
+    ),
     bandConditions: new BandConditionsService(new HamQSL_Source(), Date.now),
     solarImages: new SolarImageService(new SDO_ImageSource(), Date.now)
   }

@@ -1,12 +1,24 @@
-import type { StationService } from '@services/station/station-service'
-import { PSKReporterFeed } from '@sources/pskreporter-feed'
+import type { Station } from '@domain/station'
 
 import { ActivityWindow } from './activity-window'
 import { squaresWithin } from './grid-squares'
 import { distanceKm, locatorCenter } from './maidenhead'
 import type { Coordinates } from './maidenhead'
 import { BANDS, CONTINENTS } from './model'
-import type { BandActivity, ReceiverArea, Reception } from './model'
+import type { BandActivity, FeedState, ReceiverArea, Reception } from './model'
+
+/* what BandActivityService needs to learn where the station is */
+export type StationLookup = {
+  get(): Promise<Station>
+}
+
+/* what BandActivityService needs from a feed of reception reports */
+export type ReceptionFeed = {
+  readonly open: boolean
+  readonly state: FeedState | null
+  connect(squares: string[], onReception: (reception: Reception) => void): void
+  close(): void
+}
 
 const SOURCE = 'PSKReporter (pskreporter.info), via its MQTT feed'
 const WINDOW_MINUTES = 15
@@ -26,31 +38,33 @@ const IDLE_CHECK_MS = 60 * 1000
 /* listens to PSKReporter only while someone wants band activity: the
    first snapshot opens the feed, and going unasked-for closes it */
 export class BandActivityService {
-  #station: StationService
-  #feed = new PSKReporterFeed()
+  #station: StationLookup
+  #feed: ReceptionFeed
+  #now: () => number
   #window = new ActivityWindow(WINDOW_MS)
   #area: ReceiverArea | null = null
   #center: Coordinates | null = null
   #listeningSince: number | null = null
   #lastAsked = 0
 
-  constructor(station: StationService) {
+  constructor(station: StationLookup, feed: ReceptionFeed, now: () => number) {
     this.#station = station
+    this.#feed = feed
+    this.#now = now
 
     setInterval(() => this.#closeIfIdle(), IDLE_CHECK_MS).unref()
   }
 
   async snapshot(): Promise<BandActivity> {
-    const now = Date.now()
+    const now = this.#now()
     this.#lastAsked = now
 
     const { grid } = (await this.#station.get()).toJSON()
-    const center = grid === null ? null : locatorCenter(grid)
 
-    if (grid === null || center === null) {
+    if (grid === null) {
       this.#stop()
     } else {
-      this.#listenNear(grid, center)
+      this.#listenNear(grid, now)
     }
 
     const { receivers, cells } = this.#window.tally(now)
@@ -69,9 +83,13 @@ export class BandActivityService {
     }
   }
 
-  /* reconnects only when the station's grid changes */
-  #listenNear(grid: string, center: Coordinates) {
-    if (this.#feed.open && this.#area?.grid === grid) return
+  /* reconnects only when the station's grid changes; an area means the
+     feed is open, since only stopping closes it */
+  #listenNear(grid: string, now: number) {
+    if (this.#area?.grid === grid) return
+
+    /* a station's grid is always a grid square, so always a locator */
+    const center = locatorCenter(grid)!
 
     this.#window.clear()
     this.#feed.connect(squaresWithin(center, RADIUS_KM), reception =>
@@ -80,7 +98,7 @@ export class BandActivityService {
 
     this.#area = { grid, radiusMiles: RADIUS_MILES }
     this.#center = center
-    this.#listeningSince = Date.now()
+    this.#listeningSince = now
   }
 
   /* the broker sends whole squares, so the circle's edge is cut here */
@@ -93,7 +111,7 @@ export class BandActivityService {
   }
 
   #closeIfIdle() {
-    if (this.#feed.open && Date.now() - this.#lastAsked > IDLE_TIMEOUT_MS)
+    if (this.#feed.open && this.#now() - this.#lastAsked > IDLE_TIMEOUT_MS)
       this.#stop()
   }
 
