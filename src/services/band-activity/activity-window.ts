@@ -80,11 +80,7 @@ export class ActivityWindow {
       ({ heardAt }) => heardAt >= cutoff
     )
 
-    if (firstKept === -1) {
-      this.#receptions = []
-    } else if (firstKept > 0) {
-      this.#receptions = this.#receptions.slice(firstKept)
-    }
+    this.#receptions = firstKept === -1 ? [] : this.#receptions.slice(firstKept)
   }
 }
 
