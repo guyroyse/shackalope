@@ -2,7 +2,7 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
 import { McpServer } from '@modelcontextprotocol/server'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { registerSaveQSL_ImageAction } from '@mcp/actions/save-qsl-image'
+import { registerSaveQSL_ImageAction } from '@inbound/mcp/actions/save-qsl-image'
 import { toImageName } from '@services/qsl-card/card-image-service'
 
 import type { CardImageManagement } from '@services/qsl-card/card-image-service'

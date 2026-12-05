@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { describeCard } from '@services/qsl-card/summary'
+import { describeCard } from '@inbound/mcp/card-description'
 
 import type { StationJSON } from '@domain/station'
 import type { Contact, QSL_Card } from '@services/qsl-card/model'

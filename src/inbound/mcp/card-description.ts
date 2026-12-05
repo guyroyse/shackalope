@@ -1,4 +1,4 @@
-import type { QSL_Card } from './model'
+import type { QSL_Card } from '@services/qsl-card/model'
 
 export function describeCard({ station, contact, image }: QSL_Card): string {
   const where = [

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Callsign } from '@domain/callsign'
 import { GridSquare } from '@domain/grid-square'
 import { Station } from '@domain/station'
-import { registerQSL_CardView } from '@mcp/views/qsl-card/show-qsl-card'
+import { registerQSL_CardView } from '@inbound/mcp/views/qsl-card/show-qsl-card'
 import { toImageName } from '@services/qsl-card/card-image-service'
 
 import type { CardImageManagement } from '@services/qsl-card/card-image-service'
