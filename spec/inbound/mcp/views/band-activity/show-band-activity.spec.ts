@@ -6,7 +6,6 @@ import { registerBandActivityView } from '@inbound/mcp/views/band-activity/show-
 
 import type { BandActivityMonitoring } from '@services/band-activity/band-activity-service'
 import type { ActivityCell, BandActivity } from '@services/band-activity/model'
-import type { Services } from '@services/services'
 
 const SERVER_INFO = { name: 'band-activity-view-spec', version: '1.0.0' }
 const CLIENT_INFO = { name: 'band-activity-view-spec-host', version: '1.0.0' }
@@ -121,19 +120,105 @@ const THE_BAND_ACTIVITY_VIEW_RESOURCE = {
   mimeType: 'text/html;profile=mcp-app'
 }
 
-/* suspected oddities: the description keeps the source's hard line breaks,
-   there's no input schema beyond an empty object, and the tool returns
-   structured content with no output schema */
+const A_NUMBER = { type: 'number' }
+const A_STRING = { type: 'string' }
+const NULLABLE_STRING = { type: ['string', 'null'] }
+
+const A_CONTINENT = {
+  type: 'string',
+  enum: ['NA', 'SA', 'EU', 'AF', 'AS', 'OC']
+}
+
+const THE_BAND_ACTIVITY_JSON_SCHEMA = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  type: 'object',
+  properties: {
+    source: A_STRING,
+    updated: A_STRING,
+    windowMinutes: A_NUMBER,
+    area: {
+      anyOf: [
+        {
+          type: 'object',
+          properties: { grid: A_STRING, radiusMiles: A_NUMBER },
+          required: ['grid', 'radiusMiles'],
+          additionalProperties: false
+        },
+        { type: 'null' }
+      ]
+    },
+    feed: {
+      anyOf: [
+        { type: 'string', enum: ['connecting', 'connected', 'reconnecting'] },
+        { type: 'null' }
+      ]
+    },
+    listeningSince: NULLABLE_STRING,
+    receivers: A_NUMBER,
+    bands: { type: 'array', items: A_STRING },
+    continents: { type: 'array', items: A_CONTINENT },
+    cells: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          band: A_STRING,
+          continent: A_CONTINENT,
+          reports: A_NUMBER,
+          stations: A_NUMBER,
+          strongest: {
+            type: 'object',
+            properties: { callsign: A_STRING, grid: A_STRING, snr: A_NUMBER },
+            required: ['callsign', 'grid', 'snr'],
+            additionalProperties: false
+          },
+          lastHeard: A_STRING
+        },
+        required: [
+          'band',
+          'continent',
+          'reports',
+          'stations',
+          'strongest',
+          'lastHeard'
+        ],
+        additionalProperties: false
+      }
+    }
+  },
+  required: [
+    'source',
+    'updated',
+    'windowMinutes',
+    'area',
+    'feed',
+    'listeningSince',
+    'receivers',
+    'bands',
+    'continents',
+    'cells'
+  ],
+  additionalProperties: false
+}
+
+const THREE_UNNAMED_ARGUMENTS = {
+  band: '20m',
+  continent: 'EU',
+  radiusMiles: 100
+}
+
 const THE_SHOW_BAND_ACTIVITY_TOOL = {
   name: 'show_band_activity',
   title: 'Show Band Activity',
-  description: `Shows the user a live grid of band activity near this
-station: bands down the side, continents across the top, each cell shaded by
-how many stations on that continent PSKReporter receivers within 250 miles
-of the station's grid have heard on that band in the last 15 minutes. The
-view keeps itself up to date. Also returns the data, so you can discuss it.
-Use get_band_activity if you only need the data.`,
-  inputSchema: { type: 'object', properties: {} },
+  description:
+    "Shows the user a live grid of band activity near this station: bands down the side, continents across the top, each cell shaded by how many stations on that continent PSKReporter receivers within 250 miles of the station's grid have heard on that band in the last 15 minutes. The view keeps itself up to date. Also returns the data, so you can discuss it. Use get_band_activity if you only need the data.",
+  inputSchema: {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: {},
+    additionalProperties: false
+  },
+  outputSchema: THE_BAND_ACTIVITY_JSON_SCHEMA,
   annotations: { readOnlyHint: true, openWorldHint: true },
   _meta: {
     ui: { resourceUri: 'ui://band-activity/band-activity.html' },
@@ -281,7 +366,7 @@ async function connectWith(
     InMemoryTransport.createLinkedPair()
 
   server = new McpServer(SERVER_INFO)
-  registerBandActivityView(server, { bandActivity } as unknown as Services)
+  registerBandActivityView(server, bandActivity)
   client = new Client(CLIENT_INFO)
 
   await server.connect(serverTransport)
@@ -346,7 +431,7 @@ describe('registerBandActivityView', () => {
   })
 
   describe('the show_band_activity tool', () => {
-    it('is listed with its title, description as written, empty input schema, hints, and view URI', async () => {
+    it('is listed with its title, one-line description, strict input schema, output schema, hints, and view URI', async () => {
       const host = await connectMonitoring(SOME_ACTIVITY_HEARD)
 
       const { tools } = await host.listTools()
@@ -411,9 +496,7 @@ describe('registerBandActivityView', () => {
     })
 
     describe('with an argument it does not name', () => {
-      /* suspected oddity: with no input schema, unknown arguments are
-         ignored rather than refused */
-      it('ignores it and returns the activity', async () => {
+      it('returns an input validation error result naming the argument', async () => {
         const host = await connectMonitoring(SOME_ACTIVITY_JUST_CONNECTING)
 
         const result = await host.callTool({
@@ -422,9 +505,63 @@ describe('registerBandActivityView', () => {
         })
 
         expect(result).toEqual({
-          content: [{ type: 'text', text: THE_JUST_CONNECTING_SUMMARY }],
-          structuredContent: THE_ACTIVITY_JUST_CONNECTING_JSON
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool show_band_activity: Unrecognized key: "radiusMiles"'
+            }
+          ],
+          isError: true
         })
+      })
+
+      it('never takes a snapshot', async () => {
+        const bandActivity = new FakeBandActivityMonitoring(
+          SOME_ACTIVITY_JUST_CONNECTING
+        )
+        const host = await connectWith(bandActivity)
+
+        await host.callTool({
+          name: 'show_band_activity',
+          arguments: { radiusMiles: 100 }
+        })
+
+        expect(bandActivity.snapshots).toEqual(0)
+      })
+    })
+
+    describe('with three arguments it does not name', () => {
+      it('returns an input validation error result naming all three', async () => {
+        const host = await connectMonitoring(SOME_ACTIVITY_JUST_CONNECTING)
+
+        const result = await host.callTool({
+          name: 'show_band_activity',
+          arguments: THREE_UNNAMED_ARGUMENTS
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool show_band_activity: Unrecognized keys: "band", "continent", "radiusMiles"'
+            }
+          ],
+          isError: true
+        })
+      })
+
+      it('never takes a snapshot', async () => {
+        const bandActivity = new FakeBandActivityMonitoring(
+          SOME_ACTIVITY_JUST_CONNECTING
+        )
+        const host = await connectWith(bandActivity)
+
+        await host.callTool({
+          name: 'show_band_activity',
+          arguments: THREE_UNNAMED_ARGUMENTS
+        })
+
+        expect(bandActivity.snapshots).toEqual(0)
       })
     })
 

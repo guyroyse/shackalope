@@ -6,7 +6,6 @@ import { registerBandConditionsQuery } from '@inbound/mcp/queries/band-condition
 
 import type { BandConditionsReporting } from '@services/band-conditions/band-conditions-service'
 import type { BandConditions } from '@services/band-conditions/model'
-import type { Services } from '@services/services'
 
 const SERVER_INFO = { name: 'band-conditions-query-spec', version: '1.0.0' }
 const CLIENT_INFO = {
@@ -81,21 +80,106 @@ const THE_BAND_CONDITIONS_RESOURCE = {
   mimeType: 'application/json'
 }
 
-/* suspected oddities: the description keeps the source's hard line breaks,
-   there's no input schema beyond an empty object, and the tool returns
-   structured content with no output schema */
+const NULLABLE_NUMBER = { type: ['number', 'null'] }
+const NULLABLE_STRING = { type: ['string', 'null'] }
+const A_STRING = { type: 'string' }
+
+const A_BAND_RATING = {
+  type: 'string',
+  enum: ['Good', 'Fair', 'Poor', 'Unknown']
+}
+
+const THE_BAND_CONDITIONS_JSON_SCHEMA = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  type: 'object',
+  properties: {
+    source: A_STRING,
+    updated: NULLABLE_STRING,
+    solar: {
+      type: 'object',
+      properties: {
+        solarFlux: NULLABLE_NUMBER,
+        sunspots: NULLABLE_NUMBER,
+        aIndex: NULLABLE_NUMBER,
+        kIndex: NULLABLE_NUMBER,
+        xray: NULLABLE_STRING,
+        solarWind: NULLABLE_NUMBER,
+        magneticField: NULLABLE_NUMBER,
+        protonFlux: NULLABLE_NUMBER,
+        electronFlux: NULLABLE_NUMBER,
+        aurora: NULLABLE_NUMBER
+      },
+      required: [
+        'solarFlux',
+        'sunspots',
+        'aIndex',
+        'kIndex',
+        'xray',
+        'solarWind',
+        'magneticField',
+        'protonFlux',
+        'electronFlux',
+        'aurora'
+      ],
+      additionalProperties: false
+    },
+    geomagneticField: NULLABLE_STRING,
+    signalNoise: NULLABLE_STRING,
+    hf: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          bands: A_STRING,
+          day: A_BAND_RATING,
+          night: A_BAND_RATING
+        },
+        required: ['bands', 'day', 'night'],
+        additionalProperties: false
+      }
+    },
+    vhf: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          phenomenon: A_STRING,
+          location: A_STRING,
+          status: A_STRING
+        },
+        required: ['phenomenon', 'location', 'status'],
+        additionalProperties: false
+      }
+    }
+  },
+  required: [
+    'source',
+    'updated',
+    'solar',
+    'geomagneticField',
+    'signalNoise',
+    'hf',
+    'vhf'
+  ],
+  additionalProperties: false
+}
+
 const THE_GET_BAND_CONDITIONS_TOOL = {
   name: 'get_band_conditions',
   title: 'Get Band Conditions',
-  description: `Gets current HF and VHF propagation conditions and
-solar-terrestrial data (solar flux, sunspots, A and K indices, solar wind,
-noise) from N0NBH's HamQSL feed, without showing anything to the user. HF
-ratings are Good, Fair, or Poor for day and night across band pairs. Data
-updates about hourly. To show the conditions to the user, use
-show_band_conditions instead.`,
-  inputSchema: { type: 'object', properties: {} },
+  description:
+    "Gets current HF and VHF propagation conditions and solar-terrestrial data (solar flux, sunspots, A and K indices, solar wind, noise) from N0NBH's HamQSL feed, without showing anything to the user. HF ratings are Good, Fair, or Poor for day and night across band pairs. Data updates about hourly. To show the conditions to the user, use show_band_conditions instead.",
+  inputSchema: {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: {},
+    additionalProperties: false
+  },
+  outputSchema: THE_BAND_CONDITIONS_JSON_SCHEMA,
   annotations: { readOnlyHint: true, openWorldHint: true }
 }
+
+const THREE_UNNAMED_ARGUMENTS = { band: '20m', hours: 24, mode: 'FT8' }
 
 const A_LINK_TO_THE_BAND_CONDITIONS_RESOURCE = {
   type: 'resource_link',
@@ -207,7 +291,7 @@ async function connectWith(
     InMemoryTransport.createLinkedPair()
 
   server = new McpServer(SERVER_INFO)
-  registerBandConditionsQuery(server, { bandConditions } as unknown as Services)
+  registerBandConditionsQuery(server, bandConditions)
   client = new Client(CLIENT_INFO)
 
   await server.connect(serverTransport)
@@ -292,7 +376,7 @@ describe('registerBandConditionsQuery', () => {
   })
 
   describe('the get_band_conditions tool', () => {
-    it('is listed with its title, description as written, empty input schema, and hints', async () => {
+    it('is listed with its title, one-line description, strict input schema, output schema, and hints', async () => {
       const host = await connectReporting(SOME_BAND_CONDITIONS)
 
       const { tools } = await host.listTools()
@@ -351,9 +435,7 @@ describe('registerBandConditionsQuery', () => {
     })
 
     describe('with an argument it does not name', () => {
-      /* suspected oddity: with no input schema, unknown arguments are
-         ignored rather than refused */
-      it('ignores it and returns the conditions', async () => {
+      it('returns an input validation error result naming the argument', async () => {
         const host = await connectReporting(SOME_BAND_CONDITIONS)
 
         const result = await host.callTool({
@@ -363,11 +445,62 @@ describe('registerBandConditionsQuery', () => {
 
         expect(result).toEqual({
           content: [
-            { type: 'text', text: THE_SUMMARY_OF_SOME_BAND_CONDITIONS },
-            A_LINK_TO_THE_BAND_CONDITIONS_RESOURCE
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool get_band_conditions: Unrecognized key: "band"'
+            }
           ],
-          structuredContent: THE_BAND_CONDITIONS_JSON
+          isError: true
         })
+      })
+
+      it('never gets the conditions', async () => {
+        const bandConditions = new FakeBandConditionsReporting(
+          SOME_BAND_CONDITIONS
+        )
+        const host = await connectWith(bandConditions)
+
+        await host.callTool({
+          name: 'get_band_conditions',
+          arguments: { band: '20m' }
+        })
+
+        expect(bandConditions.gets).toEqual(0)
+      })
+    })
+
+    describe('with three arguments it does not name', () => {
+      it('returns an input validation error result naming all three', async () => {
+        const host = await connectReporting(SOME_BAND_CONDITIONS)
+
+        const result = await host.callTool({
+          name: 'get_band_conditions',
+          arguments: THREE_UNNAMED_ARGUMENTS
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool get_band_conditions: Unrecognized keys: "band", "hours", "mode"'
+            }
+          ],
+          isError: true
+        })
+      })
+
+      it('never gets the conditions', async () => {
+        const bandConditions = new FakeBandConditionsReporting(
+          SOME_BAND_CONDITIONS
+        )
+        const host = await connectWith(bandConditions)
+
+        await host.callTool({
+          name: 'get_band_conditions',
+          arguments: THREE_UNNAMED_ARGUMENTS
+        })
+
+        expect(bandConditions.gets).toEqual(0)
       })
     })
 

@@ -1,34 +1,50 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
+import { z } from 'zod'
 
+import { BAND_ACTIVITY_SCHEMA } from '@inbound/mcp/band-activity-schema'
+import { BAND_CONDITIONS_SCHEMA } from '@inbound/mcp/band-conditions-schema'
+import { paragraph } from '@inbound/mcp/paragraph'
 import { summarizePropagation } from '@inbound/mcp/propagation-summary'
 import { PROPAGATION_VIEW_URI } from '@mcp/uris'
 import { registerViewResource } from '@mcp/views/view-resource'
+import type { BandActivityMonitoring } from '@services/band-activity/band-activity-service'
+import type { BandConditionsReporting } from '@services/band-conditions/band-conditions-service'
 import type { Propagation } from '@services/propagation/model'
-import type { Services } from '@services/services'
 
-const DESCRIPTION = `Shows the user a compact propagation panel: the key
-solar-terrestrial readouts, highlighted when they're disruptive, the HF band
-ratings from N0NBH's HamQSL, and a live strip of how many stations
-PSKReporter receivers near this station are hearing on each band. The
-activity strip keeps itself up to date and needs the station's grid. Also
-returns the data, so you can discuss it. For the full detail, use
-show_band_conditions or show_band_activity instead.`
+const DESCRIPTION = paragraph`Shows the user a compact propagation panel: the
+key solar-terrestrial readouts, highlighted when they're disruptive, the HF band
+ratings from N0NBH's HamQSL, and a live strip of how many stations PSKReporter
+receivers near this station are hearing on each band. The activity strip keeps
+itself up to date and needs the station's grid. Also returns the data, so you
+can discuss it. For the full detail, use show_band_conditions or
+show_band_activity instead.`
 
-export function registerPropagationView(server: McpServer, services: Services) {
+const PROPAGATION_SCHEMA = z.object({
+  conditions: BAND_CONDITIONS_SCHEMA,
+  activity: BAND_ACTIVITY_SCHEMA
+})
+
+export function registerPropagationView(
+  server: McpServer,
+  bandConditions: BandConditionsReporting,
+  bandActivity: BandActivityMonitoring
+) {
   registerAppTool(
     server,
     'show_propagation',
     {
       title: 'Show Propagation',
       description: DESCRIPTION,
+      inputSchema: z.strictObject({}),
+      outputSchema: PROPAGATION_SCHEMA,
       annotations: { readOnlyHint: true, openWorldHint: true },
       _meta: { ui: { resourceUri: PROPAGATION_VIEW_URI } }
     },
     async () => {
       const [conditions, activity] = await Promise.all([
-        services.bandConditions.get(),
-        services.bandActivity.snapshot()
+        bandConditions.get(),
+        bandActivity.snapshot()
       ])
       const propagation: Propagation = { conditions, activity }
 

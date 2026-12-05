@@ -8,7 +8,6 @@ import type { BandActivityMonitoring } from '@services/band-activity/band-activi
 import type { ActivityCell, BandActivity } from '@services/band-activity/model'
 import type { BandConditionsReporting } from '@services/band-conditions/band-conditions-service'
 import type { BandConditions } from '@services/band-conditions/model'
-import type { Services } from '@services/services'
 
 const SERVER_INFO = { name: 'propagation-view-spec', version: '1.0.0' }
 const CLIENT_INFO = { name: 'propagation-view-spec-host', version: '1.0.0' }
@@ -182,20 +181,192 @@ const THE_PROPAGATION_VIEW_RESOURCE = {
   mimeType: 'text/html;profile=mcp-app'
 }
 
-/* suspected oddities: the description keeps the source's hard line breaks,
-   there's no input schema beyond an empty object, and the tool returns
-   structured content with no output schema */
+const NULLABLE_NUMBER = { type: ['number', 'null'] }
+const NULLABLE_STRING = { type: ['string', 'null'] }
+const A_STRING = { type: 'string' }
+
+const A_BAND_RATING = {
+  type: 'string',
+  enum: ['Good', 'Fair', 'Poor', 'Unknown']
+}
+
+const THE_BAND_CONDITIONS_OBJECT_SCHEMA = {
+  type: 'object',
+  properties: {
+    source: A_STRING,
+    updated: NULLABLE_STRING,
+    solar: {
+      type: 'object',
+      properties: {
+        solarFlux: NULLABLE_NUMBER,
+        sunspots: NULLABLE_NUMBER,
+        aIndex: NULLABLE_NUMBER,
+        kIndex: NULLABLE_NUMBER,
+        xray: NULLABLE_STRING,
+        solarWind: NULLABLE_NUMBER,
+        magneticField: NULLABLE_NUMBER,
+        protonFlux: NULLABLE_NUMBER,
+        electronFlux: NULLABLE_NUMBER,
+        aurora: NULLABLE_NUMBER
+      },
+      required: [
+        'solarFlux',
+        'sunspots',
+        'aIndex',
+        'kIndex',
+        'xray',
+        'solarWind',
+        'magneticField',
+        'protonFlux',
+        'electronFlux',
+        'aurora'
+      ],
+      additionalProperties: false
+    },
+    geomagneticField: NULLABLE_STRING,
+    signalNoise: NULLABLE_STRING,
+    hf: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          bands: A_STRING,
+          day: A_BAND_RATING,
+          night: A_BAND_RATING
+        },
+        required: ['bands', 'day', 'night'],
+        additionalProperties: false
+      }
+    },
+    vhf: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          phenomenon: A_STRING,
+          location: A_STRING,
+          status: A_STRING
+        },
+        required: ['phenomenon', 'location', 'status'],
+        additionalProperties: false
+      }
+    }
+  },
+  required: [
+    'source',
+    'updated',
+    'solar',
+    'geomagneticField',
+    'signalNoise',
+    'hf',
+    'vhf'
+  ],
+  additionalProperties: false
+}
+
+const A_NUMBER = { type: 'number' }
+
+const A_CONTINENT = {
+  type: 'string',
+  enum: ['NA', 'SA', 'EU', 'AF', 'AS', 'OC']
+}
+
+const THE_BAND_ACTIVITY_OBJECT_SCHEMA = {
+  type: 'object',
+  properties: {
+    source: A_STRING,
+    updated: A_STRING,
+    windowMinutes: A_NUMBER,
+    area: {
+      anyOf: [
+        {
+          type: 'object',
+          properties: { grid: A_STRING, radiusMiles: A_NUMBER },
+          required: ['grid', 'radiusMiles'],
+          additionalProperties: false
+        },
+        { type: 'null' }
+      ]
+    },
+    feed: {
+      anyOf: [
+        { type: 'string', enum: ['connecting', 'connected', 'reconnecting'] },
+        { type: 'null' }
+      ]
+    },
+    listeningSince: NULLABLE_STRING,
+    receivers: A_NUMBER,
+    bands: { type: 'array', items: A_STRING },
+    continents: { type: 'array', items: A_CONTINENT },
+    cells: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          band: A_STRING,
+          continent: A_CONTINENT,
+          reports: A_NUMBER,
+          stations: A_NUMBER,
+          strongest: {
+            type: 'object',
+            properties: { callsign: A_STRING, grid: A_STRING, snr: A_NUMBER },
+            required: ['callsign', 'grid', 'snr'],
+            additionalProperties: false
+          },
+          lastHeard: A_STRING
+        },
+        required: [
+          'band',
+          'continent',
+          'reports',
+          'stations',
+          'strongest',
+          'lastHeard'
+        ],
+        additionalProperties: false
+      }
+    }
+  },
+  required: [
+    'source',
+    'updated',
+    'windowMinutes',
+    'area',
+    'feed',
+    'listeningSince',
+    'receivers',
+    'bands',
+    'continents',
+    'cells'
+  ],
+  additionalProperties: false
+}
+
+const THE_PROPAGATION_JSON_SCHEMA = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  type: 'object',
+  properties: {
+    conditions: THE_BAND_CONDITIONS_OBJECT_SCHEMA,
+    activity: THE_BAND_ACTIVITY_OBJECT_SCHEMA
+  },
+  required: ['conditions', 'activity'],
+  additionalProperties: false
+}
+
+const THREE_UNNAMED_ARGUMENTS = { band: '20m', hours: 24, mode: 'FT8' }
+
 const THE_SHOW_PROPAGATION_TOOL = {
   name: 'show_propagation',
   title: 'Show Propagation',
-  description: `Shows the user a compact propagation panel: the key
-solar-terrestrial readouts, highlighted when they're disruptive, the HF band
-ratings from N0NBH's HamQSL, and a live strip of how many stations
-PSKReporter receivers near this station are hearing on each band. The
-activity strip keeps itself up to date and needs the station's grid. Also
-returns the data, so you can discuss it. For the full detail, use
-show_band_conditions or show_band_activity instead.`,
-  inputSchema: { type: 'object', properties: {} },
+  description:
+    "Shows the user a compact propagation panel: the key solar-terrestrial readouts, highlighted when they're disruptive, the HF band ratings from N0NBH's HamQSL, and a live strip of how many stations PSKReporter receivers near this station are hearing on each band. The activity strip keeps itself up to date and needs the station's grid. Also returns the data, so you can discuss it. For the full detail, use show_band_conditions or show_band_activity instead.",
+  inputSchema: {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: {},
+    additionalProperties: false
+  },
+  outputSchema: THE_PROPAGATION_JSON_SCHEMA,
   annotations: { readOnlyHint: true, openWorldHint: true },
   _meta: {
     ui: { resourceUri: 'ui://propagation/propagation.html' },
@@ -433,10 +604,7 @@ async function connectWith(
     InMemoryTransport.createLinkedPair()
 
   server = new McpServer(SERVER_INFO)
-  registerPropagationView(server, {
-    bandConditions,
-    bandActivity
-  } as unknown as Services)
+  registerPropagationView(server, bandConditions, bandActivity)
   client = new Client(CLIENT_INFO)
 
   await server.connect(serverTransport)
@@ -535,7 +703,7 @@ describe('registerPropagationView', () => {
   })
 
   describe('the show_propagation tool', () => {
-    it('is listed with its title, description as written, empty input schema, hints, and view URI', async () => {
+    it('is listed with its title, one-line description, strict input schema, output schema, hints, and view URI', async () => {
       const host = await connectReporting(
         SOME_BAND_CONDITIONS,
         SOME_ACTIVITY_HEARD
@@ -617,9 +785,7 @@ describe('registerPropagationView', () => {
     })
 
     describe('with an argument it does not name', () => {
-      /* suspected oddity: with no input schema, unknown arguments are
-         ignored rather than refused */
-      it('ignores it and returns the propagation', async () => {
+      it('returns an input validation error result naming the argument', async () => {
         const host = await connectReporting(
           SOME_EMPTY_BAND_CONDITIONS,
           SOME_ACTIVITY_WITHOUT_A_GRID
@@ -632,10 +798,105 @@ describe('registerPropagationView', () => {
 
         expect(result).toEqual({
           content: [
-            { type: 'text', text: THE_SUMMARY_OF_EMPTY_CONDITIONS_AND_NO_GRID }
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool show_propagation: Unrecognized key: "band"'
+            }
           ],
-          structuredContent: THE_EMPTY_PROPAGATION_JSON
+          isError: true
         })
+      })
+
+      it('never gets the conditions', async () => {
+        const bandConditions = new FakeBandConditionsReporting(
+          SOME_EMPTY_BAND_CONDITIONS
+        )
+        const host = await connectWith(
+          bandConditions,
+          new FakeBandActivityMonitoring(SOME_ACTIVITY_WITHOUT_A_GRID)
+        )
+
+        await host.callTool({
+          name: 'show_propagation',
+          arguments: { band: '20m' }
+        })
+
+        expect(bandConditions.gets).toEqual(0)
+      })
+
+      it('never takes an activity snapshot', async () => {
+        const bandActivity = new FakeBandActivityMonitoring(
+          SOME_ACTIVITY_WITHOUT_A_GRID
+        )
+        const host = await connectWith(
+          new FakeBandConditionsReporting(SOME_EMPTY_BAND_CONDITIONS),
+          bandActivity
+        )
+
+        await host.callTool({
+          name: 'show_propagation',
+          arguments: { band: '20m' }
+        })
+
+        expect(bandActivity.snapshots).toEqual(0)
+      })
+    })
+
+    describe('with three arguments it does not name', () => {
+      it('returns an input validation error result naming all three', async () => {
+        const host = await connectReporting(
+          SOME_EMPTY_BAND_CONDITIONS,
+          SOME_ACTIVITY_WITHOUT_A_GRID
+        )
+
+        const result = await host.callTool({
+          name: 'show_propagation',
+          arguments: THREE_UNNAMED_ARGUMENTS
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool show_propagation: Unrecognized keys: "band", "hours", "mode"'
+            }
+          ],
+          isError: true
+        })
+      })
+
+      it('never gets the conditions', async () => {
+        const bandConditions = new FakeBandConditionsReporting(
+          SOME_EMPTY_BAND_CONDITIONS
+        )
+        const host = await connectWith(
+          bandConditions,
+          new FakeBandActivityMonitoring(SOME_ACTIVITY_WITHOUT_A_GRID)
+        )
+
+        await host.callTool({
+          name: 'show_propagation',
+          arguments: THREE_UNNAMED_ARGUMENTS
+        })
+
+        expect(bandConditions.gets).toEqual(0)
+      })
+
+      it('never takes an activity snapshot', async () => {
+        const bandActivity = new FakeBandActivityMonitoring(
+          SOME_ACTIVITY_WITHOUT_A_GRID
+        )
+        const host = await connectWith(
+          new FakeBandConditionsReporting(SOME_EMPTY_BAND_CONDITIONS),
+          bandActivity
+        )
+
+        await host.callTool({
+          name: 'show_propagation',
+          arguments: THREE_UNNAMED_ARGUMENTS
+        })
+
+        expect(bandActivity.snapshots).toEqual(0)
       })
     })
 

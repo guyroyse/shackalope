@@ -1,21 +1,24 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
+import { z } from 'zod'
 
+import { BAND_ACTIVITY_SCHEMA } from '@inbound/mcp/band-activity-schema'
 import { summarizeBandActivity } from '@inbound/mcp/band-activity-summary'
+import { paragraph } from '@inbound/mcp/paragraph'
 import { BAND_ACTIVITY_VIEW_URI } from '@mcp/uris'
 import { registerViewResource } from '@mcp/views/view-resource'
-import type { Services } from '@services/services'
+import type { BandActivityMonitoring } from '@services/band-activity/band-activity-service'
 
-const DESCRIPTION = `Shows the user a live grid of band activity near this
-station: bands down the side, continents across the top, each cell shaded by
-how many stations on that continent PSKReporter receivers within 250 miles
-of the station's grid have heard on that band in the last 15 minutes. The
-view keeps itself up to date. Also returns the data, so you can discuss it.
-Use get_band_activity if you only need the data.`
+const DESCRIPTION = paragraph`Shows the user a live grid of band activity near
+this station: bands down the side, continents across the top, each cell shaded
+by how many stations on that continent PSKReporter receivers within 250 miles of
+the station's grid have heard on that band in the last 15 minutes. The view
+keeps itself up to date. Also returns the data, so you can discuss it. Use
+get_band_activity if you only need the data.`
 
 export function registerBandActivityView(
   server: McpServer,
-  services: Services
+  bandActivity: BandActivityMonitoring
 ) {
   registerAppTool(
     server,
@@ -23,11 +26,13 @@ export function registerBandActivityView(
     {
       title: 'Show Band Activity',
       description: DESCRIPTION,
+      inputSchema: z.strictObject({}),
+      outputSchema: BAND_ACTIVITY_SCHEMA,
       annotations: { readOnlyHint: true, openWorldHint: true },
       _meta: { ui: { resourceUri: BAND_ACTIVITY_VIEW_URI } }
     },
     async () => {
-      const activity = await services.bandActivity.snapshot()
+      const activity = await bandActivity.snapshot()
       return {
         content: [{ type: 'text', text: summarizeBandActivity(activity) }],
         structuredContent: activity

@@ -1,19 +1,22 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
+import { z } from 'zod'
 
+import { BAND_CONDITIONS_SCHEMA } from '@inbound/mcp/band-conditions-schema'
 import { summarizeBandConditions } from '@inbound/mcp/band-conditions-summary'
+import { paragraph } from '@inbound/mcp/paragraph'
 import { BAND_CONDITIONS_VIEW_URI } from '@mcp/uris'
 import { registerViewResource } from '@mcp/views/view-resource'
-import type { Services } from '@services/services'
+import type { BandConditionsReporting } from '@services/band-conditions/band-conditions-service'
 
-const DESCRIPTION = `Shows the user current HF and VHF band conditions,
+const DESCRIPTION = paragraph`Shows the user current HF and VHF band conditions,
 solar-terrestrial data, and a live image of the sun, from N0NBH's HamQSL feed
 and NASA's Solar Dynamics Observatory. Also returns the data, so you can
 discuss it. Use get_band_conditions if you only need the data.`
 
 export function registerBandConditionsView(
   server: McpServer,
-  services: Services
+  bandConditions: BandConditionsReporting
 ) {
   registerAppTool(
     server,
@@ -21,11 +24,13 @@ export function registerBandConditionsView(
     {
       title: 'Show Band Conditions',
       description: DESCRIPTION,
+      inputSchema: z.strictObject({}),
+      outputSchema: BAND_CONDITIONS_SCHEMA,
       annotations: { readOnlyHint: true, openWorldHint: true },
       _meta: { ui: { resourceUri: BAND_CONDITIONS_VIEW_URI } }
     },
     async () => {
-      const conditions = await services.bandConditions.get()
+      const conditions = await bandConditions.get()
       return {
         content: [{ type: 'text', text: summarizeBandConditions(conditions) }],
         structuredContent: conditions

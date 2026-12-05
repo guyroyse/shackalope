@@ -6,7 +6,6 @@ import { registerSolarImageQuery } from '@inbound/mcp/queries/solar-image'
 import { SOLAR_IMAGE_TEMPLATE } from '@mcp/uris'
 import { SOLAR_IMAGES } from '@services/solar-images/solar-image-service'
 
-import type { Services } from '@services/services'
 import type { SolarImage } from '@services/solar-images/model'
 import type { SolarImageLibrary } from '@services/solar-images/solar-image-service'
 
@@ -114,7 +113,7 @@ async function connectWith(
     InMemoryTransport.createLinkedPair()
 
   server = new McpServer(SERVER_INFO)
-  registerSolarImageQuery(server, { solarImages } as unknown as Services)
+  registerSolarImageQuery(server, solarImages)
   client = new Client(CLIENT_INFO)
 
   await server.connect(serverTransport)

@@ -6,7 +6,6 @@ import { registerBandActivityQuery } from '@inbound/mcp/queries/band-activity'
 
 import type { BandActivityMonitoring } from '@services/band-activity/band-activity-service'
 import type { ActivityCell, BandActivity } from '@services/band-activity/model'
-import type { Services } from '@services/services'
 
 const SERVER_INFO = { name: 'band-activity-query-spec', version: '1.0.0' }
 const CLIENT_INFO = { name: 'band-activity-query-spec-host', version: '1.0.0' }
@@ -116,22 +115,105 @@ const THE_BAND_ACTIVITY_RESOURCE = {
   mimeType: 'application/json'
 }
 
-/* suspected oddities: the description keeps the source's hard line breaks,
-   there's no input schema beyond an empty object, and the tool returns
-   structured content with no output schema */
+const A_NUMBER = { type: 'number' }
+const A_STRING = { type: 'string' }
+const NULLABLE_STRING = { type: ['string', 'null'] }
+
+const A_CONTINENT = {
+  type: 'string',
+  enum: ['NA', 'SA', 'EU', 'AF', 'AS', 'OC']
+}
+
+const THE_BAND_ACTIVITY_JSON_SCHEMA = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  type: 'object',
+  properties: {
+    source: A_STRING,
+    updated: A_STRING,
+    windowMinutes: A_NUMBER,
+    area: {
+      anyOf: [
+        {
+          type: 'object',
+          properties: { grid: A_STRING, radiusMiles: A_NUMBER },
+          required: ['grid', 'radiusMiles'],
+          additionalProperties: false
+        },
+        { type: 'null' }
+      ]
+    },
+    feed: {
+      anyOf: [
+        { type: 'string', enum: ['connecting', 'connected', 'reconnecting'] },
+        { type: 'null' }
+      ]
+    },
+    listeningSince: NULLABLE_STRING,
+    receivers: A_NUMBER,
+    bands: { type: 'array', items: A_STRING },
+    continents: { type: 'array', items: A_CONTINENT },
+    cells: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          band: A_STRING,
+          continent: A_CONTINENT,
+          reports: A_NUMBER,
+          stations: A_NUMBER,
+          strongest: {
+            type: 'object',
+            properties: { callsign: A_STRING, grid: A_STRING, snr: A_NUMBER },
+            required: ['callsign', 'grid', 'snr'],
+            additionalProperties: false
+          },
+          lastHeard: A_STRING
+        },
+        required: [
+          'band',
+          'continent',
+          'reports',
+          'stations',
+          'strongest',
+          'lastHeard'
+        ],
+        additionalProperties: false
+      }
+    }
+  },
+  required: [
+    'source',
+    'updated',
+    'windowMinutes',
+    'area',
+    'feed',
+    'listeningSince',
+    'receivers',
+    'bands',
+    'continents',
+    'cells'
+  ],
+  additionalProperties: false
+}
+
+const THREE_UNNAMED_ARGUMENTS = {
+  band: '20m',
+  continent: 'EU',
+  radiusMiles: 100
+}
+
 const THE_GET_BAND_ACTIVITY_TOOL = {
   name: 'get_band_activity',
   title: 'Get Band Activity',
-  description: `Gets live band activity near this station, without
-showing anything to the user: which bands are carrying signals from which
-continents right now, as heard by PSKReporter receivers within 250 miles of
-the station's grid over the last 15 minutes. Counts stations per band and
-continent, with the strongest signal in each. This is observed propagation,
-mostly FT8 and other digital modes, so a quiet band may be closed or just
-unused. The first call starts listening, and the picture fills in over the
-next 15 minutes. Needs the station's grid (see set_station). To show the
-activity to the user, use show_band_activity instead.`,
-  inputSchema: { type: 'object', properties: {} },
+  description:
+    "Gets live band activity near this station, without showing anything to the user: which bands are carrying signals from which continents right now, as heard by PSKReporter receivers within 250 miles of the station's grid over the last 15 minutes. Counts stations per band and continent, with the strongest signal in each. This is observed propagation, mostly FT8 and other digital modes, so a quiet band may be closed or just unused. The first call starts listening, and the picture fills in over the next 15 minutes. Needs the station's grid (see set_station). To show the activity to the user, use show_band_activity instead.",
+  inputSchema: {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: {},
+    additionalProperties: false
+  },
+  outputSchema: THE_BAND_ACTIVITY_JSON_SCHEMA,
   annotations: { readOnlyHint: true, openWorldHint: true }
 }
 
@@ -256,6 +338,7 @@ const A_LINK_TO_THE_BAND_ACTIVITY_RESOURCE = {
 }
 
 class FakeBandActivityMonitoring implements BandActivityMonitoring {
+  snapshots = 0
   #outcome: BandActivity | Error
 
   constructor(outcome: BandActivity | Error) {
@@ -263,6 +346,7 @@ class FakeBandActivityMonitoring implements BandActivityMonitoring {
   }
 
   async snapshot(): Promise<BandActivity> {
+    this.snapshots++
     if (this.#outcome instanceof Error) throw this.#outcome
     return this.#outcome
   }
@@ -280,7 +364,7 @@ async function connectWith(
     InMemoryTransport.createLinkedPair()
 
   server = new McpServer(SERVER_INFO)
-  registerBandActivityQuery(server, { bandActivity } as unknown as Services)
+  registerBandActivityQuery(server, bandActivity)
   client = new Client(CLIENT_INFO)
 
   await server.connect(serverTransport)
@@ -383,7 +467,7 @@ describe('registerBandActivityQuery', () => {
   })
 
   describe('the get_band_activity tool', () => {
-    it('is listed with its title, description as written, empty input schema, and hints', async () => {
+    it('is listed with its title, one-line description, strict input schema, output schema, and hints', async () => {
       const host = await connectMonitoring(SOME_ACTIVITY_HEARD)
 
       const { tools } = await host.listTools()
@@ -455,9 +539,7 @@ describe('registerBandActivityQuery', () => {
     })
 
     describe('with an argument it does not name', () => {
-      /* suspected oddity: with no input schema, unknown arguments are
-         ignored rather than refused */
-      it('ignores it and returns the activity', async () => {
+      it('returns an input validation error result naming the argument', async () => {
         const host = await connectMonitoring(SOME_ACTIVITY_JUST_CONNECTING)
 
         const result = await host.callTool({
@@ -467,11 +549,62 @@ describe('registerBandActivityQuery', () => {
 
         expect(result).toEqual({
           content: [
-            { type: 'text', text: THE_JUST_CONNECTING_SUMMARY },
-            A_LINK_TO_THE_BAND_ACTIVITY_RESOURCE
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool get_band_activity: Unrecognized key: "radiusMiles"'
+            }
           ],
-          structuredContent: THE_ACTIVITY_JUST_CONNECTING_JSON
+          isError: true
         })
+      })
+
+      it('never takes a snapshot', async () => {
+        const bandActivity = new FakeBandActivityMonitoring(
+          SOME_ACTIVITY_JUST_CONNECTING
+        )
+        const host = await connectWith(bandActivity)
+
+        await host.callTool({
+          name: 'get_band_activity',
+          arguments: { radiusMiles: 100 }
+        })
+
+        expect(bandActivity.snapshots).toEqual(0)
+      })
+    })
+
+    describe('with three arguments it does not name', () => {
+      it('returns an input validation error result naming all three', async () => {
+        const host = await connectMonitoring(SOME_ACTIVITY_JUST_CONNECTING)
+
+        const result = await host.callTool({
+          name: 'get_band_activity',
+          arguments: THREE_UNNAMED_ARGUMENTS
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool get_band_activity: Unrecognized keys: "band", "continent", "radiusMiles"'
+            }
+          ],
+          isError: true
+        })
+      })
+
+      it('never takes a snapshot', async () => {
+        const bandActivity = new FakeBandActivityMonitoring(
+          SOME_ACTIVITY_JUST_CONNECTING
+        )
+        const host = await connectWith(bandActivity)
+
+        await host.callTool({
+          name: 'get_band_activity',
+          arguments: THREE_UNNAMED_ARGUMENTS
+        })
+
+        expect(bandActivity.snapshots).toEqual(0)
       })
     })
 
