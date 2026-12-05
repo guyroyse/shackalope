@@ -7,7 +7,6 @@ import { toImageName } from '@services/qsl-card/card-image-service'
 
 import type { CardImageManagement } from '@services/qsl-card/card-image-service'
 import type { CardImage, ImageSource } from '@services/qsl-card/model'
-import type { Services } from '@services/services'
 
 type SaveRequest = { name: string; source: ImageSource }
 
@@ -25,6 +24,29 @@ const SOME_IMAGE_DATA = '/9j/4AAQSkZJRgABAQ=='
 
 const A_URL_TO_SAVE = { name: 'shack', url: AN_IMAGE_URL }
 const SOME_DATA_TO_SAVE = { name: 'beam', data: SOME_IMAGE_DATA }
+
+const A_URL_AND_A_MIME_TYPE = { ...A_URL_TO_SAVE, mimeType: 'image/gif' }
+
+const A_URL_AND_THREE_UNNAMED_FIELDS = {
+  ...A_URL_TO_SAVE,
+  mimeType: 'image/gif',
+  width: 1200,
+  height: 800
+}
+
+const A_URL_DATA_AND_A_MIME_TYPE = {
+  name: 'shack',
+  url: AN_IMAGE_URL,
+  data: SOME_IMAGE_DATA,
+  mimeType: 'image/gif'
+}
+
+const A_NAME_AND_A_MIME_TYPE = { name: 'shack', mimeType: 'image/gif' }
+
+const A_URL_AND_A_MIME_TYPE_WITHOUT_A_NAME = {
+  url: AN_IMAGE_URL,
+  mimeType: 'image/gif'
+}
 
 /* the message CardImageService throws for bytes that aren't an image */
 const A_NOT_AN_IMAGE_ERROR = new Error('not a PNG, JPEG, GIF, or WebP image')
@@ -49,14 +71,22 @@ const A_MISSING_NAME_ERROR_RESULT = {
   isError: true
 }
 
-/* the refinement never reaches the JSON schema, and nothing forbids
-   unknown keys; the description keeps the source's hard line breaks */
+const AN_UNRECOGNIZED_KEY_AND_EXACTLY_ONE_ERROR_RESULT = {
+  content: [
+    {
+      type: 'text',
+      text: 'Input validation error: Invalid arguments for tool save_qsl_image: Unrecognized key: "mimeType", provide exactly one of url or data'
+    }
+  ],
+  isError: true
+}
+
+/* the refinement never reaches the JSON schema */
 const THE_SAVE_QSL_IMAGE_TOOL = {
   name: 'save_qsl_image',
   title: 'Save QSL Card Image',
-  description: `Saves a background image for QSL cards (PNG, JPEG,
-GIF, or WebP, up to 5 MB), downloaded from a URL or given as base64 data.
-Saving under an existing name replaces that image.`,
+  description:
+    'Saves a background image for QSL cards (PNG, JPEG, GIF, or WebP, up to 5 MB), downloaded from a URL or given as base64 data. Saving under an existing name replaces that image.',
   inputSchema: {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     type: 'object',
@@ -68,7 +98,15 @@ Saving under an existing name replaces that image.`,
       url: { type: 'string', description: 'http(s) URL of the image' },
       data: { type: 'string', description: 'Base64-encoded image data' }
     },
-    required: ['name']
+    required: ['name'],
+    additionalProperties: false
+  },
+  outputSchema: {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: { name: { type: 'string' }, uri: { type: 'string' } },
+    required: ['name', 'uri'],
+    additionalProperties: false
   }
 }
 
@@ -117,7 +155,7 @@ async function connectWith(
     InMemoryTransport.createLinkedPair()
 
   server = new McpServer(SERVER_INFO)
-  registerSaveQSL_ImageAction(server, { cardImages } as unknown as Services)
+  registerSaveQSL_ImageAction(server, cardImages)
   client = new Client(CLIENT_INFO)
 
   await server.connect(serverTransport)
@@ -132,7 +170,7 @@ afterEach(async () => {
 
 describe('registerSaveQSL_ImageAction', () => {
   describe('the save_qsl_image tool', () => {
-    it('is listed with its title, a description with hard line breaks, and an input schema, but no output schema or annotations', async () => {
+    it('is listed with its title, one-line description, strict input schema, and output schema, but no annotations', async () => {
       const host = await connectWith(new FakeCardImageManagement(PNG_MIME_TYPE))
 
       const { tools } = await host.listTools()
@@ -424,19 +462,139 @@ describe('registerSaveQSL_ImageAction', () => {
       })
     })
 
-    describe('with a field the schema does not name', () => {
-      it('drops it silently and passes save the rest', async () => {
+    describe('with a URL and a field the schema does not name', () => {
+      it('returns an input validation error result naming the field', async () => {
+        const host = await connectWith(
+          new FakeCardImageManagement(PNG_MIME_TYPE)
+        )
+
+        const result = await host.callTool({
+          name: 'save_qsl_image',
+          arguments: A_URL_AND_A_MIME_TYPE
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool save_qsl_image: Unrecognized key: "mimeType"'
+            }
+          ],
+          isError: true
+        })
+      })
+
+      it('never calls save', async () => {
         const cardImages = new FakeCardImageManagement(PNG_MIME_TYPE)
         const host = await connectWith(cardImages)
 
         await host.callTool({
           name: 'save_qsl_image',
-          arguments: { ...A_URL_TO_SAVE, mimeType: 'image/gif' }
+          arguments: A_URL_AND_A_MIME_TYPE
         })
 
-        expect(cardImages.received).toEqual([
-          { name: 'shack', source: { url: AN_IMAGE_URL } }
-        ])
+        expect(cardImages.received).toEqual([])
+      })
+    })
+
+    describe('with a URL and three fields the schema does not name', () => {
+      it('returns an input validation error result naming all three', async () => {
+        const host = await connectWith(
+          new FakeCardImageManagement(PNG_MIME_TYPE)
+        )
+
+        const result = await host.callTool({
+          name: 'save_qsl_image',
+          arguments: A_URL_AND_THREE_UNNAMED_FIELDS
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool save_qsl_image: Unrecognized keys: "mimeType", "width", "height"'
+            }
+          ],
+          isError: true
+        })
+      })
+
+      it('never calls save', async () => {
+        const cardImages = new FakeCardImageManagement(PNG_MIME_TYPE)
+        const host = await connectWith(cardImages)
+
+        await host.callTool({
+          name: 'save_qsl_image',
+          arguments: A_URL_AND_THREE_UNNAMED_FIELDS
+        })
+
+        expect(cardImages.received).toEqual([])
+      })
+    })
+
+    describe('with both a URL and data and a field the schema does not name', () => {
+      it('returns an input validation error result naming the field and the exactly-one rule', async () => {
+        const host = await connectWith(
+          new FakeCardImageManagement(PNG_MIME_TYPE)
+        )
+
+        const result = await host.callTool({
+          name: 'save_qsl_image',
+          arguments: A_URL_DATA_AND_A_MIME_TYPE
+        })
+
+        expect(result).toEqual(AN_UNRECOGNIZED_KEY_AND_EXACTLY_ONE_ERROR_RESULT)
+      })
+
+      it('never calls save', async () => {
+        const cardImages = new FakeCardImageManagement(PNG_MIME_TYPE)
+        const host = await connectWith(cardImages)
+
+        await host.callTool({
+          name: 'save_qsl_image',
+          arguments: A_URL_DATA_AND_A_MIME_TYPE
+        })
+
+        expect(cardImages.received).toEqual([])
+      })
+    })
+
+    describe('with neither a URL nor data and a field the schema does not name', () => {
+      it('returns an input validation error result naming the field and the exactly-one rule', async () => {
+        const host = await connectWith(
+          new FakeCardImageManagement(PNG_MIME_TYPE)
+        )
+
+        const result = await host.callTool({
+          name: 'save_qsl_image',
+          arguments: A_NAME_AND_A_MIME_TYPE
+        })
+
+        expect(result).toEqual(AN_UNRECOGNIZED_KEY_AND_EXACTLY_ONE_ERROR_RESULT)
+      })
+    })
+
+    describe('without a name and with a field the schema does not name', () => {
+      /* a missing name stops the refinement from running at all */
+      it('returns an input validation error result naming the missing name and the field, but not the exactly-one rule', async () => {
+        const host = await connectWith(
+          new FakeCardImageManagement(PNG_MIME_TYPE)
+        )
+
+        const result = await host.callTool({
+          name: 'save_qsl_image',
+          arguments: A_URL_AND_A_MIME_TYPE_WITHOUT_A_NAME
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool save_qsl_image: name: Invalid input: expected string, received undefined, Unrecognized key: "mimeType"'
+            }
+          ],
+          isError: true
+        })
       })
     })
 

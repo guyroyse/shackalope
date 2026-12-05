@@ -7,7 +7,6 @@ import { toImageName } from '@services/qsl-card/card-image-service'
 
 import type { CardImageManagement } from '@services/qsl-card/card-image-service'
 import type { CardImage } from '@services/qsl-card/model'
-import type { Services } from '@services/services'
 
 const SERVER_INFO = { name: 'delete-qsl-image-action-spec', version: '1.0.0' }
 const CLIENT_INFO = {
@@ -16,6 +15,15 @@ const CLIENT_INFO = {
 }
 
 const THREE_SAVED_NAMES = ['antenna', 'beam', 'my-shack']
+
+const A_NAME_AND_AN_UNNAMED_FIELD = { name: 'beam', confirm: false }
+
+const A_NAME_AND_THREE_UNNAMED_FIELDS = {
+  name: 'beam',
+  confirm: false,
+  force: true,
+  reason: 'faded'
+}
 
 /* what the vault's file store throws when it can't remove the file */
 const A_REMOVE_ERROR = new Error('EACCES: permission denied, unlink')
@@ -30,7 +38,15 @@ const THE_DELETE_QSL_IMAGE_TOOL = {
     properties: {
       name: { type: 'string', description: 'Name of the image to delete' }
     },
-    required: ['name']
+    required: ['name'],
+    additionalProperties: false
+  },
+  outputSchema: {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: { deleted: { type: 'boolean' } },
+    required: ['deleted'],
+    additionalProperties: false
   },
   annotations: { destructiveHint: true, idempotentHint: true }
 }
@@ -80,7 +96,7 @@ async function connectWith(
     InMemoryTransport.createLinkedPair()
 
   server = new McpServer(SERVER_INFO)
-  registerDeleteQSL_ImageAction(server, { cardImages } as unknown as Services)
+  registerDeleteQSL_ImageAction(server, cardImages)
   client = new Client(CLIENT_INFO)
 
   await server.connect(serverTransport)
@@ -95,7 +111,7 @@ afterEach(async () => {
 
 describe('registerDeleteQSL_ImageAction', () => {
   describe('the delete_qsl_image tool', () => {
-    it('is listed with its title, description, input schema, and destructive and idempotent hints, but no output schema', async () => {
+    it('is listed with its title, description, strict input schema, output schema, and destructive and idempotent hints', async () => {
       const host = await connectWith(
         new FakeCardImageManagement(THREE_SAVED_NAMES)
       )
@@ -328,21 +344,73 @@ describe('registerDeleteQSL_ImageAction', () => {
       })
     })
 
-    describe('with a field the schema does not name', () => {
-      it('drops it silently and deletes the named image', async () => {
+    describe('with a name and a field the schema does not name', () => {
+      it('returns an input validation error result naming the field', async () => {
         const host = await connectWith(
           new FakeCardImageManagement(THREE_SAVED_NAMES)
         )
 
         const result = await host.callTool({
           name: 'delete_qsl_image',
-          arguments: { name: 'beam', confirm: false }
+          arguments: A_NAME_AND_AN_UNNAMED_FIELD
         })
 
         expect(result).toEqual({
-          content: [{ type: 'text', text: 'Deleted QSL card image "beam"' }],
-          structuredContent: { deleted: true }
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool delete_qsl_image: Unrecognized key: "confirm"'
+            }
+          ],
+          isError: true
         })
+      })
+
+      it('never calls delete', async () => {
+        const cardImages = new FakeCardImageManagement(THREE_SAVED_NAMES)
+        const host = await connectWith(cardImages)
+
+        await host.callTool({
+          name: 'delete_qsl_image',
+          arguments: A_NAME_AND_AN_UNNAMED_FIELD
+        })
+
+        expect(cardImages.received).toEqual([])
+      })
+    })
+
+    describe('with a name and three fields the schema does not name', () => {
+      it('returns an input validation error result naming all three', async () => {
+        const host = await connectWith(
+          new FakeCardImageManagement(THREE_SAVED_NAMES)
+        )
+
+        const result = await host.callTool({
+          name: 'delete_qsl_image',
+          arguments: A_NAME_AND_THREE_UNNAMED_FIELDS
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool delete_qsl_image: Unrecognized keys: "confirm", "force", "reason"'
+            }
+          ],
+          isError: true
+        })
+      })
+
+      it('never calls delete', async () => {
+        const cardImages = new FakeCardImageManagement(THREE_SAVED_NAMES)
+        const host = await connectWith(cardImages)
+
+        await host.callTool({
+          name: 'delete_qsl_image',
+          arguments: A_NAME_AND_THREE_UNNAMED_FIELDS
+        })
+
+        expect(cardImages.received).toEqual([])
       })
     })
 

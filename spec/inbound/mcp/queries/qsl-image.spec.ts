@@ -8,7 +8,6 @@ import { toImageName } from '@services/qsl-card/card-image-service'
 
 import type { CardImageManagement } from '@services/qsl-card/card-image-service'
 import type { CardImage } from '@services/qsl-card/model'
-import type { Services } from '@services/services'
 
 type StoredImage = CardImage & { data: string }
 
@@ -75,7 +74,29 @@ const THE_LIST_QSL_IMAGES_TOOL = {
   name: 'list_qsl_images',
   title: 'List QSL Card Images',
   description: 'Lists the saved QSL card background images',
-  inputSchema: { type: 'object', properties: {} },
+  inputSchema: {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: {},
+    additionalProperties: false
+  },
+  outputSchema: {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: {
+      images: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: { name: { type: 'string' }, uri: { type: 'string' } },
+          required: ['name', 'uri'],
+          additionalProperties: false
+        }
+      }
+    },
+    required: ['images'],
+    additionalProperties: false
+  },
   annotations: { readOnlyHint: true }
 }
 
@@ -85,8 +106,11 @@ const A_BIG_TOWER_LISTING = { name: 'big-tower', uri: 'qsl-image://big-tower' }
 
 const NO_COMPLETIONS = { values: [], total: 0, hasMore: false }
 
+const THREE_UNNAMED_ARGUMENTS = { filter: 'antenna', limit: 10, sort: 'name' }
+
 class FakeCardImageManagement implements CardImageManagement {
   readonly requestedReads: string[] = []
+  lists = 0
   #images: StoredImage[] | Error
 
   constructor(images: StoredImage[] | Error) {
@@ -94,6 +118,7 @@ class FakeCardImageManagement implements CardImageManagement {
   }
 
   async list(): Promise<CardImage[]> {
+    this.lists++
     if (this.#images instanceof Error) throw this.#images
     return this.#images.map(({ name, mimeType }) => ({ name, mimeType }))
   }
@@ -136,7 +161,7 @@ async function connectWith(
     InMemoryTransport.createLinkedPair()
 
   server = new McpServer(SERVER_INFO)
-  registerQSL_ImageQuery(server, { cardImages } as unknown as Services)
+  registerQSL_ImageQuery(server, cardImages)
   client = new Client(CLIENT_INFO)
 
   await server.connect(serverTransport)
@@ -428,7 +453,7 @@ describe('registerQSL_ImageQuery', () => {
   })
 
   describe('the list_qsl_images tool', () => {
-    it('is listed with its title, description, and read-only hint, but no output schema', async () => {
+    it('is listed with its title, description, strict input schema, output schema, and read-only hint', async () => {
       const host = await connectWith(new FakeCardImageManagement(ONE_IMAGE))
 
       const { tools } = await host.listTools()
@@ -511,8 +536,8 @@ describe('registerQSL_ImageQuery', () => {
       })
     })
 
-    describe('with arguments it does not name', () => {
-      it('ignores them and lists the images', async () => {
+    describe('with an argument it does not name', () => {
+      it('returns an input validation error result naming the argument', async () => {
         const host = await connectWith(new FakeCardImageManagement(ONE_IMAGE))
 
         const result = await host.callTool({
@@ -521,9 +546,59 @@ describe('registerQSL_ImageQuery', () => {
         })
 
         expect(result).toEqual({
-          content: [{ type: 'text', text: 'Saved QSL card images: antenna' }],
-          structuredContent: { images: [AN_ANTENNA_LISTING] }
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool list_qsl_images: Unrecognized key: "filter"'
+            }
+          ],
+          isError: true
         })
+      })
+
+      it('never calls list', async () => {
+        const cardImages = new FakeCardImageManagement(ONE_IMAGE)
+        const host = await connectWith(cardImages)
+
+        await host.callTool({
+          name: 'list_qsl_images',
+          arguments: { filter: 'antenna' }
+        })
+
+        expect(cardImages.lists).toEqual(0)
+      })
+    })
+
+    describe('with three arguments it does not name', () => {
+      it('returns an input validation error result naming all three', async () => {
+        const host = await connectWith(new FakeCardImageManagement(ONE_IMAGE))
+
+        const result = await host.callTool({
+          name: 'list_qsl_images',
+          arguments: THREE_UNNAMED_ARGUMENTS
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool list_qsl_images: Unrecognized keys: "filter", "limit", "sort"'
+            }
+          ],
+          isError: true
+        })
+      })
+
+      it('never calls list', async () => {
+        const cardImages = new FakeCardImageManagement(ONE_IMAGE)
+        const host = await connectWith(cardImages)
+
+        await host.callTool({
+          name: 'list_qsl_images',
+          arguments: THREE_UNNAMED_ARGUMENTS
+        })
+
+        expect(cardImages.lists).toEqual(0)
       })
     })
 

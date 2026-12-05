@@ -1,16 +1,18 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
+import { CARD_IMAGE_SCHEMA } from '@inbound/mcp/card-image-schema'
+import { paragraph } from '@inbound/mcp/paragraph'
 import { qslImageURI } from '@mcp/uris'
-import type { Services } from '@services/services'
+import type { CardImageManagement } from '@services/qsl-card/card-image-service'
 
-const DESCRIPTION = `Saves a background image for QSL cards (PNG, JPEG,
-GIF, or WebP, up to 5 MB), downloaded from a URL or given as base64 data.
-Saving under an existing name replaces that image.`
+const DESCRIPTION = paragraph`Saves a background image for QSL cards (PNG,
+JPEG, GIF, or WebP, up to 5 MB), downloaded from a URL or given as base64
+data. Saving under an existing name replaces that image.`
 
 export function registerSaveQSL_ImageAction(
   server: McpServer,
-  services: Services
+  cardImages: CardImageManagement
 ) {
   server.registerTool(
     'save_qsl_image',
@@ -18,7 +20,7 @@ export function registerSaveQSL_ImageAction(
       title: 'Save QSL Card Image',
       description: DESCRIPTION,
       inputSchema: z
-        .object({
+        .strictObject({
           name: z.string().describe('Name to save it under, e.g. "shack"'),
           url: z.string().optional().describe('http(s) URL of the image'),
           data: z.string().optional().describe('Base64-encoded image data')
@@ -28,11 +30,12 @@ export function registerSaveQSL_ImageAction(
           {
             message: 'provide exactly one of url or data'
           }
-        )
+        ),
+      outputSchema: CARD_IMAGE_SCHEMA
     },
     async ({ name, url, data }) => {
       const source = url !== undefined ? { url } : { data: data! }
-      const image = await services.cardImages.save(name, source)
+      const image = await cardImages.save(name, source)
       const uri = qslImageURI(image.name)
 
       return {

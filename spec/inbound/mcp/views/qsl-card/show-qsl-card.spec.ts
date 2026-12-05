@@ -10,7 +10,6 @@ import { toImageName } from '@services/qsl-card/card-image-service'
 
 import type { CardImageManagement } from '@services/qsl-card/card-image-service'
 import type { CardImage } from '@services/qsl-card/model'
-import type { Services } from '@services/services'
 import type { StationManagement } from '@services/station/station-service'
 
 const SERVER_INFO = { name: 'qsl-card-view-spec', version: '1.0.0' }
@@ -96,15 +95,78 @@ const THE_QSL_CARD_VIEW_RESOURCE = {
   mimeType: 'text/html;profile=mcp-app'
 }
 
-/* the description keeps the source's hard line breaks; there's no output
-   schema for the structured content, and nothing forbids unknown keys */
+const A_CONTACT_AND_AN_UNNAMED_FIELD = { ...A_MINIMAL_CONTACT, power: '100' }
+
+const A_CONTACT_AND_THREE_UNNAMED_FIELDS = {
+  ...A_MINIMAL_CONTACT,
+  power: '100',
+  antenna: 'dipole',
+  county: 'Hartford'
+}
+
+const NULLABLE_STRING = { type: ['string', 'null'] }
+
+const THE_CARD_JSON_SCHEMA = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  type: 'object',
+  properties: {
+    station: {
+      type: 'object',
+      properties: {
+        callsign: { type: 'string' },
+        operatorName: NULLABLE_STRING,
+        qth: NULLABLE_STRING,
+        grid: NULLABLE_STRING
+      },
+      required: ['callsign', 'operatorName', 'qth', 'grid'],
+      additionalProperties: false
+    },
+    contact: {
+      type: 'object',
+      properties: {
+        callsign: { type: 'string' },
+        operatorName: NULLABLE_STRING,
+        date: { type: 'string' },
+        time: { type: 'string' },
+        frequency: { type: ['number', 'null'] },
+        band: NULLABLE_STRING,
+        mode: { type: 'string' },
+        rst: NULLABLE_STRING
+      },
+      required: [
+        'callsign',
+        'operatorName',
+        'date',
+        'time',
+        'frequency',
+        'band',
+        'mode',
+        'rst'
+      ],
+      additionalProperties: false
+    },
+    remarks: NULLABLE_STRING,
+    image: {
+      anyOf: [
+        {
+          type: 'object',
+          properties: { name: { type: 'string' }, uri: { type: 'string' } },
+          required: ['name', 'uri'],
+          additionalProperties: false
+        },
+        { type: 'null' }
+      ]
+    }
+  },
+  required: ['station', 'contact', 'remarks', 'image'],
+  additionalProperties: false
+}
+
 const THE_SHOW_QSL_CARD_TOOL = {
   name: 'show_qsl_card',
   title: 'Show QSL Card',
-  description: `Shows the user a QSL card from this station to another
-station, confirming a contact (QSO). The sending station's details come from
-get_station / set_station. Uses a saved background image: the one named, or
-the only one saved, or a random one if several are saved.`,
+  description:
+    "Shows the user a QSL card from this station to another station, confirming a contact (QSO). The sending station's details come from get_station / set_station. Uses a saved background image: the one named, or the only one saved, or a random one if several are saved.",
   inputSchema: {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     type: 'object',
@@ -151,8 +213,10 @@ the only one saved, or a random one if several are saved.`,
           'Name of a saved background image. Omit to pick automatically.'
       }
     },
-    required: ['callsign', 'mode']
+    required: ['callsign', 'mode'],
+    additionalProperties: false
   },
+  outputSchema: THE_CARD_JSON_SCHEMA,
   _meta: {
     ui: { resourceUri: 'ui://qsl-card/qsl-card.html' },
     'ui/resourceUri': 'ui://qsl-card/qsl-card.html'
@@ -232,7 +296,7 @@ async function connectWith(
     InMemoryTransport.createLinkedPair()
 
   server = new McpServer(SERVER_INFO)
-  registerQSL_CardView(server, { station, cardImages } as unknown as Services)
+  registerQSL_CardView(server, cardImages, station)
   client = new Client(CLIENT_INFO)
 
   await server.connect(serverTransport)
@@ -285,7 +349,7 @@ describe('registerQSL_CardView', () => {
   })
 
   describe('the show_qsl_card tool', () => {
-    it('is listed with its title, a description with hard line breaks, input schema, and view URI, but no output schema or annotations', async () => {
+    it('is listed with its title, one-line description, strict input schema, output schema, and view URI, but no annotations', async () => {
       const host = await connectWithImages(ONE_IMAGE)
 
       const { tools } = await host.listTools()
@@ -874,15 +938,62 @@ describe('registerQSL_CardView', () => {
     })
 
     describe('with a field the schema does not name', () => {
-      it('drops it silently and shows the card', async () => {
+      it('returns an input validation error result naming the field', async () => {
         const host = await connectWithImages(ONE_IMAGE)
 
-        const { structuredContent } = await showCard(host, {
-          ...A_MINIMAL_CONTACT,
-          power: '100'
-        })
+        const result = await showCard(host, A_CONTACT_AND_AN_UNNAMED_FIELD)
 
-        expect(structuredContent).toEqual(A_MINIMAL_CARD)
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool show_qsl_card: Unrecognized key: "power"'
+            }
+          ],
+          isError: true
+        })
+      })
+
+      it('never asks choose for an image', async () => {
+        const cardImages = new FakeCardImageManagement(ONE_IMAGE)
+        const host = await connectWith(
+          new FakeStationManagement(A_FULL_STATION),
+          cardImages
+        )
+
+        await showCard(host, A_CONTACT_AND_AN_UNNAMED_FIELD)
+
+        expect(cardImages.requested).toEqual([])
+      })
+
+      it('never gets the station', async () => {
+        const station = new FakeStationManagement(A_FULL_STATION)
+        const host = await connectWith(
+          station,
+          new FakeCardImageManagement(ONE_IMAGE)
+        )
+
+        await showCard(host, A_CONTACT_AND_AN_UNNAMED_FIELD)
+
+        expect(station.gets).toEqual(0)
+      })
+    })
+
+    describe('with three fields the schema does not name', () => {
+      it('returns an input validation error result naming all three', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const result = await showCard(host, A_CONTACT_AND_THREE_UNNAMED_FIELDS)
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool show_qsl_card: Unrecognized keys: "power", "antenna", "county"'
+            }
+          ],
+          isError: true
+        })
       })
     })
   })

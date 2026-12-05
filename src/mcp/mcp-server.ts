@@ -23,18 +23,18 @@ export function buildMcpServer(services: Services): McpServer {
   registerBandActivityQuery(server, services)
   registerStationQuery(server, services.station)
   registerSolarImageQuery(server, services)
-  registerQSL_ImageQuery(server, services)
+  registerQSL_ImageQuery(server, services.cardImages)
 
   /* actions: tools with side effects */
   registerSetStationAction(server, services.station)
-  registerSaveQSL_ImageAction(server, services)
-  registerDeleteQSL_ImageAction(server, services)
+  registerSaveQSL_ImageAction(server, services.cardImages)
+  registerDeleteQSL_ImageAction(server, services.cardImages)
 
   /* views: a show tool plus the UI resource it opens */
   registerBandConditionsView(server, services)
   registerBandActivityView(server, services)
   registerPropagationView(server, services)
-  registerQSL_CardView(server, services)
+  registerQSL_CardView(server, services.cardImages, services.station)
 
   return server
 }

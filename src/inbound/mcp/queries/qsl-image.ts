@@ -1,13 +1,18 @@
 import { ResourceTemplate } from '@modelcontextprotocol/server'
 import type { McpServer } from '@modelcontextprotocol/server'
+import { z } from 'zod'
 
+import { CARD_IMAGE_SCHEMA } from '@inbound/mcp/card-image-schema'
 import { QSL_IMAGE_TEMPLATE, qslImageURI } from '@mcp/uris'
-import type { Services } from '@services/services'
+import type { CardImageManagement } from '@services/qsl-card/card-image-service'
 
-export function registerQSL_ImageQuery(server: McpServer, services: Services) {
+export function registerQSL_ImageQuery(
+  server: McpServer,
+  cardImages: CardImageManagement
+) {
   const template = new ResourceTemplate(QSL_IMAGE_TEMPLATE, {
     list: async () => {
-      const images = await services.cardImages.list()
+      const images = await cardImages.list()
       return {
         resources: images.map(({ name, mimeType }) => ({
           uri: qslImageURI(name),
@@ -20,7 +25,7 @@ export function registerQSL_ImageQuery(server: McpServer, services: Services) {
     },
     complete: {
       name: async value => {
-        const images = await services.cardImages.list()
+        const images = await cardImages.list()
         return images
           .map(image => image.name)
           .filter(name => name.startsWith(value))
@@ -36,9 +41,7 @@ export function registerQSL_ImageQuery(server: McpServer, services: Services) {
       description: 'A saved background image for QSL cards'
     },
     async (uri, { name }) => {
-      const { data, mimeType } = await services.cardImages.read(
-        firstValue(name)
-      )
+      const { data, mimeType } = await cardImages.read(String(name))
       return { contents: [{ uri: uri.href, mimeType, blob: data }] }
     }
   )
@@ -49,10 +52,12 @@ export function registerQSL_ImageQuery(server: McpServer, services: Services) {
     {
       title: 'List QSL Card Images',
       description: 'Lists the saved QSL card background images',
+      inputSchema: z.strictObject({}),
+      outputSchema: z.object({ images: z.array(CARD_IMAGE_SCHEMA) }),
       annotations: { readOnlyHint: true }
     },
     async () => {
-      const images = (await services.cardImages.list()).map(({ name }) => ({
+      const images = (await cardImages.list()).map(({ name }) => ({
         name,
         uri: qslImageURI(name)
       }))
@@ -68,8 +73,4 @@ export function registerQSL_ImageQuery(server: McpServer, services: Services) {
       }
     }
   )
-}
-
-function firstValue(value: string | string[]): string {
-  return Array.isArray(value) ? value[0] : value
 }

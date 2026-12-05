@@ -2,24 +2,25 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
 import { toImageName } from '@services/qsl-card/card-image-service'
-import type { Services } from '@services/services'
+import type { CardImageManagement } from '@services/qsl-card/card-image-service'
 
 export function registerDeleteQSL_ImageAction(
   server: McpServer,
-  services: Services
+  cardImages: CardImageManagement
 ) {
   server.registerTool(
     'delete_qsl_image',
     {
       title: 'Delete QSL Card Image',
       description: 'Deletes a saved QSL card background image',
-      inputSchema: z.object({
+      inputSchema: z.strictObject({
         name: z.string().describe('Name of the image to delete')
       }),
+      outputSchema: z.object({ deleted: z.boolean() }),
       annotations: { destructiveHint: true, idempotentHint: true }
     },
     async ({ name }) => {
-      const deleted = await services.cardImages.delete(name)
+      const deleted = await cardImages.delete(name)
       const text = deleted
         ? `Deleted QSL card image "${toImageName(name)}"`
         : `No QSL card image named "${toImageName(name)}"`

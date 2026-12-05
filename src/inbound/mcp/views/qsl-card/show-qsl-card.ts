@@ -3,28 +3,54 @@ import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 import { z } from 'zod'
 
 import { describeCard } from '@inbound/mcp/card-description'
+import { CARD_IMAGE_SCHEMA } from '@inbound/mcp/card-image-schema'
+import { paragraph } from '@inbound/mcp/paragraph'
+import { STATION_SCHEMA } from '@inbound/mcp/station-schema'
 import { QSL_CARD_VIEW_URI, qslImageURI } from '@mcp/uris'
 import { registerViewResource } from '@mcp/views/view-resource'
 import { buildContact } from '@services/qsl-card/contact'
 import type { QSL_Card } from '@services/qsl-card/model'
-import type { Services } from '@services/services'
+import type { CardImageManagement } from '@services/qsl-card/card-image-service'
+import type { StationManagement } from '@services/station/station-service'
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const UTC_TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 
-const DESCRIPTION = `Shows the user a QSL card from this station to another
-station, confirming a contact (QSO). The sending station's details come from
-get_station / set_station. Uses a saved background image: the one named, or
-the only one saved, or a random one if several are saved.`
+const DESCRIPTION = paragraph`Shows the user a QSL card from this station to
+another station, confirming a contact (QSO). The sending station's details
+come from get_station / set_station. Uses a saved background image: the one
+named, or the only one saved, or a random one if several are saved.`
 
-export function registerQSL_CardView(server: McpServer, services: Services) {
+const CONTACT_SCHEMA = z.object({
+  callsign: z.string(),
+  operatorName: z.string().nullable(),
+  date: z.string(),
+  time: z.string(),
+  frequency: z.number().nullable(),
+  band: z.string().nullable(),
+  mode: z.string(),
+  rst: z.string().nullable()
+})
+
+const CARD_SCHEMA = z.object({
+  station: STATION_SCHEMA,
+  contact: CONTACT_SCHEMA,
+  remarks: z.string().nullable(),
+  image: CARD_IMAGE_SCHEMA.nullable()
+})
+
+export function registerQSL_CardView(
+  server: McpServer,
+  cardImages: CardImageManagement,
+  station: StationManagement
+) {
   registerAppTool(
     server,
     'show_qsl_card',
     {
       title: 'Show QSL Card',
       description: DESCRIPTION,
-      inputSchema: z.object({
+      inputSchema: z.strictObject({
         callsign: z.string().describe('Callsign of the station worked'),
         operatorName: z
           .string()
@@ -65,13 +91,14 @@ export function registerQSL_CardView(server: McpServer, services: Services) {
             'Name of a saved background image. Omit to pick automatically.'
           )
       }),
+      outputSchema: CARD_SCHEMA,
       _meta: { ui: { resourceUri: QSL_CARD_VIEW_URI } }
     },
     async ({ remarks, image, ...details }) => {
-      const cardImage = await services.cardImages.choose(image ?? null)
+      const cardImage = await cardImages.choose(image ?? null)
 
       const card: QSL_Card = {
-        station: (await services.station.get()).toJSON(),
+        station: (await station.get()).toJSON(),
         contact: buildContact(details, new Date()),
         remarks: remarks ?? null,
         image: cardImage && {
