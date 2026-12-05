@@ -50,8 +50,9 @@ export class FolderVault {
   }
 
   async readJSON(path: string): Promise<unknown | null> {
+    /* a missing file reads as the JSON null */
     const text = await this.readText(path)
-    return text === null ? null : JSON.parse(text)
+    return JSON.parse(text ?? 'null')
   }
 
   /* written beside the target and renamed over it, so a crash never
@@ -72,7 +73,7 @@ export class FolderVault {
   }
 
   async writeText(path: string, text: string) {
-    await this.writeBytes(path, Buffer.from(text, 'utf8'))
+    await this.writeBytes(path, Buffer.from(text))
   }
 
   async writeJSON(path: string, value: unknown) {
