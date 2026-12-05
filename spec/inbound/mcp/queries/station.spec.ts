@@ -35,13 +35,26 @@ const THE_STATION_RESOURCE = {
   mimeType: 'application/json'
 }
 
-/* the line break is in the source's description, and reaches the host */
+const THE_STATION_JSON_SCHEMA = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  type: 'object',
+  properties: {
+    callsign: { type: 'string' },
+    operatorName: { type: ['string', 'null'] },
+    qth: { type: ['string', 'null'] },
+    grid: { type: ['string', 'null'] }
+  },
+  required: ['callsign', 'operatorName', 'qth', 'grid'],
+  additionalProperties: false
+}
+
 const THE_GET_STATION_TOOL = {
   name: 'get_station',
   title: 'Get Station',
-  description: `Gets this station's details: the operator's
-callsign, name, QTH, and Maidenhead grid. These appear on QSL cards.`,
+  description:
+    "Gets this station's details: the operator's callsign, name, QTH, and Maidenhead grid. These appear on QSL cards.",
   inputSchema: { type: 'object', properties: {} },
+  outputSchema: THE_STATION_JSON_SCHEMA,
   annotations: { readOnlyHint: true }
 }
 
@@ -135,7 +148,7 @@ describe('registerStationQuery', () => {
   })
 
   describe('the get_station tool', () => {
-    it('is listed with its title, description, and read-only hint', async () => {
+    it('is listed with its title, one-line description, output schema, and read-only hint', async () => {
       const host = await connectWith(A_FULL_STATION)
 
       const { tools } = await host.listTools()

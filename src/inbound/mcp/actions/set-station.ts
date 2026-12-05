@@ -1,12 +1,16 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
+import { paragraph } from '@inbound/mcp/paragraph'
 import { describeStation } from '@inbound/mcp/station-description'
+import { STATION_SCHEMA } from '@inbound/mcp/station-schema'
 import { STATION_URI } from '@mcp/uris'
 import type { StationManagement } from '@services/station/station-service'
 
-const DESCRIPTION = `Updates this station's details. Only the fields given
-are changed; pass an empty string to clear one.`
+const MIME_TYPE = 'application/json'
+
+const DESCRIPTION = paragraph`Updates this station's details. Only the
+fields given are changed; pass an empty string to clear one.`
 
 export function registerSetStationAction(
   server: McpServer,
@@ -17,7 +21,7 @@ export function registerSetStationAction(
     {
       title: 'Set Station',
       description: DESCRIPTION,
-      inputSchema: z.object({
+      inputSchema: z.strictObject({
         callsign: z.string().optional().describe("The operator's callsign"),
         operatorName: z.string().optional().describe("The operator's name"),
         qth: z
@@ -29,6 +33,7 @@ export function registerSetStationAction(
           .optional()
           .describe('Maidenhead grid locator, e.g. EN80 or EN80ab')
       }),
+      outputSchema: STATION_SCHEMA,
       annotations: { idempotentHint: true }
     },
     async update => {
@@ -36,7 +41,12 @@ export function registerSetStationAction(
       return {
         content: [
           { type: 'text', text: describeStation(updated) },
-          { type: 'resource_link', uri: STATION_URI, name: 'station' }
+          {
+            type: 'resource_link',
+            uri: STATION_URI,
+            name: 'station',
+            mimeType: MIME_TYPE
+          }
         ],
         structuredContent: updated.toJSON()
       }

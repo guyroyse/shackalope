@@ -1,12 +1,14 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 
+import { paragraph } from '@inbound/mcp/paragraph'
 import { describeStation } from '@inbound/mcp/station-description'
+import { STATION_SCHEMA } from '@inbound/mcp/station-schema'
 import { STATION_URI } from '@mcp/uris'
 import type { StationManagement } from '@services/station/station-service'
 
 const MIME_TYPE = 'application/json'
 
-const TOOL_DESCRIPTION = `Gets this station's details: the operator's
+const TOOL_DESCRIPTION = paragraph`Gets this station's details: the operator's
 callsign, name, QTH, and Maidenhead grid. These appear on QSL cards.`
 
 export function registerStationQuery(
@@ -36,6 +38,7 @@ export function registerStationQuery(
     {
       title: 'Get Station',
       description: TOOL_DESCRIPTION,
+      outputSchema: STATION_SCHEMA,
       annotations: { readOnlyHint: true }
     },
     async () => {

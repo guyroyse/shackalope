@@ -38,15 +38,18 @@ const ALL_FOUR_FIELDS = {
 
 const EVERY_FIELD_EMPTY = { callsign: '', operatorName: '', qth: '', grid: '' }
 
+const A_CALLSIGN_AND_A_BAND = { callsign: 'W1AW', band: '20m' }
+
+const THREE_UNNAMED_FIELDS = { band: '20m', mode: 'FT8', power: '100' }
+
 /* the message Callsign.parse throws, which the real service passes on */
 const A_CALLSIGN_ERROR = new Error(`"W1@W" doesn't look like a callsign`)
 
-/* the line break is in the source's description, and reaches the host */
 const THE_SET_STATION_TOOL = {
   name: 'set_station',
   title: 'Set Station',
-  description: `Updates this station's details. Only the fields given
-are changed; pass an empty string to clear one.`,
+  description:
+    "Updates this station's details. Only the fields given are changed; pass an empty string to clear one.",
   inputSchema: {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     type: 'object',
@@ -61,16 +64,29 @@ are changed; pass an empty string to clear one.`,
         type: 'string',
         description: 'Maidenhead grid locator, e.g. EN80 or EN80ab'
       }
-    }
+    },
+    additionalProperties: false
+  },
+  outputSchema: {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: {
+      callsign: { type: 'string' },
+      operatorName: { type: ['string', 'null'] },
+      qth: { type: ['string', 'null'] },
+      grid: { type: ['string', 'null'] }
+    },
+    required: ['callsign', 'operatorName', 'qth', 'grid'],
+    additionalProperties: false
   },
   annotations: { idempotentHint: true }
 }
 
-/* unlike get_station's link, this one carries no MIME type */
 const A_LINK_TO_THE_STATION_RESOURCE = {
   type: 'resource_link',
   uri: 'station://current',
-  name: 'station'
+  name: 'station',
+  mimeType: 'application/json'
 }
 
 class FakeStationManagement implements StationManagement {
@@ -117,7 +133,7 @@ afterEach(async () => {
 
 describe('registerSetStationAction', () => {
   describe('the set_station tool', () => {
-    it('is listed with its title, description, input schema, and idempotent hint', async () => {
+    it('is listed with its title, one-line description, strict input schema, output schema, and idempotent hint', async () => {
       const host = await connectWith(new FakeStationManagement(A_FULL_STATION))
 
       const { tools } = await host.listTools()
@@ -185,7 +201,28 @@ describe('registerSetStationAction', () => {
     })
 
     describe('with a field the schema does not name', () => {
-      it('drops the field and passes update no changes', async () => {
+      it('returns an input validation error result naming the field', async () => {
+        const host = await connectWith(
+          new FakeStationManagement(A_FULL_STATION)
+        )
+
+        const result = await host.callTool({
+          name: 'set_station',
+          arguments: { band: '20m' }
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool set_station: Unrecognized key: "band"'
+            }
+          ],
+          isError: true
+        })
+      })
+
+      it('never calls update', async () => {
         const station = new FakeStationManagement(A_FULL_STATION)
         const host = await connectWith(station)
 
@@ -194,7 +231,112 @@ describe('registerSetStationAction', () => {
           arguments: { band: '20m' }
         })
 
-        expect(station.received).toEqual([{}])
+        expect(station.received).toEqual([])
+      })
+    })
+
+    describe('with a misspelled field', () => {
+      it('returns an input validation error result naming the misspelling', async () => {
+        const host = await connectWith(
+          new FakeStationManagement(A_FULL_STATION)
+        )
+
+        const result = await host.callTool({
+          name: 'set_station',
+          arguments: { call_sign: 'W1AW' }
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool set_station: Unrecognized key: "call_sign"'
+            }
+          ],
+          isError: true
+        })
+      })
+
+      it('never calls update', async () => {
+        const station = new FakeStationManagement(A_FULL_STATION)
+        const host = await connectWith(station)
+
+        await host.callTool({
+          name: 'set_station',
+          arguments: { call_sign: 'W1AW' }
+        })
+
+        expect(station.received).toEqual([])
+      })
+    })
+
+    describe('with a named field and a field the schema does not name', () => {
+      it('returns an input validation error result naming the unnamed field', async () => {
+        const host = await connectWith(
+          new FakeStationManagement(A_FULL_STATION)
+        )
+
+        const result = await host.callTool({
+          name: 'set_station',
+          arguments: A_CALLSIGN_AND_A_BAND
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool set_station: Unrecognized key: "band"'
+            }
+          ],
+          isError: true
+        })
+      })
+
+      it('never calls update', async () => {
+        const station = new FakeStationManagement(A_FULL_STATION)
+        const host = await connectWith(station)
+
+        await host.callTool({
+          name: 'set_station',
+          arguments: A_CALLSIGN_AND_A_BAND
+        })
+
+        expect(station.received).toEqual([])
+      })
+    })
+
+    describe('with three fields the schema does not name', () => {
+      it('returns an input validation error result naming all three', async () => {
+        const host = await connectWith(
+          new FakeStationManagement(A_FULL_STATION)
+        )
+
+        const result = await host.callTool({
+          name: 'set_station',
+          arguments: THREE_UNNAMED_FIELDS
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool set_station: Unrecognized keys: "band", "mode", "power"'
+            }
+          ],
+          isError: true
+        })
+      })
+
+      it('never calls update', async () => {
+        const station = new FakeStationManagement(A_FULL_STATION)
+        const host = await connectWith(station)
+
+        await host.callTool({
+          name: 'set_station',
+          arguments: THREE_UNNAMED_FIELDS
+        })
+
+        expect(station.received).toEqual([])
       })
     })
 
