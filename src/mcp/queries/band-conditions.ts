@@ -1,8 +1,8 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 
 import { BAND_CONDITIONS_URI } from '@mcp/uris'
-import { fetchBandConditions } from '@services/band-conditions/hamqsl'
 import { summarizeBandConditions } from '@services/band-conditions/summary'
+import type { Services } from '@services/create-services'
 
 const MIME_TYPE = 'application/json'
 
@@ -13,7 +13,10 @@ ratings are Good, Fair, or Poor for day and night across band pairs. Data
 updates about hourly. To show the conditions to the user, use
 show_band_conditions instead.`
 
-export function registerBandConditionsQuery(server: McpServer) {
+export function registerBandConditionsQuery(
+  server: McpServer,
+  services: Services
+) {
   server.registerResource(
     'band-conditions',
     BAND_CONDITIONS_URI,
@@ -24,7 +27,7 @@ export function registerBandConditionsQuery(server: McpServer) {
       mimeType: MIME_TYPE
     },
     async uri => {
-      const conditions = await fetchBandConditions()
+      const conditions = await services.bandConditions.get()
       return {
         contents: [
           {
@@ -45,7 +48,7 @@ export function registerBandConditionsQuery(server: McpServer) {
       annotations: { readOnlyHint: true, openWorldHint: true }
     },
     async () => {
-      const conditions = await fetchBandConditions()
+      const conditions = await services.bandConditions.get()
       return {
         content: [
           { type: 'text', text: summarizeBandConditions(conditions) },

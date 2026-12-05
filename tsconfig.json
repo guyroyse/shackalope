@@ -13,6 +13,7 @@
       "@domain/*": ["./src/domain/*"],
       "@mcp/*": ["./src/mcp/*"],
       "@services/*": ["./src/services/*"],
+      "@sources/*": ["./src/sources/*"],
       "@stores/*": ["./src/stores/*"]
     }
   },

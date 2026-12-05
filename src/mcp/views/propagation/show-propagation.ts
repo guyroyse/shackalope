@@ -3,7 +3,6 @@ import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 
 import { PROPAGATION_VIEW_URI } from '@mcp/uris'
 import { registerViewResource } from '@mcp/views/view-resource'
-import { fetchBandConditions } from '@services/band-conditions/hamqsl'
 import type { Services } from '@services/create-services'
 import type { Propagation } from '@services/propagation/model'
 import { summarizePropagation } from '@services/propagation/summary'
@@ -28,7 +27,7 @@ export function registerPropagationView(server: McpServer, services: Services) {
     },
     async () => {
       const [conditions, activity] = await Promise.all([
-        fetchBandConditions(),
+        services.bandConditions.get(),
         services.bandActivity.snapshot()
       ])
       const propagation: Propagation = { conditions, activity }

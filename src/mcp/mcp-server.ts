@@ -19,7 +19,7 @@ export function buildMcpServer(services: Services): McpServer {
   const server = new McpServer({ name: 'shackalope', version: '1.0.0' })
 
   /* queries: read-only, each a resource with an optional tool for the model */
-  registerBandConditionsQuery(server)
+  registerBandConditionsQuery(server, services)
   registerBandActivityQuery(server, services)
   registerStationQuery(server, services)
   registerSolarImageQuery(server)
@@ -31,7 +31,7 @@ export function buildMcpServer(services: Services): McpServer {
   registerDeleteQSL_ImageAction(server, services)
 
   /* views: a show tool plus the UI resource it opens */
-  registerBandConditionsView(server)
+  registerBandConditionsView(server, services)
   registerBandActivityView(server, services)
   registerPropagationView(server, services)
   registerQSL_CardView(server, services)

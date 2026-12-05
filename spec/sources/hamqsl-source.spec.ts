@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { parseSolarXML } from '@services/band-conditions/hamqsl'
+import { HamQSL_Source, parseSolarXML } from '@sources/hamqsl-source'
 
 import type {
   BandConditions,
@@ -117,11 +117,6 @@ const AN_XRAY_ONLY_REPORTS_CONDITIONS: BandConditions = {
 }
 
 const A_REPORT_WITHOUT_SOLARDATA = '<solar></solar>'
-
-const START = Date.UTC(2026, 11, 4, 21, 0)
-const ONE_MILLISECOND = 1
-const FIVE_MINUTES = 5 * 60 * 1000
-const FIFTEEN_MINUTES = 15 * 60 * 1000
 
 describe('parseSolarXML (characterization)', () => {
   describe('with a full HamQSL report', () => {
@@ -596,208 +591,125 @@ describe('parseSolarXML (characterization)', () => {
   })
 })
 
-describe('fetchBandConditions (characterization)', () => {
-  const fetchStub = vi.fn<typeof fetch>()
+describe('HamQSL_Source', () => {
+  describe('fetchBandConditions', () => {
+    const fetchStub = vi.fn<typeof fetch>()
 
-  beforeEach(() => {
-    vi.resetModules()
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(START)
-    fetchStub.mockReset()
-    vi.stubGlobal('fetch', fetchStub)
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    vi.useRealTimers()
-    vi.restoreAllMocks()
-  })
-
-  describe('on its first call', () => {
-    it('fetches the HamQSL URL with a timeout signal', async () => {
-      const timeoutSignal = new AbortController().signal
-      vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeoutSignal)
-      fetchStub.mockResolvedValue(anOK_Response(A_REPORT))
-      const { fetchBandConditions } = await loadHamQSL()
-
-      await fetchBandConditions()
-
-      expect(fetchStub).toHaveBeenCalledWith(HAMQSL_URL, {
-        signal: timeoutSignal
-      })
+    beforeEach(() => {
+      fetchStub.mockReset()
+      vi.stubGlobal('fetch', fetchStub)
     })
 
-    it('times the request out after ten seconds', async () => {
-      const timeout = vi
-        .spyOn(AbortSignal, 'timeout')
-        .mockReturnValue(new AbortController().signal)
-      fetchStub.mockResolvedValue(anOK_Response(A_REPORT))
-      const { fetchBandConditions } = await loadHamQSL()
-
-      await fetchBandConditions()
-
-      expect(timeout).toHaveBeenCalledWith(TEN_SECONDS)
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
     })
 
-    it('resolves to the parsed conditions', async () => {
-      fetchStub.mockResolvedValue(anOK_Response(AN_XRAY_ONLY_REPORT))
-      const { fetchBandConditions } = await loadHamQSL()
+    describe('when HamQSL responds with a report', () => {
+      it('fetches the HamQSL URL with a timeout signal', async () => {
+        const timeoutSignal = new AbortController().signal
+        vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeoutSignal)
+        fetchStub.mockResolvedValue(anOK_Response(A_REPORT))
+        const source = new HamQSL_Source()
 
-      const conditions = await fetchBandConditions()
+        await source.fetchBandConditions()
 
-      expect(conditions).toStrictEqual(AN_XRAY_ONLY_REPORTS_CONDITIONS)
-    })
-  })
-
-  describe('when HamQSL responds with an error status', () => {
-    it.each([
-      {
-        status: 503,
-        statusText: 'Service Unavailable',
-        message: 'HamQSL responded 503 Service Unavailable'
-      },
-      { status: 404, statusText: '', message: 'HamQSL responded 404 ' }
-    ])('rejects with "$message"', async ({ status, statusText, message }) => {
-      fetchStub.mockResolvedValue(new Response('oops', { status, statusText }))
-      const { fetchBandConditions } = await loadHamQSL()
-
-      const fetching = fetchBandConditions()
-
-      await expect(fetching).rejects.toThrow(new Error(message))
-    })
-
-    it('fetches again on the next call', async () => {
-      fetchStub
-        .mockResolvedValueOnce(
-          new Response('oops', { status: 503, statusText: 'Down' })
-        )
-        .mockResolvedValue(anOK_Response(A_REPORT))
-      const { fetchBandConditions } = await loadHamQSL()
-      await fetchBandConditions().catch(() => null)
-
-      await fetchBandConditions()
-
-      expect(fetchStub).toHaveBeenCalledTimes(2)
-    })
-  })
-
-  describe('when the fetch itself rejects', () => {
-    it.each([
-      { error: new DOMException('timed out', 'TimeoutError') },
-      { error: new TypeError('fetch failed') }
-    ])('rejects with the same $error.name', async ({ error }) => {
-      fetchStub.mockRejectedValue(error)
-      const { fetchBandConditions } = await loadHamQSL()
-
-      const fetching = fetchBandConditions()
-
-      await expect(fetching).rejects.toBe(error)
-    })
-  })
-
-  describe('when the response has no <solardata>', () => {
-    it('rejects', async () => {
-      fetchStub.mockResolvedValue(anOK_Response(A_REPORT_WITHOUT_SOLARDATA))
-      const { fetchBandConditions } = await loadHamQSL()
-
-      const fetching = fetchBandConditions()
-
-      await expect(fetching).rejects.toThrow(new Error(NO_SOLARDATA))
-    })
-
-    it('fetches again on the next call', async () => {
-      fetchStub
-        .mockResolvedValueOnce(anOK_Response(A_REPORT_WITHOUT_SOLARDATA))
-        .mockResolvedValue(anOK_Response(A_REPORT))
-      const { fetchBandConditions } = await loadHamQSL()
-      await fetchBandConditions().catch(() => null)
-
-      await fetchBandConditions()
-
-      expect(fetchStub).toHaveBeenCalledTimes(2)
-    })
-  })
-
-  describe('after a successful fetch', () => {
-    describe('when called again just before 15 minutes have passed', () => {
-      it('does not fetch again', async () => {
-        fetchStub.mockImplementation(async () => anOK_Response(A_REPORT))
-        const { fetchBandConditions } = await loadHamQSL()
-        await fetchBandConditions()
-        vi.setSystemTime(START + FIFTEEN_MINUTES - ONE_MILLISECOND)
-
-        await fetchBandConditions()
-
-        expect(fetchStub).toHaveBeenCalledTimes(1)
+        expect(fetchStub).toHaveBeenCalledWith(HAMQSL_URL, {
+          signal: timeoutSignal
+        })
       })
 
-      it('resolves to the same conditions object', async () => {
-        fetchStub
-          .mockResolvedValueOnce(anOK_Response(A_REPORT))
-          .mockResolvedValue(anOK_Response(AN_XRAY_ONLY_REPORT))
-        const { fetchBandConditions } = await loadHamQSL()
-        const first = await fetchBandConditions()
-        vi.setSystemTime(START + FIFTEEN_MINUTES - ONE_MILLISECOND)
+      it('times the request out after ten seconds', async () => {
+        const timeout = vi
+          .spyOn(AbortSignal, 'timeout')
+          .mockReturnValue(new AbortController().signal)
+        fetchStub.mockResolvedValue(anOK_Response(A_REPORT))
+        const source = new HamQSL_Source()
 
-        const second = await fetchBandConditions()
+        await source.fetchBandConditions()
 
-        expect(second).toBe(first)
-      })
-    })
-
-    describe('when called again once 15 minutes have passed', () => {
-      it('fetches again', async () => {
-        fetchStub.mockImplementation(async () => anOK_Response(A_REPORT))
-        const { fetchBandConditions } = await loadHamQSL()
-        await fetchBandConditions()
-        vi.setSystemTime(START + FIFTEEN_MINUTES)
-
-        await fetchBandConditions()
-
-        expect(fetchStub).toHaveBeenCalledTimes(2)
+        expect(timeout).toHaveBeenCalledWith(TEN_SECONDS)
       })
 
-      it('resolves to the newly fetched conditions', async () => {
-        fetchStub
-          .mockResolvedValueOnce(anOK_Response(A_REPORT))
-          .mockResolvedValue(anOK_Response(AN_XRAY_ONLY_REPORT))
-        const { fetchBandConditions } = await loadHamQSL()
-        await fetchBandConditions()
-        vi.setSystemTime(START + FIFTEEN_MINUTES)
+      it('resolves to the parsed conditions', async () => {
+        fetchStub.mockResolvedValue(anOK_Response(AN_XRAY_ONLY_REPORT))
+        const source = new HamQSL_Source()
 
-        const conditions = await fetchBandConditions()
+        const conditions = await source.fetchBandConditions()
 
         expect(conditions).toStrictEqual(AN_XRAY_ONLY_REPORTS_CONDITIONS)
       })
+    })
 
-      it('rejects rather than falling back when the fetch fails', async () => {
-        const error = new TypeError('fetch failed')
+    describe('when called three times', () => {
+      it('fetches every time, caching nothing', async () => {
+        fetchStub.mockImplementation(async () => anOK_Response(A_REPORT))
+        const source = new HamQSL_Source()
+        await source.fetchBandConditions()
+        await source.fetchBandConditions()
+
+        await source.fetchBandConditions()
+
+        expect(fetchStub).toHaveBeenCalledTimes(3)
+      })
+
+      it('resolves to what each fetch returned', async () => {
         fetchStub
-          .mockResolvedValueOnce(anOK_Response(A_REPORT))
-          .mockRejectedValue(error)
-        const { fetchBandConditions } = await loadHamQSL()
-        await fetchBandConditions()
-        vi.setSystemTime(START + FIFTEEN_MINUTES)
+          .mockResolvedValueOnce(anOK_Response(AN_XRAY_ONLY_REPORT))
+          .mockResolvedValueOnce(anOK_Response(AN_XRAY_ONLY_REPORT))
+          .mockResolvedValue(anOK_Response(A_REPORT))
+        const source = new HamQSL_Source()
+        await source.fetchBandConditions()
+        await source.fetchBandConditions()
 
-        const fetching = fetchBandConditions()
+        const conditions = await source.fetchBandConditions()
+
+        expect(conditions).toStrictEqual(A_REPORTS_CONDITIONS)
+      })
+    })
+
+    describe('when HamQSL responds with an error status', () => {
+      it.each([
+        {
+          status: 503,
+          statusText: 'Service Unavailable',
+          message: 'HamQSL responded 503 Service Unavailable'
+        },
+        { status: 404, statusText: '', message: 'HamQSL responded 404 ' }
+      ])('rejects with "$message"', async ({ status, statusText, message }) => {
+        fetchStub.mockResolvedValue(
+          new Response('oops', { status, statusText })
+        )
+        const source = new HamQSL_Source()
+
+        const fetching = source.fetchBandConditions()
+
+        await expect(fetching).rejects.toThrow(new Error(message))
+      })
+    })
+
+    describe('when the fetch itself rejects', () => {
+      it.each([
+        { error: new DOMException('timed out', 'TimeoutError') },
+        { error: new TypeError('fetch failed') }
+      ])('rejects with the same $error.name', async ({ error }) => {
+        fetchStub.mockRejectedValue(error)
+        const source = new HamQSL_Source()
+
+        const fetching = source.fetchBandConditions()
 
         await expect(fetching).rejects.toBe(error)
       })
     })
 
-    describe('when the response arrived after the request began', () => {
-      it('times the 15 minutes from when it arrived', async () => {
-        fetchStub.mockImplementation(async () => {
-          vi.setSystemTime(START + FIVE_MINUTES)
-          return anOK_Response(A_REPORT)
-        })
-        const { fetchBandConditions } = await loadHamQSL()
-        await fetchBandConditions()
-        vi.setSystemTime(START + FIFTEEN_MINUTES)
+    describe('when the response has no <solardata>', () => {
+      it('rejects', async () => {
+        fetchStub.mockResolvedValue(anOK_Response(A_REPORT_WITHOUT_SOLARDATA))
+        const source = new HamQSL_Source()
 
-        await fetchBandConditions()
+        const fetching = source.fetchBandConditions()
 
-        expect(fetchStub).toHaveBeenCalledTimes(1)
+        await expect(fetching).rejects.toThrow(new Error(NO_SOLARDATA))
       })
     })
   })
@@ -809,8 +721,4 @@ function solarXML(solardata: string): string {
 
 function anOK_Response(xml: string): Response {
   return new Response(xml, { status: 200, statusText: 'OK' })
-}
-
-async function loadHamQSL() {
-  return await import('@services/band-conditions/hamqsl')
 }

@@ -5,7 +5,7 @@ import type {
   BandRating,
   HF_BandCondition,
   VHF_Condition
-} from './model'
+} from '@services/band-conditions/model'
 
 type RawElement = {
   name?: string
@@ -19,9 +19,6 @@ type SolarData = Record<string, unknown>
 const HAMQSL_URL = 'https://www.hamqsl.com/solarxml.php'
 const SOURCE = 'N0NBH via HamQSL (hamqsl.com)'
 
-/* N0NBH updates roughly hourly; caching keeps us polite to a
-   volunteer-run site */
-const CACHE_TTL_MS = 15 * 60 * 1000
 const FETCH_TIMEOUT_MS = 10_000
 
 const HAMQSL_TIMESTAMP = /(\d{1,2}) (\w{3}) (\d{4}) (\d{2})(\d{2}) GMT/
@@ -76,24 +73,19 @@ const parser = new XMLParser({
   isArray: name => name === 'band' || name === 'phenomenon'
 })
 
-let cache: { conditions: BandConditions; fetchedAt: number } | null = null
+export class HamQSL_Source {
+  async fetchBandConditions(): Promise<BandConditions> {
+    const response = await fetch(HAMQSL_URL, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+    })
 
-export async function fetchBandConditions(): Promise<BandConditions> {
-  if (cache && Date.now() - cache.fetchedAt < CACHE_TTL_MS)
-    return cache.conditions
+    if (!response.ok)
+      throw new Error(
+        `HamQSL responded ${response.status} ${response.statusText}`
+      )
 
-  const response = await fetch(HAMQSL_URL, {
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
-  })
-
-  if (!response.ok)
-    throw new Error(
-      `HamQSL responded ${response.status} ${response.statusText}`
-    )
-
-  const conditions = parseSolarXML(await response.text())
-  cache = { conditions, fetchedAt: Date.now() }
-  return conditions
+    return parseSolarXML(await response.text())
+  }
 }
 
 export function parseSolarXML(xml: string): BandConditions {
