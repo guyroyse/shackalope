@@ -1,8 +1,8 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 
+import { summarizeBandActivity } from '@inbound/mcp/band-activity-summary'
 import { BAND_ACTIVITY_URI } from '@mcp/uris'
 import type { Services } from '@services/services'
-import { summarizeBandActivity } from '@services/band-activity/summary'
 
 const MIME_TYPE = 'application/json'
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { summarizePropagation } from '@services/propagation/summary'
+import { summarizePropagation } from '@inbound/mcp/propagation-summary'
 
 import type { BandActivity } from '@services/band-activity/model'
 import type { BandConditions } from '@services/band-conditions/model'

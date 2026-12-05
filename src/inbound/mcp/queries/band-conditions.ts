@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 
+import { summarizeBandConditions } from '@inbound/mcp/band-conditions-summary'
 import { BAND_CONDITIONS_URI } from '@mcp/uris'
-import { summarizeBandConditions } from '@services/band-conditions/summary'
 import type { Services } from '@services/services'
 
 const MIME_TYPE = 'application/json'

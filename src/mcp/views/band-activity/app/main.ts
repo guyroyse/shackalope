@@ -1,10 +1,10 @@
 import './styles.css'
 
+import { summarizeBandActivity } from '@inbound/mcp/band-activity-summary'
 import { BAND_ACTIVITY_URI } from '@mcp/uris'
 import { isBandActivity } from '@mcp/views/shared/guards'
 import { connectViewApp, createViewApp } from '@mcp/views/shared/view-app'
 import type { BandActivity } from '@services/band-activity/model'
-import { summarizeBandActivity } from '@services/band-activity/summary'
 
 import { renderBandActivity, renderLegend, showDetail, slot } from './render'
 

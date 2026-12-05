@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { summarizeBandConditions } from '@services/band-conditions/summary'
+import { summarizeBandConditions } from '@inbound/mcp/band-conditions-summary'
 
 import type {
   BandConditions,

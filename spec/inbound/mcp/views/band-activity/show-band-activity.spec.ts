@@ -2,14 +2,14 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
 import { McpServer } from '@modelcontextprotocol/server'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { registerBandActivityQuery } from '@mcp/queries/band-activity'
+import { registerBandActivityView } from '@inbound/mcp/views/band-activity/show-band-activity'
 
 import type { BandActivityMonitoring } from '@services/band-activity/band-activity-service'
 import type { ActivityCell, BandActivity } from '@services/band-activity/model'
 import type { Services } from '@services/services'
 
-const SERVER_INFO = { name: 'band-activity-query-spec', version: '1.0.0' }
-const CLIENT_INFO = { name: 'band-activity-query-spec-host', version: '1.0.0' }
+const SERVER_INFO = { name: 'band-activity-view-spec', version: '1.0.0' }
+const CLIENT_INFO = { name: 'band-activity-view-spec-host', version: '1.0.0' }
 
 const THE_SOURCE = 'PSKReporter (pskreporter.info), via its MQTT feed'
 
@@ -108,31 +108,37 @@ const SOME_ACTIVITY_HEARD: BandActivity = {
 /* what the vault's file store throws when it can't read the station file */
 const A_STATION_READ_ERROR = new Error('EACCES: permission denied, open')
 
-const THE_BAND_ACTIVITY_RESOURCE = {
-  name: 'band-activity',
-  uri: 'band-activity://current',
-  title: 'Band Activity',
-  description: 'Live band activity by continent near this station',
-  mimeType: 'application/json'
+/* the absolute path differs from machine to machine; the rest doesn't */
+const A_MISSING_BAND_ACTIVITY_VIEW_ERROR =
+  /^ENOENT: no such file or directory, open '.*\/src\/mcp\/views\/views\/band-activity\/app\/index\.html'$/
+
+/* suspected oddity: registerAppResource takes the title as the resource's
+   name, so the listing has no title and never says band-activity */
+const THE_BAND_ACTIVITY_VIEW_RESOURCE = {
+  name: 'Band Activity View',
+  uri: 'ui://band-activity/band-activity.html',
+  description: 'A live band-by-continent grid of signals heard nearby',
+  mimeType: 'text/html;profile=mcp-app'
 }
 
 /* suspected oddities: the description keeps the source's hard line breaks,
    there's no input schema beyond an empty object, and the tool returns
    structured content with no output schema */
-const THE_GET_BAND_ACTIVITY_TOOL = {
-  name: 'get_band_activity',
-  title: 'Get Band Activity',
-  description: `Gets live band activity near this station, without
-showing anything to the user: which bands are carrying signals from which
-continents right now, as heard by PSKReporter receivers within 250 miles of
-the station's grid over the last 15 minutes. Counts stations per band and
-continent, with the strongest signal in each. This is observed propagation,
-mostly FT8 and other digital modes, so a quiet band may be closed or just
-unused. The first call starts listening, and the picture fills in over the
-next 15 minutes. Needs the station's grid (see set_station). To show the
-activity to the user, use show_band_activity instead.`,
+const THE_SHOW_BAND_ACTIVITY_TOOL = {
+  name: 'show_band_activity',
+  title: 'Show Band Activity',
+  description: `Shows the user a live grid of band activity near this
+station: bands down the side, continents across the top, each cell shaded by
+how many stations on that continent PSKReporter receivers within 250 miles
+of the station's grid have heard on that band in the last 15 minutes. The
+view keeps itself up to date. Also returns the data, so you can discuss it.
+Use get_band_activity if you only need the data.`,
   inputSchema: { type: 'object', properties: {} },
-  annotations: { readOnlyHint: true, openWorldHint: true }
+  annotations: { readOnlyHint: true, openWorldHint: true },
+  _meta: {
+    ui: { resourceUri: 'ui://band-activity/band-activity.html' },
+    'ui/resourceUri': 'ui://band-activity/band-activity.html'
+  }
 }
 
 const THE_NO_GRID_SUMMARY =
@@ -248,14 +254,8 @@ const THE_ACTIVITY_HEARD_JSON = {
   ]
 }
 
-const A_LINK_TO_THE_BAND_ACTIVITY_RESOURCE = {
-  type: 'resource_link',
-  uri: 'band-activity://current',
-  name: 'band-activity',
-  mimeType: 'application/json'
-}
-
 class FakeBandActivityMonitoring implements BandActivityMonitoring {
+  snapshots = 0
   #outcome: BandActivity | Error
 
   constructor(outcome: BandActivity | Error) {
@@ -263,6 +263,7 @@ class FakeBandActivityMonitoring implements BandActivityMonitoring {
   }
 
   async snapshot(): Promise<BandActivity> {
+    this.snapshots++
     if (this.#outcome instanceof Error) throw this.#outcome
     return this.#outcome
   }
@@ -280,7 +281,7 @@ async function connectWith(
     InMemoryTransport.createLinkedPair()
 
   server = new McpServer(SERVER_INFO)
-  registerBandActivityQuery(server, { bandActivity } as unknown as Services)
+  registerBandActivityView(server, { bandActivity } as unknown as Services)
   client = new Client(CLIENT_INFO)
 
   await server.connect(serverTransport)
@@ -292,12 +293,8 @@ function connectMonitoring(outcome: BandActivity | Error): Promise<Client> {
   return connectWith(new FakeBandActivityMonitoring(outcome))
 }
 
-function readActivity(host: Client) {
-  return host.readResource({ uri: 'band-activity://current' })
-}
-
-function getActivity(host: Client) {
-  return host.callTool({ name: 'get_band_activity' })
+function showActivity(host: Client) {
+  return host.callTool({ name: 'show_band_activity' })
 }
 
 afterEach(async () => {
@@ -305,14 +302,14 @@ afterEach(async () => {
   await server.close()
 })
 
-describe('registerBandActivityQuery', () => {
-  describe('the band-activity resource', () => {
-    it('is listed with its name, URI, title, description, and MIME type', async () => {
+describe('registerBandActivityView', () => {
+  describe('the band-activity view resource', () => {
+    it('is listed with its name, URI, description, and MCP App MIME type', async () => {
       const host = await connectMonitoring(SOME_ACTIVITY_HEARD)
 
       const { resources } = await host.listResources()
 
-      expect(resources).toEqual([THE_BAND_ACTIVITY_RESOURCE])
+      expect(resources).toEqual([THE_BAND_ACTIVITY_VIEW_RESOURCE])
     })
 
     it('has no resource templates', async () => {
@@ -323,132 +320,91 @@ describe('registerBandActivityQuery', () => {
       expect(resourceTemplates).toEqual([])
     })
 
-    describe('without a grid', () => {
-      it('reads as the activity JSON with no area', async () => {
-        const host = await connectMonitoring(SOME_ACTIVITY_WITHOUT_A_GRID)
+    /* from source, the view folder resolves beside view-resource.ts, where
+       no built view ever is, so reading always fails; the message shows
+       which view's folder it looked in */
+    it('rejects reading, naming the band-activity view folder it looked in', async () => {
+      const host = await connectMonitoring(SOME_ACTIVITY_HEARD)
 
-        const { contents } = await readActivity(host)
-
-        expect(contents).toEqual([
-          {
-            uri: 'band-activity://current',
-            mimeType: 'application/json',
-            text: '{"source":"PSKReporter (pskreporter.info), via its MQTT feed","updated":"2026-12-05T18:42:37.512Z","windowMinutes":15,"area":null,"feed":null,"listeningSince":null,"receivers":0,"bands":["160m","80m","60m","40m","30m","20m","17m","15m","12m","10m","6m"],"continents":["NA","SA","EU","AF","AS","OC"],"cells":[]}'
-          }
-        ])
+      const reading = host.readResource({
+        uri: 'ui://band-activity/band-activity.html'
       })
+
+      await expect(reading).rejects.toThrow(A_MISSING_BAND_ACTIVITY_VIEW_ERROR)
     })
 
-    describe('with the feed just connecting', () => {
-      it('reads as the activity JSON with no cells', async () => {
-        const host = await connectMonitoring(SOME_ACTIVITY_JUST_CONNECTING)
+    it('never takes a snapshot when read', async () => {
+      const bandActivity = new FakeBandActivityMonitoring(SOME_ACTIVITY_HEARD)
+      const host = await connectWith(bandActivity)
 
-        const { contents } = await readActivity(host)
+      await host
+        .readResource({ uri: 'ui://band-activity/band-activity.html' })
+        .catch(() => null)
 
-        expect(contents).toEqual([
-          {
-            uri: 'band-activity://current',
-            mimeType: 'application/json',
-            text: '{"source":"PSKReporter (pskreporter.info), via its MQTT feed","updated":"2026-12-05T18:42:37.512Z","windowMinutes":15,"area":{"grid":"FN31pr","radiusMiles":250},"feed":"connecting","listeningSince":"2026-12-05T18:42:37.512Z","receivers":0,"bands":["160m","80m","60m","40m","30m","20m","17m","15m","12m","10m","6m"],"continents":["NA","SA","EU","AF","AS","OC"],"cells":[]}'
-          }
-        ])
-      })
-    })
-
-    describe('with three cells heard', () => {
-      it('reads as the activity JSON with all three cells', async () => {
-        const host = await connectMonitoring(SOME_ACTIVITY_HEARD)
-
-        const { contents } = await readActivity(host)
-
-        expect(contents).toEqual([
-          {
-            uri: 'band-activity://current',
-            mimeType: 'application/json',
-            text: '{"source":"PSKReporter (pskreporter.info), via its MQTT feed","updated":"2026-12-05T18:42:37.512Z","windowMinutes":15,"area":{"grid":"FN31pr","radiusMiles":250},"feed":"connected","listeningSince":"2026-12-05T18:20:04.118Z","receivers":7,"bands":["160m","80m","60m","40m","30m","20m","17m","15m","12m","10m","6m"],"continents":["NA","SA","EU","AF","AS","OC"],"cells":[{"band":"20m","continent":"EU","reports":12,"stations":5,"strongest":{"callsign":"DL1ABC","grid":"JO62","snr":-7},"lastHeard":"2026-12-05T18:41:00.000Z"},{"band":"20m","continent":"NA","reports":30,"stations":9,"strongest":{"callsign":"K1ABC","grid":"FN42","snr":4},"lastHeard":"2026-12-05T18:42:30.000Z"},{"band":"40m","continent":"SA","reports":1,"stations":1,"strongest":{"callsign":"PY2XYZ","grid":"GG66","snr":0},"lastHeard":"2026-12-05T18:39:00.000Z"}]}'
-          }
-        ])
-      })
-    })
-
-    describe('when snapshot rejects', () => {
-      it('rejects reading with the error snapshot throws', async () => {
-        const host = await connectMonitoring(A_STATION_READ_ERROR)
-
-        const reading = readActivity(host)
-
-        await expect(reading).rejects.toThrow('EACCES: permission denied, open')
-      })
+      expect(bandActivity.snapshots).toEqual(0)
     })
   })
 
-  describe('the get_band_activity tool', () => {
-    it('is listed with its title, description as written, empty input schema, and hints', async () => {
+  describe('the show_band_activity tool', () => {
+    it('is listed with its title, description as written, empty input schema, hints, and view URI', async () => {
       const host = await connectMonitoring(SOME_ACTIVITY_HEARD)
 
       const { tools } = await host.listTools()
 
-      expect(tools).toEqual([THE_GET_BAND_ACTIVITY_TOOL])
+      expect(tools).toEqual([THE_SHOW_BAND_ACTIVITY_TOOL])
     })
 
     describe('without a grid', () => {
-      it('says there is no grid and links to the resource', async () => {
+      it('says there is no grid, with no link', async () => {
         const host = await connectMonitoring(SOME_ACTIVITY_WITHOUT_A_GRID)
 
-        const { content } = await getActivity(host)
+        const { content } = await showActivity(host)
 
-        expect(content).toEqual([
-          { type: 'text', text: THE_NO_GRID_SUMMARY },
-          A_LINK_TO_THE_BAND_ACTIVITY_RESOURCE
-        ])
+        expect(content).toEqual([{ type: 'text', text: THE_NO_GRID_SUMMARY }])
       })
 
       it('returns the activity with no area as structured content', async () => {
         const host = await connectMonitoring(SOME_ACTIVITY_WITHOUT_A_GRID)
 
-        const { structuredContent } = await getActivity(host)
+        const { structuredContent } = await showActivity(host)
 
         expect(structuredContent).toEqual(THE_ACTIVITY_WITHOUT_A_GRID_JSON)
       })
     })
 
     describe('with the feed just connecting', () => {
-      it('says it is connecting, that nothing is heard, and links to the resource', async () => {
+      it('says it is connecting and that nothing is heard, with no link', async () => {
         const host = await connectMonitoring(SOME_ACTIVITY_JUST_CONNECTING)
 
-        const { content } = await getActivity(host)
+        const { content } = await showActivity(host)
 
         expect(content).toEqual([
-          { type: 'text', text: THE_JUST_CONNECTING_SUMMARY },
-          A_LINK_TO_THE_BAND_ACTIVITY_RESOURCE
+          { type: 'text', text: THE_JUST_CONNECTING_SUMMARY }
         ])
       })
 
       it('returns the activity with no cells as structured content', async () => {
         const host = await connectMonitoring(SOME_ACTIVITY_JUST_CONNECTING)
 
-        const { structuredContent } = await getActivity(host)
+        const { structuredContent } = await showActivity(host)
 
         expect(structuredContent).toEqual(THE_ACTIVITY_JUST_CONNECTING_JSON)
       })
     })
 
     describe('with three cells heard', () => {
-      it('summarizes them by band and links to the resource', async () => {
+      it('summarizes them by band, with no link', async () => {
         const host = await connectMonitoring(SOME_ACTIVITY_HEARD)
 
-        const { content } = await getActivity(host)
+        const { content } = await showActivity(host)
 
-        expect(content).toEqual([
-          { type: 'text', text: THE_HEARD_SUMMARY },
-          A_LINK_TO_THE_BAND_ACTIVITY_RESOURCE
-        ])
+        expect(content).toEqual([{ type: 'text', text: THE_HEARD_SUMMARY }])
       })
 
       it('returns the activity with all three cells as structured content', async () => {
         const host = await connectMonitoring(SOME_ACTIVITY_HEARD)
 
-        const { structuredContent } = await getActivity(host)
+        const { structuredContent } = await showActivity(host)
 
         expect(structuredContent).toEqual(THE_ACTIVITY_HEARD_JSON)
       })
@@ -461,15 +417,12 @@ describe('registerBandActivityQuery', () => {
         const host = await connectMonitoring(SOME_ACTIVITY_JUST_CONNECTING)
 
         const result = await host.callTool({
-          name: 'get_band_activity',
+          name: 'show_band_activity',
           arguments: { radiusMiles: 100 }
         })
 
         expect(result).toEqual({
-          content: [
-            { type: 'text', text: THE_JUST_CONNECTING_SUMMARY },
-            A_LINK_TO_THE_BAND_ACTIVITY_RESOURCE
-          ],
+          content: [{ type: 'text', text: THE_JUST_CONNECTING_SUMMARY }],
           structuredContent: THE_ACTIVITY_JUST_CONNECTING_JSON
         })
       })
@@ -479,7 +432,7 @@ describe('registerBandActivityQuery', () => {
       it('returns an error result holding the error message', async () => {
         const host = await connectMonitoring(A_STATION_READ_ERROR)
 
-        const result = await getActivity(host)
+        const result = await showActivity(host)
 
         expect(result).toEqual({
           content: [{ type: 'text', text: 'EACCES: permission denied, open' }],

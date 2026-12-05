@@ -2,7 +2,7 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
 import { McpServer } from '@modelcontextprotocol/server'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { registerPropagationView } from '@mcp/views/propagation/show-propagation'
+import { registerPropagationView } from '@inbound/mcp/views/propagation/show-propagation'
 
 import type { BandActivityMonitoring } from '@services/band-activity/band-activity-service'
 import type { ActivityCell, BandActivity } from '@services/band-activity/model'

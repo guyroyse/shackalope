@@ -1,12 +1,12 @@
 import './styles.css'
 
+import { summarizePropagation } from '@inbound/mcp/propagation-summary'
 import { BAND_ACTIVITY_URI, BAND_CONDITIONS_URI } from '@mcp/uris'
 import { isBandActivity, isBandConditions } from '@mcp/views/shared/guards'
 import { connectViewApp, createViewApp } from '@mcp/views/shared/view-app'
 import type { BandActivity } from '@services/band-activity/model'
 import type { BandConditions } from '@services/band-conditions/model'
 import type { Propagation } from '@services/propagation/model'
-import { summarizePropagation } from '@services/propagation/summary'
 
 import {
   activitySignature,

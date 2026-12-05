@@ -1,11 +1,11 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 
+import { summarizePropagation } from '@inbound/mcp/propagation-summary'
 import { PROPAGATION_VIEW_URI } from '@mcp/uris'
 import { registerViewResource } from '@mcp/views/view-resource'
-import type { Services } from '@services/services'
 import type { Propagation } from '@services/propagation/model'
-import { summarizePropagation } from '@services/propagation/summary'
+import type { Services } from '@services/services'
 
 const DESCRIPTION = `Shows the user a compact propagation panel: the key
 solar-terrestrial readouts, highlighted when they're disruptive, the HF band

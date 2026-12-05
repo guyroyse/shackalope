@@ -1,9 +1,9 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 
+import { summarizeBandConditions } from '@inbound/mcp/band-conditions-summary'
 import { BAND_CONDITIONS_VIEW_URI } from '@mcp/uris'
 import { registerViewResource } from '@mcp/views/view-resource'
-import { summarizeBandConditions } from '@services/band-conditions/summary'
 import type { Services } from '@services/services'
 
 const DESCRIPTION = `Shows the user current HF and VHF band conditions,

@@ -1,10 +1,10 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 
+import { summarizeBandActivity } from '@inbound/mcp/band-activity-summary'
 import { BAND_ACTIVITY_VIEW_URI } from '@mcp/uris'
 import { registerViewResource } from '@mcp/views/view-resource'
 import type { Services } from '@services/services'
-import { summarizeBandActivity } from '@services/band-activity/summary'
 
 const DESCRIPTION = `Shows the user a live grid of band activity near this
 station: bands down the side, continents across the top, each cell shaded by

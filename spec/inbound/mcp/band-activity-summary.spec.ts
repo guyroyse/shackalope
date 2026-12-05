@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { summarizeBandActivity } from '@services/band-activity/summary'
+import { summarizeBandActivity } from '@inbound/mcp/band-activity-summary'
 
 import type { ActivityCell, BandActivity } from '@services/band-activity/model'
 
