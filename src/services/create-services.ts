@@ -1,6 +1,6 @@
-import { CardImageStore } from '@stores/card-image-store'
-import { StationStore } from '@stores/station-store'
-import type { Vault } from '@stores/vault'
+import { CardImageFileStore } from '@stores/card-image-file-store'
+import type { FolderVault } from '@stores/folder-vault'
+import { StationFileStore } from '@stores/station-file-store'
 
 import { BandActivityService } from './band-activity/band-activity-service'
 import { CardImageService } from './qsl-card/card-images'
@@ -13,12 +13,12 @@ export type Services = {
   bandActivity: BandActivityService
 }
 
-export function createServices(vault: Vault): Services {
-  const station = new StationService(new StationStore(vault))
+export function createServices(vault: FolderVault): Services {
+  const station = new StationService(new StationFileStore(vault))
 
   return {
     station,
-    cardImages: new CardImageService(new CardImageStore(vault)),
+    cardImages: new CardImageService(new CardImageFileStore(vault)),
     bandActivity: new BandActivityService(station)
   }
 }

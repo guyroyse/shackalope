@@ -1,4 +1,4 @@
-import type { CardImageStore } from '@stores/card-image-store'
+import type { CardImageFileStore } from '@stores/card-image-file-store'
 
 export type CardImage = {
   name: string
@@ -42,9 +42,9 @@ const FORMATS: ImageFormat[] = [
 ]
 
 export class CardImageService {
-  #store: CardImageStore
+  #store: CardImageFileStore
 
-  constructor(store: CardImageStore) {
+  constructor(store: CardImageFileStore) {
     this.#store = store
   }
 

@@ -53,7 +53,7 @@ const A_RECORD_WITH_A_LEGACY_GRID = { ...A_STATION_RECORD, grid: 'FN31pr45' }
 const A_READ_ERROR = new SyntaxError('Unexpected end of JSON input')
 const A_WRITE_ERROR = new Error('EACCES: permission denied')
 
-/* reads hand back a fresh copy each time, as Vault.readJSON parses anew;
+/* reads hand back a fresh copy each time, as FolderVault.readJSON parses anew;
    a missing file reads as null */
 class FakeStationStorage implements StationStorage {
   writes: object[] = []

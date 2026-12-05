@@ -13,7 +13,7 @@ const TEMPORARY_EXTENSION = '.tmp'
 
 /* the folder that holds everything the user would want to keep, as plain files;
    paths given to it are relative to that folder and can't escape it */
-export class Vault {
+export class FolderVault {
   #root: string
 
   constructor(root: string) {

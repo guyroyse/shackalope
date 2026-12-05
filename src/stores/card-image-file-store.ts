@@ -1,6 +1,6 @@
 import { basename, extname } from 'node:path'
 
-import type { Vault } from './vault'
+import type { FolderVault } from './folder-vault'
 
 export type StoredImage = {
   name: string
@@ -18,10 +18,10 @@ const MIME_TYPES_BY_EXTENSION: Record<string, string> = {
   '.webp': 'image/webp'
 }
 
-export class CardImageStore {
-  #vault: Vault
+export class CardImageFileStore {
+  #vault: FolderVault
 
-  constructor(vault: Vault) {
+  constructor(vault: FolderVault) {
     this.#vault = vault
   }
 

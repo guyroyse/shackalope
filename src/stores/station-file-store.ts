@@ -1,11 +1,11 @@
-import type { Vault } from './vault'
+import type { FolderVault } from './folder-vault'
 
 const STATION_FILE = 'station.json'
 
-export class StationStore {
-  #vault: Vault
+export class StationFileStore {
+  #vault: FolderVault
 
-  constructor(vault: Vault) {
+  constructor(vault: FolderVault) {
     this.#vault = vault
   }
 
