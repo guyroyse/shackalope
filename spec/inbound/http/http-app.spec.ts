@@ -3,8 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Callsign } from '@domain/callsign'
 import { GridSquare } from '@domain/grid-square'
 import { Station } from '@domain/station'
-
-import { buildHttpApp, MCP_PATH } from '../../src/http/http-app'
+import { buildHttpApp, MCP_PATH } from '@inbound/http/http-app'
 
 import type { MockInstance } from 'vitest'
 import type { BandActivityMonitoring } from '@services/band-activity/band-activity-service'

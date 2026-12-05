@@ -81,7 +81,7 @@ const A_MINIMAL_CARD = {
 
 /* the absolute path differs from machine to machine; the rest doesn't */
 const A_MISSING_QSL_CARD_VIEW_ERROR =
-  /^ENOENT: no such file or directory, open '.*\/src\/mcp\/views\/views\/qsl-card\/app\/index\.html'$/
+  /^ENOENT: no such file or directory, open '.*\/src\/inbound\/mcp\/views\/views\/qsl-card\/app\/index\.html'$/
 
 /* what the vault's file store throws when it can't read the station file */
 const A_STATION_READ_ERROR = new Error('EACCES: permission denied, open')

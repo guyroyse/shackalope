@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { describe, expect, it, vi } from 'vitest'
 
-import { requireLocalHost, requireLocalOrigin } from '../../src/http/localhost'
+import { requireLocalHost, requireLocalOrigin } from '@inbound/http/localhost'
 
 import type { MiddlewareHandler } from 'hono'
 

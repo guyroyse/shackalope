@@ -109,7 +109,7 @@ const A_STATION_READ_ERROR = new Error('EACCES: permission denied, open')
 
 /* the absolute path differs from machine to machine; the rest doesn't */
 const A_MISSING_BAND_ACTIVITY_VIEW_ERROR =
-  /^ENOENT: no such file or directory, open '.*\/src\/mcp\/views\/views\/band-activity\/app\/index\.html'$/
+  /^ENOENT: no such file or directory, open '.*\/src\/inbound\/mcp\/views\/views\/band-activity\/app\/index\.html'$/
 
 /* suspected oddity: registerAppResource takes the title as the resource's
    name, so the listing has no title and never says band-activity */

@@ -71,7 +71,7 @@ const A_FETCH_ERROR = new Error('HamQSL responded 503 Service Unavailable')
 
 /* the absolute path differs from machine to machine; the rest doesn't */
 const A_MISSING_BAND_CONDITIONS_VIEW_ERROR =
-  /^ENOENT: no such file or directory, open '.*\/src\/mcp\/views\/views\/band-conditions\/app\/index\.html'$/
+  /^ENOENT: no such file or directory, open '.*\/src\/inbound\/mcp\/views\/views\/band-conditions\/app\/index\.html'$/
 
 /* suspected oddity: registerAppResource takes the title as the resource's
    name, so the listing has no title and never says band-conditions */

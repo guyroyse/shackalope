@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Callsign } from '@domain/callsign'
 import { GridSquare } from '@domain/grid-square'
 import { Station } from '@domain/station'
-import { buildMcpServer } from '@mcp/mcp-server'
+import { buildMcpServer } from '@inbound/mcp/mcp-server'
 
 import type { BandActivityMonitoring } from '@services/band-activity/band-activity-service'
 import type { BandActivity } from '@services/band-activity/model'

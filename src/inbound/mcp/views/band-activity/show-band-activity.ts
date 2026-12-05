@@ -6,7 +6,7 @@ import { BAND_ACTIVITY_SCHEMA } from '@inbound/mcp/band-activity-schema'
 import { summarizeBandActivity } from '@inbound/mcp/band-activity-summary'
 import { paragraph } from '@inbound/mcp/paragraph'
 import { BAND_ACTIVITY_VIEW_URI } from '@mcp/uris'
-import { registerViewResource } from '@mcp/views/view-resource'
+import { registerViewResource } from '@inbound/mcp/views/view-resource'
 import type { BandActivityMonitoring } from '@services/band-activity/band-activity-service'
 
 const DESCRIPTION = paragraph`Shows the user a live grid of band activity near

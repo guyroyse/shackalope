@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { createMcpHandler } from '@modelcontextprotocol/server'
 
-import { buildMcpServer } from '@mcp/mcp-server'
+import { buildMcpServer } from '@inbound/mcp/mcp-server'
 import type { Services } from '@services/services'
 
 import { requireLocalHost, requireLocalOrigin } from './localhost'

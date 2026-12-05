@@ -5,7 +5,7 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
 import { McpServer } from '@modelcontextprotocol/server'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { registerViewResource } from '@mcp/views/view-resource'
+import { registerViewResource } from '@inbound/mcp/views/view-resource'
 
 const SERVER_INFO = { name: 'view-resource-spec', version: '1.0.0' }
 const CLIENT_INFO = { name: 'view-resource-spec-host', version: '1.0.0' }
@@ -19,11 +19,14 @@ const A_VIEW = {
 
 /* climbs out of the views folder that view-resource.ts looks in, and into
    the source folder beside it, where a view's unbuilt page is */
-const A_VIEW_NAMED_WITH_A_PATH = { ...A_VIEW, name: '../qsl-card' }
+const A_VIEW_NAMED_WITH_A_PATH = {
+  ...A_VIEW,
+  name: '../../../../mcp/views/qsl-card'
+}
 
 const THE_QSL_CARD_SOURCE_PAGE = join(
   import.meta.dirname,
-  '../../../src/mcp/views/qsl-card/app/index.html'
+  '../../../../src/mcp/views/qsl-card/app/index.html'
 )
 
 /* suspected oddity: registerAppResource takes the title as the resource's
@@ -38,7 +41,7 @@ const THE_VIEW_RESOURCE = {
 /* the absolute path differs from machine to machine, and in Stryker's
    sandbox; the rest doesn't */
 const A_MISSING_SAMPLE_VIEW_ERROR =
-  /^ENOENT: no such file or directory, open '.*\/src\/mcp\/views\/views\/sample\/app\/index\.html'$/
+  /^ENOENT: no such file or directory, open '.*\/src\/inbound\/mcp\/views\/views\/sample\/app\/index\.html'$/
 
 let server: McpServer
 let client: Client
