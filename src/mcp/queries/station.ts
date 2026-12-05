@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 
 import { STATION_URI } from '@mcp/uris'
-import type { Services } from '@services/create-services'
+import type { Services } from '@services/services'
 import { describeStation } from '@services/station/station-service'
 
 const MIME_TYPE = 'application/json'

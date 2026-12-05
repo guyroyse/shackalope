@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
 import { qslImageURI } from '@mcp/uris'
-import type { Services } from '@services/create-services'
+import type { Services } from '@services/services'
 
 const DESCRIPTION = `Saves a background image for QSL cards (PNG, JPEG,
 GIF, or WebP, up to 5 MB), downloaded from a URL or given as base64 data.

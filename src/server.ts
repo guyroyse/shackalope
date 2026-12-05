@@ -1,7 +1,8 @@
 import { serve } from '@hono/node-server'
 
-import { createServices } from './services/create-services'
-import { FolderVault, resolveVaultDirectory } from './stores/folder-vault'
+import { FolderVault, resolveVaultDirectory } from '@stores/folder-vault'
+
+import { createServices } from './create-services'
 import { buildHttpApp, MCP_PATH } from './http/http-app'
 
 const PORT = Number(process.env.PORT ?? 3000)

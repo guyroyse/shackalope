@@ -11,11 +11,11 @@
     "skipLibCheck": true,
     "types": ["node"],
     "paths": {
-      "@domain/*": ["./src/domain/*"],
+      "@domain/*": ["./src/core/domain/*"],
       "@mcp/*": ["./src/mcp/*"],
-      "@services/*": ["./src/services/*"],
-      "@sources/*": ["./src/sources/*"],
-      "@stores/*": ["./src/stores/*"]
+      "@services/*": ["./src/core/services/*"],
+      "@sources/*": ["./src/outbound/sources/*"],
+      "@stores/*": ["./src/outbound/stores/*"]
     }
   },
   "include": [

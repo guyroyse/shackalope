@@ -3,7 +3,7 @@ import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 
 import { PROPAGATION_VIEW_URI } from '@mcp/uris'
 import { registerViewResource } from '@mcp/views/view-resource'
-import type { Services } from '@services/create-services'
+import type { Services } from '@services/services'
 import type { Propagation } from '@services/propagation/model'
 import { summarizePropagation } from '@services/propagation/summary'
 

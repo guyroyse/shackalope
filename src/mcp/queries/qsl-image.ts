@@ -2,7 +2,7 @@ import { ResourceTemplate } from '@modelcontextprotocol/server'
 import type { McpServer } from '@modelcontextprotocol/server'
 
 import { QSL_IMAGE_TEMPLATE, qslImageURI } from '@mcp/uris'
-import type { Services } from '@services/create-services'
+import type { Services } from '@services/services'
 
 export function registerQSL_ImageQuery(server: McpServer, services: Services) {
   const template = new ResourceTemplate(QSL_IMAGE_TEMPLATE, {

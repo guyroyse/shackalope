@@ -3,7 +3,7 @@ import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 
 import { BAND_ACTIVITY_VIEW_URI } from '@mcp/uris'
 import { registerViewResource } from '@mcp/views/view-resource'
-import type { Services } from '@services/create-services'
+import type { Services } from '@services/services'
 import { summarizeBandActivity } from '@services/band-activity/summary'
 
 const DESCRIPTION = `Shows the user a live grid of band activity near this

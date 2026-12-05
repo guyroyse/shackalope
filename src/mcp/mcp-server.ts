@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/server'
 
-import type { Services } from '@services/create-services'
+import type { Services } from '@services/services'
 
 import { registerDeleteQSL_ImageAction } from './actions/delete-qsl-image'
 import { registerSaveQSL_ImageAction } from './actions/save-qsl-image'

@@ -4,7 +4,7 @@ import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 import { BAND_CONDITIONS_VIEW_URI } from '@mcp/uris'
 import { registerViewResource } from '@mcp/views/view-resource'
 import { summarizeBandConditions } from '@services/band-conditions/summary'
-import type { Services } from '@services/create-services'
+import type { Services } from '@services/services'
 
 const DESCRIPTION = `Shows the user current HF and VHF band conditions,
 solar-terrestrial data, and a live image of the sun, from N0NBH's HamQSL feed

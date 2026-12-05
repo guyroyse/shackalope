@@ -7,7 +7,7 @@ import { registerViewResource } from '@mcp/views/view-resource'
 import { buildContact } from '@services/qsl-card/contact'
 import type { QSL_Card } from '@services/qsl-card/model'
 import { describeCard } from '@services/qsl-card/summary'
-import type { Services } from '@services/create-services'
+import type { Services } from '@services/services'
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const UTC_TIME = /^([01]\d|2[0-3]):[0-5]\d$/
