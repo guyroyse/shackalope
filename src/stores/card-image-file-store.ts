@@ -1,12 +1,8 @@
 import { basename, extname } from 'node:path'
 
-import type { FolderVault } from './folder-vault'
+import type { StoredCardImage } from '@services/qsl-card/model'
 
-export type StoredImage = {
-  name: string
-  file: string
-  mimeType: string
-}
+import type { FolderVault } from './folder-vault'
 
 const IMAGE_DIRECTORY = 'qsl-images'
 
@@ -25,7 +21,7 @@ export class CardImageFileStore {
     this.#vault = vault
   }
 
-  async list(): Promise<StoredImage[]> {
+  async listCardImages(): Promise<StoredCardImage[]> {
     const files = await this.#vault.list(IMAGE_DIRECTORY)
 
     return files
@@ -39,7 +35,7 @@ export class CardImageFileStore {
       .sort((a, b) => a.name.localeCompare(b.name))
   }
 
-  async read(
+  async readCardImage(
     name: string
   ): Promise<{ bytes: Buffer; mimeType: string } | null> {
     const image = await this.#find(name)
@@ -50,15 +46,15 @@ export class CardImageFileStore {
   }
 
   /* the new file lands first, then any older copy in another format goes */
-  async write(
+  async saveCardImage(
     name: string,
     extension: string,
     bytes: Buffer
-  ): Promise<StoredImage> {
+  ): Promise<StoredCardImage> {
     const file = `${name}${extension}`
     await this.#vault.writeBytes(pathOf(file), bytes)
 
-    const replaced = (await this.list()).filter(
+    const replaced = (await this.listCardImages()).filter(
       image => image.name === name && image.file !== file
     )
     for (const image of replaced) await this.#vault.remove(pathOf(image.file))
@@ -66,14 +62,16 @@ export class CardImageFileStore {
     return { name, file, mimeType: MIME_TYPES_BY_EXTENSION[extension] }
   }
 
-  async delete(name: string): Promise<boolean> {
-    const matches = (await this.list()).filter(image => image.name === name)
+  async deleteCardImage(name: string): Promise<boolean> {
+    const matches = (await this.listCardImages()).filter(
+      image => image.name === name
+    )
     for (const { file } of matches) await this.#vault.remove(pathOf(file))
     return matches.length > 0
   }
 
-  async #find(name: string): Promise<StoredImage | null> {
-    const images = await this.list()
+  async #find(name: string): Promise<StoredCardImage | null> {
+    const images = await this.listCardImages()
     return images.find(image => image.name === name) ?? null
   }
 }

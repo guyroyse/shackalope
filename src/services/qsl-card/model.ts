@@ -28,3 +28,16 @@ export type QSL_Card = {
   remarks: string | null
   image: { name: string; uri: string } | null
 }
+
+export type CardImage = {
+  name: string
+  mimeType: string
+}
+
+export type ImageSource = { url: string } | { data: string }
+
+export type StoredCardImage = {
+  name: string
+  file: string
+  mimeType: string
+}

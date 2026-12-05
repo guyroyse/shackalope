@@ -1,11 +1,23 @@
-import type { CardImageFileStore } from '@stores/card-image-file-store'
+import type { CardImage, ImageSource, StoredCardImage } from './model'
 
-export type CardImage = {
-  name: string
-  mimeType: string
+/* what CardImageService needs from storage */
+export type CardImageStorage = {
+  listCardImages(): Promise<StoredCardImage[]>
+  readCardImage(
+    name: string
+  ): Promise<{ bytes: Buffer; mimeType: string } | null>
+  saveCardImage(
+    name: string,
+    extension: string,
+    bytes: Buffer
+  ): Promise<StoredCardImage>
+  deleteCardImage(name: string): Promise<boolean>
 }
 
-export type ImageSource = { url: string } | { data: string }
+/* what CardImageService needs to fetch an image from the web */
+export type CardImageSource = {
+  downloadImage(url: string, maxBytes: number): Promise<Buffer>
+}
 
 type ImageFormat = {
   extension: string
@@ -13,11 +25,9 @@ type ImageFormat = {
 }
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
-const FETCH_TIMEOUT_MS = 15_000
 
 const NON_NAME_CHARACTERS = /[^a-z0-9]+/g
 const EDGE_HYPHENS = /^-+|-+$/g
-const HTTP_URL = /^https?:\/\//i
 
 /* identified by magic bytes, so a mislabeled upload can't sneak through */
 const FORMATS: ImageFormat[] = [
@@ -42,14 +52,22 @@ const FORMATS: ImageFormat[] = [
 ]
 
 export class CardImageService {
-  #store: CardImageFileStore
+  #storage: CardImageStorage
+  #source: CardImageSource
+  #random: () => number
 
-  constructor(store: CardImageFileStore) {
-    this.#store = store
+  constructor(
+    storage: CardImageStorage,
+    source: CardImageSource,
+    random: () => number
+  ) {
+    this.#storage = storage
+    this.#source = source
+    this.#random = random
   }
 
   async list(): Promise<CardImage[]> {
-    const images = await this.#store.list()
+    const images = await this.#storage.listCardImages()
     return images.map(({ name, mimeType }) => ({ name, mimeType }))
   }
 
@@ -67,14 +85,14 @@ export class CardImageService {
     }
 
     if (images.length === 0) return null
-    return images[Math.floor(Math.random() * images.length)]
+    return images[Math.floor(this.#random() * images.length)]
   }
 
   async read(
     requestedName: string
   ): Promise<{ data: string; mimeType: string }> {
     const name = toImageName(requestedName)
-    const image = await this.#store.read(name)
+    const image = await this.#storage.readCardImage(name)
     if (!image) throw new Error(`no QSL card image named "${name}"`)
 
     return { data: image.bytes.toString('base64'), mimeType: image.mimeType }
@@ -83,7 +101,9 @@ export class CardImageService {
   async save(requestedName: string, source: ImageSource): Promise<CardImage> {
     const name = toImageName(requestedName)
     const bytes =
-      'url' in source ? await download(source.url) : decode(source.data)
+      'url' in source
+        ? await this.#source.downloadImage(source.url, MAX_IMAGE_BYTES)
+        : decode(source.data)
 
     if (bytes.length > MAX_IMAGE_BYTES)
       throw new Error(
@@ -93,12 +113,16 @@ export class CardImageService {
     const format = FORMATS.find(format => format.matches(bytes))
     if (!format) throw new Error('not a PNG, JPEG, GIF, or WebP image')
 
-    const { mimeType } = await this.#store.write(name, format.extension, bytes)
+    const { mimeType } = await this.#storage.saveCardImage(
+      name,
+      format.extension,
+      bytes
+    )
     return { name, mimeType }
   }
 
   async delete(requestedName: string): Promise<boolean> {
-    return this.#store.delete(toImageName(requestedName))
+    return this.#storage.deleteCardImage(toImageName(requestedName))
   }
 }
 
@@ -110,26 +134,6 @@ export function toImageName(raw: string): string {
 
   if (name === '') throw new Error(`"${raw}" can't be used as an image name`)
   return name
-}
-
-async function download(url: string): Promise<Buffer> {
-  if (!HTTP_URL.test(url))
-    throw new Error('only http and https URLs are supported')
-
-  const response = await fetch(url, {
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
-  })
-
-  if (!response.ok)
-    throw new Error(
-      `download failed: ${response.status} ${response.statusText}`
-    )
-
-  const length = Number(response.headers.get('content-length'))
-  if (length > MAX_IMAGE_BYTES)
-    throw new Error(`image is larger than ${MAX_IMAGE_BYTES / 1024 / 1024} MB`)
-
-  return Buffer.from(await response.arrayBuffer())
 }
 
 function decode(data: string): Buffer {

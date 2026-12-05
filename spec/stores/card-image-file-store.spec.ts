@@ -54,11 +54,11 @@ describe('CardImageFileStore (characterization)', () => {
     vi.clearAllMocks()
   })
 
-  describe('list', () => {
+  describe('listCardImages', () => {
     it('lists the image directory', async () => {
       const { vault, store } = storeListing([])
 
-      await store.list()
+      await store.listCardImages()
 
       expect(vault.list).toHaveBeenCalledWith(THE_IMAGE_DIRECTORY)
     })
@@ -67,7 +67,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('resolves to no images', async () => {
         const { store } = storeListing([])
 
-        const images = await store.list()
+        const images = await store.listCardImages()
 
         expect(images).toEqual([])
       })
@@ -77,7 +77,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('resolves to the image', async () => {
         const { store } = storeListing([A_PNG_FILE])
 
-        const images = await store.list()
+        const images = await store.listCardImages()
 
         expect(images).toEqual([A_PNG_IMAGE])
       })
@@ -87,7 +87,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('resolves to them sorted by name', async () => {
         const { store } = storeListing([A_WEBP_FILE, A_PNG_FILE, A_JPG_FILE])
 
-        const images = await store.list()
+        const images = await store.listCardImages()
 
         expect(images).toEqual([A_JPG_IMAGE, A_PNG_IMAGE, A_WEBP_IMAGE])
       })
@@ -106,7 +106,7 @@ describe('CardImageFileStore (characterization)', () => {
       ])('gives $file the type $mimeType', async ({ file, mimeType }) => {
         const { store } = storeListing([file])
 
-        const [image] = await store.list()
+        const [image] = await store.listCardImages()
 
         expect(image.mimeType).toEqual(mimeType)
       })
@@ -124,7 +124,7 @@ describe('CardImageFileStore (characterization)', () => {
       ])('skips $why', async ({ file }) => {
         const { store } = storeListing([file])
 
-        const images = await store.list()
+        const images = await store.listCardImages()
 
         expect(images).toEqual([])
       })
@@ -134,7 +134,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('keeps everything before the last dot as the name', async () => {
         const { store } = storeListing(['qsl.card.v2.png'])
 
-        const images = await store.list()
+        const images = await store.listCardImages()
 
         expect(images).toEqual([
           {
@@ -150,7 +150,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('keeps the extension as it is in the file name', async () => {
         const { store } = storeListing([AN_UPPERCASE_PNG_FILE])
 
-        const images = await store.list()
+        const images = await store.listCardImages()
 
         expect(images).toEqual([
           { name: 'shack', file: AN_UPPERCASE_PNG_FILE, mimeType: 'image/png' }
@@ -166,7 +166,7 @@ describe('CardImageFileStore (characterization)', () => {
           'cubical.png'
         ])
 
-        const images = await store.list()
+        const images = await store.listCardImages()
 
         expect(images.map(image => image.file)).toEqual([
           'antenna.png',
@@ -184,7 +184,7 @@ describe('CardImageFileStore (characterization)', () => {
           THE_SAME_NAME_AS_A_JPG
         ])
 
-        const images = await store.list()
+        const images = await store.listCardImages()
 
         expect(images.map(image => image.file)).toEqual([
           THE_SAME_NAME_AS_A_GIF,
@@ -203,7 +203,7 @@ describe('CardImageFileStore (characterization)', () => {
           A_PNG_FILE
         ])
 
-        const images = await store.list()
+        const images = await store.listCardImages()
 
         expect(images.map(image => image.file)).toEqual([
           A_GIF_FILE,
@@ -217,19 +217,19 @@ describe('CardImageFileStore (characterization)', () => {
         const { vault, store } = storeWithVault()
         vi.mocked(vault.list).mockRejectedValue(A_LIST_ERROR)
 
-        const listing = store.list()
+        const listing = store.listCardImages()
 
         await expect(listing).rejects.toThrow(A_LIST_ERROR)
       })
     })
   })
 
-  describe('read', () => {
+  describe('readCardImage', () => {
     describe('when the image exists', () => {
       it('reads its file from the image directory', async () => {
         const { vault, store } = storeListing([A_JPG_FILE, A_PNG_FILE])
 
-        await store.read('tower')
+        await store.readCardImage('tower')
 
         expect(vault.readBytes).toHaveBeenCalledWith('qsl-images/tower.png')
       })
@@ -237,7 +237,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('reads only once', async () => {
         const { vault, store } = storeListing([A_JPG_FILE, A_PNG_FILE])
 
-        await store.read('tower')
+        await store.readCardImage('tower')
 
         expect(vault.readBytes).toHaveBeenCalledTimes(1)
       })
@@ -245,7 +245,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('resolves to its bytes and MIME type', async () => {
         const { store } = storeListing([A_JPG_FILE, A_PNG_FILE])
 
-        const image = await store.read('tower')
+        const image = await store.readCardImage('tower')
 
         expect(image).toEqual({ bytes: SOME_BYTES, mimeType: 'image/png' })
       })
@@ -255,7 +255,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('reads the file by its name as listed', async () => {
         const { vault, store } = storeListing([AN_UPPERCASE_PNG_FILE])
 
-        await store.read('shack')
+        await store.readCardImage('shack')
 
         expect(vault.readBytes).toHaveBeenCalledWith('qsl-images/shack.PNG')
       })
@@ -263,7 +263,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('resolves to the MIME type of the lowercase extension', async () => {
         const { store } = storeListing([AN_UPPERCASE_PNG_FILE])
 
-        const image = await store.read('shack')
+        const image = await store.readCardImage('shack')
 
         expect(image?.mimeType).toEqual('image/png')
       })
@@ -277,7 +277,7 @@ describe('CardImageFileStore (characterization)', () => {
           THE_SAME_NAME_AS_A_JPG
         ])
 
-        await store.read('tower')
+        await store.readCardImage('tower')
 
         expect(vault.readBytes).toHaveBeenCalledWith('qsl-images/tower.gif')
       })
@@ -287,7 +287,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('resolves to null', async () => {
         const { store } = storeListing([A_JPG_FILE])
 
-        const image = await store.read('tower')
+        const image = await store.readCardImage('tower')
 
         expect(image).toBeNull()
       })
@@ -295,7 +295,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('reads nothing', async () => {
         const { vault, store } = storeListing([A_JPG_FILE])
 
-        await store.read('tower')
+        await store.readCardImage('tower')
 
         expect(vault.readBytes).not.toHaveBeenCalled()
       })
@@ -305,7 +305,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('resolves to null', async () => {
         const { store } = storeListing([A_PNG_FILE])
 
-        const image = await store.read('Tower')
+        const image = await store.readCardImage('Tower')
 
         expect(image).toBeNull()
       })
@@ -315,7 +315,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('resolves to null', async () => {
         const { store } = storeListing([A_PNG_FILE])
 
-        const image = await store.read(A_PNG_FILE)
+        const image = await store.readCardImage(A_PNG_FILE)
 
         expect(image).toBeNull()
       })
@@ -326,7 +326,7 @@ describe('CardImageFileStore (characterization)', () => {
         const { vault, store } = storeListing([A_PNG_FILE])
         vi.mocked(vault.readBytes).mockResolvedValue(null)
 
-        const image = await store.read('tower')
+        const image = await store.readCardImage('tower')
 
         expect(image).toBeNull()
       })
@@ -337,7 +337,7 @@ describe('CardImageFileStore (characterization)', () => {
         const { vault, store } = storeListing([A_PNG_FILE])
         vi.mocked(vault.readBytes).mockRejectedValue(A_READ_ERROR)
 
-        const reading = store.read('tower')
+        const reading = store.readCardImage('tower')
 
         await expect(reading).rejects.toThrow(A_READ_ERROR)
       })
@@ -348,19 +348,19 @@ describe('CardImageFileStore (characterization)', () => {
         const { vault, store } = storeListing([])
         vi.mocked(vault.list).mockRejectedValue(A_LIST_ERROR)
 
-        const reading = store.read('tower')
+        const reading = store.readCardImage('tower')
 
         await expect(reading).rejects.toThrow(A_LIST_ERROR)
       })
     })
   })
 
-  describe('write', () => {
+  describe('saveCardImage', () => {
     describe('with no older copy', () => {
       it('writes the bytes to the file in the image directory', async () => {
         const { vault, store } = storeListing([A_PNG_FILE])
 
-        await store.write('tower', '.png', SOME_BYTES)
+        await store.saveCardImage('tower', '.png', SOME_BYTES)
 
         expect(vault.writeBytes).toHaveBeenCalledWith(
           'qsl-images/tower.png',
@@ -371,7 +371,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('lists the image directory after writing', async () => {
         const { vault, store } = storeListing([A_PNG_FILE])
 
-        await store.write('tower', '.png', SOME_BYTES)
+        await store.saveCardImage('tower', '.png', SOME_BYTES)
 
         expect(writeOrder(vault)).toBeLessThan(
           vi.mocked(vault.list).mock.invocationCallOrder[0]
@@ -381,7 +381,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('removes nothing', async () => {
         const { vault, store } = storeListing([A_PNG_FILE, A_JPG_FILE])
 
-        await store.write('tower', '.png', SOME_BYTES)
+        await store.saveCardImage('tower', '.png', SOME_BYTES)
 
         expect(vault.remove).not.toHaveBeenCalled()
       })
@@ -389,7 +389,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('resolves to the stored image', async () => {
         const { store } = storeListing([A_PNG_FILE])
 
-        const image = await store.write('tower', '.png', SOME_BYTES)
+        const image = await store.saveCardImage('tower', '.png', SOME_BYTES)
 
         expect(image).toEqual(A_PNG_IMAGE)
       })
@@ -407,7 +407,11 @@ describe('CardImageFileStore (characterization)', () => {
         async ({ extension, mimeType }) => {
           const { store } = storeListing([`tower${extension}`])
 
-          const image = await store.write('tower', extension, SOME_BYTES)
+          const image = await store.saveCardImage(
+            'tower',
+            extension,
+            SOME_BYTES
+          )
 
           expect(image.mimeType).toEqual(mimeType)
         }
@@ -423,7 +427,7 @@ describe('CardImageFileStore (characterization)', () => {
       ])('resolves $why to no MIME type', async ({ extension }) => {
         const { store } = storeListing([`tower${extension}`])
 
-        const image = await store.write('tower', extension, SOME_BYTES)
+        const image = await store.saveCardImage('tower', extension, SOME_BYTES)
 
         expect(image.mimeType).toBeUndefined()
       })
@@ -436,7 +440,7 @@ describe('CardImageFileStore (characterization)', () => {
           THE_SAME_NAME_AS_A_JPG
         ])
 
-        await store.write('tower', '.png', SOME_BYTES)
+        await store.saveCardImage('tower', '.png', SOME_BYTES)
 
         expect(vault.remove).toHaveBeenCalledWith('qsl-images/tower.jpg')
       })
@@ -447,7 +451,7 @@ describe('CardImageFileStore (characterization)', () => {
           THE_SAME_NAME_AS_A_JPG
         ])
 
-        await store.write('tower', '.png', SOME_BYTES)
+        await store.saveCardImage('tower', '.png', SOME_BYTES)
 
         expect(vault.remove).toHaveBeenCalledTimes(1)
       })
@@ -458,7 +462,7 @@ describe('CardImageFileStore (characterization)', () => {
           THE_SAME_NAME_AS_A_JPG
         ])
 
-        await store.write('tower', '.png', SOME_BYTES)
+        await store.saveCardImage('tower', '.png', SOME_BYTES)
 
         expect(writeOrder(vault)).toBeLessThan(
           vi.mocked(vault.remove).mock.invocationCallOrder[0]
@@ -475,7 +479,7 @@ describe('CardImageFileStore (characterization)', () => {
           THE_SAME_NAME_AS_A_JPG
         ])
 
-        await store.write('tower', '.png', SOME_BYTES)
+        await store.saveCardImage('tower', '.png', SOME_BYTES)
 
         expect(vi.mocked(vault.remove).mock.calls).toEqual([
           ['qsl-images/tower.gif'],
@@ -491,7 +495,7 @@ describe('CardImageFileStore (characterization)', () => {
           AN_UPPERCASE_PNG_FILE
         ])
 
-        await store.write('shack', '.PNG', SOME_BYTES)
+        await store.saveCardImage('shack', '.PNG', SOME_BYTES)
 
         expect(vi.mocked(vault.remove).mock.calls).toEqual([
           ['qsl-images/shack.png']
@@ -507,7 +511,7 @@ describe('CardImageFileStore (characterization)', () => {
         ])
         vi.mocked(vault.remove).mockResolvedValue(false)
 
-        const image = await store.write('tower', '.png', SOME_BYTES)
+        const image = await store.saveCardImage('tower', '.png', SOME_BYTES)
 
         expect(image).toEqual(A_PNG_IMAGE)
       })
@@ -518,7 +522,7 @@ describe('CardImageFileStore (characterization)', () => {
         const { vault, store } = storeListing([THE_SAME_NAME_AS_A_JPG])
         vi.mocked(vault.writeBytes).mockRejectedValue(A_WRITE_ERROR)
 
-        const writing = store.write('tower', '.png', SOME_BYTES)
+        const writing = store.saveCardImage('tower', '.png', SOME_BYTES)
 
         await expect(writing).rejects.toThrow(A_WRITE_ERROR)
       })
@@ -527,7 +531,7 @@ describe('CardImageFileStore (characterization)', () => {
         const { vault, store } = storeListing([THE_SAME_NAME_AS_A_JPG])
         vi.mocked(vault.writeBytes).mockRejectedValue(A_WRITE_ERROR)
 
-        await store.write('tower', '.png', SOME_BYTES).catch(() => {})
+        await store.saveCardImage('tower', '.png', SOME_BYTES).catch(() => {})
 
         expect(vault.remove).not.toHaveBeenCalled()
       })
@@ -541,19 +545,19 @@ describe('CardImageFileStore (characterization)', () => {
         ])
         vi.mocked(vault.remove).mockRejectedValue(A_REMOVE_ERROR)
 
-        const writing = store.write('tower', '.png', SOME_BYTES)
+        const writing = store.saveCardImage('tower', '.png', SOME_BYTES)
 
         await expect(writing).rejects.toThrow(A_REMOVE_ERROR)
       })
     })
   })
 
-  describe('delete', () => {
+  describe('deleteCardImage', () => {
     describe('when no image has the name', () => {
       it('resolves to false', async () => {
         const { store } = storeListing([A_JPG_FILE])
 
-        const deleted = await store.delete('tower')
+        const deleted = await store.deleteCardImage('tower')
 
         expect(deleted).toBe(false)
       })
@@ -561,7 +565,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('removes nothing', async () => {
         const { vault, store } = storeListing([A_JPG_FILE])
 
-        await store.delete('tower')
+        await store.deleteCardImage('tower')
 
         expect(vault.remove).not.toHaveBeenCalled()
       })
@@ -571,7 +575,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('resolves to true', async () => {
         const { store } = storeListing([A_JPG_FILE, A_PNG_FILE])
 
-        const deleted = await store.delete('tower')
+        const deleted = await store.deleteCardImage('tower')
 
         expect(deleted).toBe(true)
       })
@@ -579,7 +583,7 @@ describe('CardImageFileStore (characterization)', () => {
       it('removes its file from the image directory', async () => {
         const { vault, store } = storeListing([A_JPG_FILE, A_PNG_FILE])
 
-        await store.delete('tower')
+        await store.deleteCardImage('tower')
 
         expect(vi.mocked(vault.remove).mock.calls).toEqual([
           ['qsl-images/tower.png']
@@ -596,7 +600,7 @@ describe('CardImageFileStore (characterization)', () => {
           THE_SAME_NAME_AS_A_JPG
         ])
 
-        await store.delete('tower')
+        await store.deleteCardImage('tower')
 
         expect(vi.mocked(vault.remove).mock.calls).toEqual([
           ['qsl-images/tower.gif'],
@@ -611,7 +615,7 @@ describe('CardImageFileStore (characterization)', () => {
         const { vault, store } = storeListing([A_PNG_FILE])
         vi.mocked(vault.remove).mockResolvedValue(false)
 
-        const deleted = await store.delete('tower')
+        const deleted = await store.deleteCardImage('tower')
 
         expect(deleted).toBe(true)
       })
@@ -622,7 +626,7 @@ describe('CardImageFileStore (characterization)', () => {
         const { vault, store } = storeListing([A_PNG_FILE])
         vi.mocked(vault.remove).mockRejectedValue(A_REMOVE_ERROR)
 
-        const deleting = store.delete('tower')
+        const deleting = store.deleteCardImage('tower')
 
         await expect(deleting).rejects.toThrow(A_REMOVE_ERROR)
       })
