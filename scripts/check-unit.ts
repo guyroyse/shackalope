@@ -4,9 +4,13 @@ import { existsSync } from 'node:fs'
 const SOURCE_FOLDER = /^src\//
 const TS_EXTENSION = /\.ts$/
 
-/* the same files Stryker mutates (see stryker.config.mjs) */
-const ALL_SOURCES = 'src/**/*.ts'
-const VIEW_APPS = 'src/mcp/views/**/app/**'
+/* vitest.config.ts covers the whole project with an HTML report; the check
+   adds the terminal table and holds coverage to 100% */
+const COVERAGE = [
+  '--coverage',
+  '--coverage.reporter=text',
+  '--coverage.thresholds.100'
+]
 
 /* checks one unit, or the whole project with no argument: the specs must
    cover all of it, then kill every mutant; a unit counts only its own spec,
@@ -21,15 +25,7 @@ if (passed.includes(false)) process.exit(1)
 function checkProject(): boolean[] {
   return [
     run(
-      [
-        'vitest',
-        'run',
-        '--coverage',
-        `--coverage.include=${ALL_SOURCES}`,
-        `--coverage.exclude=${VIEW_APPS}`,
-        '--coverage.reporter=text',
-        '--coverage.reporter=html'
-      ],
+      ['vitest', 'run', ...COVERAGE, '--coverage.reporter=html'],
       process.env
     ),
     run(
@@ -50,7 +46,7 @@ function checkUnit(source: string): boolean[] {
 
   return [
     run(
-      ['vitest', 'run', '--coverage', `--coverage.include=${source}`],
+      ['vitest', 'run', ...COVERAGE, `--coverage.include=${source}`],
       environment
     ),
     run(['stryker', 'run', '--mutate', source], environment)

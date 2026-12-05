@@ -10,7 +10,7 @@
     "dev:preview": "vite",
     "build": "tsc && tsc -p src/mcp/views && rimraf dist && vite build",
     "start": "node --enable-source-maps dist/server.js",
-    "test": "tsc && tsc -p src/mcp/views && vitest run",
+    "test": "tsc && tsc -p src/mcp/views && vitest run --coverage",
     "check": "node scripts/check-unit.ts",
     "format": "prettier --write ."
   },

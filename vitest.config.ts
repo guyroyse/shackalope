@@ -5,8 +5,14 @@ import viteConfig from './vite.config.ts'
 const ROOT = import.meta.dirname
 const ALL_SPECS = 'spec/**/*.spec.ts'
 
+/* the same files Stryker mutates (see stryker.config.mjs) */
+const ALL_SOURCES = 'src/**/*.ts'
+const VIEW_APPS = 'src/mcp/views/**/app/**'
+
 /* reuses the Vite config for its path aliases; the unit check narrows the
-   run to one spec through UNIT_SPEC, so only that unit's spec counts */
+   run to one spec through UNIT_SPEC, so only that unit's spec counts;
+   coverage writes only an HTML report here, and the check adds the
+   terminal table and the 100% thresholds */
 export default mergeConfig(
   viteConfig,
   defineConfig({
@@ -17,8 +23,9 @@ export default mergeConfig(
       passWithNoTests: true,
       coverage: {
         provider: 'v8',
-        reporter: ['text'],
-        thresholds: { 100: true }
+        include: [ALL_SOURCES],
+        exclude: [VIEW_APPS],
+        reporter: ['html']
       }
     }
   })

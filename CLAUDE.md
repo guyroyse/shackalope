@@ -16,7 +16,7 @@ Six scripts, on purpose: keep it that way rather than adding helpers. The `dev:*
   - `dev:preview`: the Vite dev server, hosting the view preview at `http://localhost:5173/preview/`
 - `npm run build`: type check, then `rimraf dist && vite build` (server bundle plus one page per view). A type error stops it before `dist/` is deleted.
 - `npm start`: runs the built server. `PORT` overrides 3000.
-- `npm test`: type check, then Vitest over every spec in `spec/`. `npm test -- spec/<path>/<unit>.spec.ts` runs one unit's spec. A type error anywhere fails it.
+- `npm test`: type check, then Vitest over every spec in `spec/`, writing an HTML coverage report to `coverage/index.html` (no coverage table in the terminal, and no thresholds). `npm test -- spec/<path>/<unit>.spec.ts` runs one unit's spec. A type error anywhere fails it.
 - `npm run check -- src/<path>/<unit>.ts`: the unit check. It runs the unit's spec (`spec/<path>/<unit>.spec.ts`, mirroring `src/`) with coverage scoped to the unit, then mutation tests the unit with Stryker against that spec alone. Both thresholds are 100%, and it fails when either is missed. With no argument, `npm run check` does the same for the whole project: every spec, coverage over `src/`, and Stryker over everything `stryker.config.mjs` mutates. Both steps always run, so you see both reports, and the project check also writes HTML reports: `coverage/index.html` and `reports/mutation/mutation.html` (both git-ignored).
 - `npm run format`: Prettier over the whole project.
 
@@ -24,7 +24,7 @@ The type check is two `tsc` passes, in both `build` and `test`: the root `tsconf
 
 ## Tests
 
-Specs live in `spec/`, mirroring `src/`, named `<unit>.spec.ts`, and import what they test through the path aliases. `vitest.config.ts` merges `vite.config.ts` for those aliases. Its `UNIT_SPEC` environment variable narrows a run to one spec; `scripts/check-unit.ts` sets it so Stryker counts only the unit's own spec. Stryker is configured in `stryker.config.mjs`, which explains why it names a tsconfig that doesn't exist (TypeScript 7 has no JS API). Mark an accepted equivalent mutant with a `// Stryker disable next-line <mutator>: <reason>` comment.
+Specs live in `spec/`, mirroring `src/`, named `<unit>.spec.ts`, and import what they test through the path aliases. `vitest.config.ts` merges `vite.config.ts` for those aliases. Its coverage settings are the project's (all of `src/` but the view apps, HTML only); the check adds the terminal table and the 100% thresholds. Its `UNIT_SPEC` environment variable narrows a run to one spec; `scripts/check-unit.ts` sets it so Stryker counts only the unit's own spec. Stryker is configured in `stryker.config.mjs`, which explains why it names a tsconfig that doesn't exist (TypeScript 7 has no JS API). Mark an accepted equivalent mutant with a `// Stryker disable next-line <mutator>: <reason>` comment.
 
 ## Architecture
 
