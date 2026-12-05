@@ -1,12 +1,16 @@
-import type { StationStore } from '@stores/station-store'
-
 import { applyStationUpdate, DEFAULT_STATION } from './model'
 import type { Station, StationUpdate } from './model'
 
-export class StationService {
-  #store: StationStore
+/* what StationService needs from storage */
+export type StationStorage = {
+  read(): Promise<unknown>
+  write(record: object): Promise<void>
+}
 
-  constructor(store: StationStore) {
+export class StationService {
+  #store: StationStorage
+
+  constructor(store: StationStorage) {
     this.#store = store
   }
 
