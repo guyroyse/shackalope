@@ -4,8 +4,8 @@ import { Station } from '@domain/station'
 
 /* what StationService needs from storage */
 export type StationStorage = {
-  read(): Promise<unknown>
-  write(record: object): Promise<void>
+  loadStation(): Promise<Station>
+  saveStation(station: Station): Promise<void>
 }
 
 export type StationChanges = {
@@ -23,11 +23,11 @@ export class StationService {
   }
 
   async get(): Promise<Station> {
-    return Station.fromJSON(await this.#store.read())
+    return this.#store.loadStation()
   }
 
   async update(changes: StationChanges): Promise<Station> {
-    const current = await this.get()
+    const current = await this.#store.loadStation()
     const { callsign, operatorName, qth, grid } = changes
     const station = Station.of({
       callsign:
@@ -39,7 +39,7 @@ export class StationService {
       qth: qth === undefined ? current.qth : toText(qth),
       grid: grid === undefined ? current.grid : toGrid(grid)
     })
-    await this.#store.write(station.toJSON())
+    await this.#store.saveStation(station)
     return station
   }
 }

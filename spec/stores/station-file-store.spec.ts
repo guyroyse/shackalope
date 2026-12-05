@@ -1,18 +1,57 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { Station } from '@domain/station'
 import { FolderVault } from '@stores/folder-vault'
 import { StationFileStore } from '@stores/station-file-store'
+
+import type { StationJSON } from '@domain/station'
 
 vi.mock('@stores/folder-vault')
 
 const A_VAULT_ROOT = '/vault'
 
-const A_STATION_RECORD = {
+const THE_DEFAULT_STATION_RECORD: StationJSON = {
+  callsign: 'N0CALL',
+  operatorName: null,
+  qth: null,
+  grid: null
+}
+
+const A_STATION_RECORD: StationJSON = {
   callsign: 'W1AW',
   operatorName: 'Hiram Percy Maxim',
   qth: 'Newington, CT',
   grid: 'FN31pr'
 }
+
+const A_PARTIAL_STATION_RECORD = { callsign: 'W1AW', grid: 'FN31pr' }
+
+const A_RECORD_WITH_AN_EXTRA_FIELD = { ...A_STATION_RECORD, power: 100 }
+
+const A_RECORD_WITH_FIELDS_OF_THE_WRONG_TYPE = {
+  callsign: 42,
+  operatorName: true,
+  qth: ['Newington'],
+  grid: { square: 'FN31' }
+}
+
+const A_RECORD_WITH_NULL_FIELDS = {
+  callsign: null,
+  operatorName: null,
+  qth: null,
+  grid: null
+}
+
+const A_RECORD_WITH_AN_INVALID_CALLSIGN = {
+  ...A_STATION_RECORD,
+  callsign: 'W1AW-1'
+}
+
+const A_RECORD_WITH_AN_INVALID_GRID = { ...A_STATION_RECORD, grid: 'SN42' }
+
+const A_RECORD_WITH_A_LEGACY_GRID = { ...A_STATION_RECORD, grid: 'FN31pr45' }
+
+const A_STATION = Station.fromJSON(A_STATION_RECORD)
 
 const A_PARSE_ERROR = new SyntaxError('Unexpected end of JSON input')
 const A_READ_ERROR = new Error('EACCES: permission denied, open')
@@ -23,48 +62,181 @@ function storeWithVault() {
   return { vault, store: new StationFileStore(vault) }
 }
 
-/* characterization: these record what StationFileStore does today */
+function storeReading(parsed: unknown) {
+  const { vault, store } = storeWithVault()
+  vi.mocked(vault.readJSON).mockResolvedValue(parsed)
+  return { vault, store }
+}
+
 describe('StationFileStore', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
-  describe('read', () => {
-    describe('when the file holds a record', () => {
+  describe('loadStation', () => {
+    describe('when the file holds a complete record', () => {
       it('reads station.json from the vault', async () => {
-        const { vault, store } = storeWithVault()
-        vi.mocked(vault.readJSON).mockResolvedValue(A_STATION_RECORD)
+        const { vault, store } = storeReading(A_STATION_RECORD)
 
-        await store.read()
+        await store.loadStation()
 
         expect(vault.readJSON).toHaveBeenCalledWith('station.json')
       })
 
       it('reads only once', async () => {
-        const { vault, store } = storeWithVault()
-        vi.mocked(vault.readJSON).mockResolvedValue(A_STATION_RECORD)
+        const { vault, store } = storeReading(A_STATION_RECORD)
 
-        await store.read()
+        await store.loadStation()
 
         expect(vault.readJSON).toHaveBeenCalledTimes(1)
       })
 
-      it('resolves to the record the vault parsed', async () => {
-        const { vault, store } = storeWithVault()
-        vi.mocked(vault.readJSON).mockResolvedValue(A_STATION_RECORD)
+      it('resolves to a Station', async () => {
+        const { store } = storeReading(A_STATION_RECORD)
 
-        const record = await store.read()
+        const station = await store.loadStation()
 
-        expect(record).toBe(A_STATION_RECORD)
+        expect(station).toBeInstanceOf(Station)
+      })
+
+      it('resolves to the station the record holds', async () => {
+        const { store } = storeReading(A_STATION_RECORD)
+
+        const station = await store.loadStation()
+
+        expect(station.toJSON()).toEqual(A_STATION_RECORD)
       })
 
       it('writes nothing', async () => {
-        const { vault, store } = storeWithVault()
-        vi.mocked(vault.readJSON).mockResolvedValue(A_STATION_RECORD)
+        const { vault, store } = storeReading(A_STATION_RECORD)
 
-        await store.read()
+        await store.loadStation()
 
         expect(vault.writeJSON).not.toHaveBeenCalled()
+      })
+    })
+
+    describe('when the file is missing', () => {
+      it('resolves to a Station', async () => {
+        const { store } = storeReading(null)
+
+        const station = await store.loadStation()
+
+        expect(station).toBeInstanceOf(Station)
+      })
+
+      it('resolves to the default station', async () => {
+        const { store } = storeReading(null)
+
+        const station = await store.loadStation()
+
+        expect(station.toJSON()).toEqual(THE_DEFAULT_STATION_RECORD)
+      })
+
+      it('writes nothing', async () => {
+        const { vault, store } = storeReading(null)
+
+        await store.loadStation()
+
+        expect(vault.writeJSON).not.toHaveBeenCalled()
+      })
+    })
+
+    describe('when the file holds a partial record', () => {
+      it('leaves the missing fields empty', async () => {
+        const { store } = storeReading(A_PARTIAL_STATION_RECORD)
+
+        const station = await store.loadStation()
+
+        expect(station.toJSON()).toEqual({
+          callsign: 'W1AW',
+          operatorName: null,
+          qth: null,
+          grid: 'FN31pr'
+        })
+      })
+    })
+
+    describe('when the file holds an empty record', () => {
+      it('resolves to the default station', async () => {
+        const { store } = storeReading({})
+
+        const station = await store.loadStation()
+
+        expect(station.toJSON()).toEqual(THE_DEFAULT_STATION_RECORD)
+      })
+    })
+
+    describe('when the file holds a record with an extra field', () => {
+      it('drops the extra field', async () => {
+        const { store } = storeReading(A_RECORD_WITH_AN_EXTRA_FIELD)
+
+        const station = await store.loadStation()
+
+        expect(station.toJSON()).toEqual(A_STATION_RECORD)
+      })
+    })
+
+    describe('when the file holds a record whose fields are the wrong type', () => {
+      it('resolves to the default station', async () => {
+        const { store } = storeReading(A_RECORD_WITH_FIELDS_OF_THE_WRONG_TYPE)
+
+        const station = await store.loadStation()
+
+        expect(station.toJSON()).toEqual(THE_DEFAULT_STATION_RECORD)
+      })
+    })
+
+    describe('when the file holds a record with null fields', () => {
+      it('resolves to the default station', async () => {
+        const { store } = storeReading(A_RECORD_WITH_NULL_FIELDS)
+
+        const station = await store.loadStation()
+
+        expect(station.toJSON()).toEqual(THE_DEFAULT_STATION_RECORD)
+      })
+    })
+
+    describe('when the file holds a record with an invalid callsign', () => {
+      it('resolves to the default callsign', async () => {
+        const { store } = storeReading(A_RECORD_WITH_AN_INVALID_CALLSIGN)
+
+        const station = await store.loadStation()
+
+        expect(station.toJSON()).toEqual({
+          ...A_STATION_RECORD,
+          callsign: 'N0CALL'
+        })
+      })
+    })
+
+    describe('when the file holds a record with an invalid grid', () => {
+      it('resolves to no grid', async () => {
+        const { store } = storeReading(A_RECORD_WITH_AN_INVALID_GRID)
+
+        const station = await store.loadStation()
+
+        expect(station.toJSON()).toEqual({ ...A_STATION_RECORD, grid: null })
+      })
+    })
+
+    describe('when the file holds a record with an 8-character grid', () => {
+      it('resolves to its 6-character grid square', async () => {
+        const { store } = storeReading(A_RECORD_WITH_A_LEGACY_GRID)
+
+        const station = await store.loadStation()
+
+        expect(station.toJSON()).toEqual(A_STATION_RECORD)
+      })
+    })
+
+    describe('when the file holds an array', () => {
+      it('resolves to the default station', async () => {
+        const { store } = storeReading(['W1AW', 'FN31pr'])
+
+        const station = await store.loadStation()
+
+        expect(station.toJSON()).toEqual(THE_DEFAULT_STATION_RECORD)
       })
     })
 
@@ -72,25 +244,13 @@ describe('StationFileStore', () => {
       it.each([
         { parsed: 'W1AW', why: 'a string' },
         { parsed: 42, why: 'a number' },
-        { parsed: ['W1AW'], why: 'an array' }
-      ])('resolves to it unchanged when it is $why', async ({ parsed }) => {
-        const { vault, store } = storeWithVault()
-        vi.mocked(vault.readJSON).mockResolvedValue(parsed)
+        { parsed: true, why: 'a boolean' }
+      ])('resolves to the default station for $why', async ({ parsed }) => {
+        const { store } = storeReading(parsed)
 
-        const record = await store.read()
+        const station = await store.loadStation()
 
-        expect(record).toEqual(parsed)
-      })
-    })
-
-    describe('when the file is missing', () => {
-      it('resolves to null', async () => {
-        const { vault, store } = storeWithVault()
-        vi.mocked(vault.readJSON).mockResolvedValue(null)
-
-        const record = await store.read()
-
-        expect(record).toBe(null)
+        expect(station.toJSON()).toEqual(THE_DEFAULT_STATION_RECORD)
       })
     })
 
@@ -99,9 +259,18 @@ describe('StationFileStore', () => {
         const { vault, store } = storeWithVault()
         vi.mocked(vault.readJSON).mockRejectedValue(A_PARSE_ERROR)
 
-        const reading = store.read()
+        const loading = store.loadStation()
 
-        await expect(reading).rejects.toBe(A_PARSE_ERROR)
+        await expect(loading).rejects.toBe(A_PARSE_ERROR)
+      })
+
+      it('writes nothing', async () => {
+        const { vault, store } = storeWithVault()
+        vi.mocked(vault.readJSON).mockRejectedValue(A_PARSE_ERROR)
+
+        await store.loadStation().catch(() => undefined)
+
+        expect(vault.writeJSON).not.toHaveBeenCalled()
       })
     })
 
@@ -110,43 +279,41 @@ describe('StationFileStore', () => {
         const { vault, store } = storeWithVault()
         vi.mocked(vault.readJSON).mockRejectedValue(A_READ_ERROR)
 
-        const reading = store.read()
+        const loading = store.loadStation()
 
-        await expect(reading).rejects.toBe(A_READ_ERROR)
+        await expect(loading).rejects.toBe(A_READ_ERROR)
       })
     })
   })
 
-  describe('write', () => {
+  describe('saveStation', () => {
     describe('when the vault writes', () => {
-      it('writes the record to station.json in the vault', async () => {
+      it('writes to station.json in the vault', async () => {
         const { vault, store } = storeWithVault()
         vi.mocked(vault.writeJSON).mockResolvedValue()
 
-        await store.write(A_STATION_RECORD)
+        await store.saveStation(A_STATION)
 
         expect(vault.writeJSON).toHaveBeenCalledWith(
           'station.json',
-          A_STATION_RECORD
+          expect.anything()
         )
       })
 
-      it('passes the record itself rather than a copy', async () => {
+      it('passes the station itself rather than a copy', async () => {
         const { vault, store } = storeWithVault()
         vi.mocked(vault.writeJSON).mockResolvedValue()
 
-        await store.write(A_STATION_RECORD)
+        await store.saveStation(A_STATION)
 
-        expect(vi.mocked(vault.writeJSON).mock.calls[0][1]).toBe(
-          A_STATION_RECORD
-        )
+        expect(vi.mocked(vault.writeJSON).mock.lastCall?.[1]).toBe(A_STATION)
       })
 
       it('writes only once', async () => {
         const { vault, store } = storeWithVault()
         vi.mocked(vault.writeJSON).mockResolvedValue()
 
-        await store.write(A_STATION_RECORD)
+        await store.saveStation(A_STATION)
 
         expect(vault.writeJSON).toHaveBeenCalledTimes(1)
       })
@@ -155,7 +322,7 @@ describe('StationFileStore', () => {
         const { vault, store } = storeWithVault()
         vi.mocked(vault.writeJSON).mockResolvedValue()
 
-        await store.write(A_STATION_RECORD)
+        await store.saveStation(A_STATION)
 
         expect(vault.readJSON).not.toHaveBeenCalled()
       })
@@ -164,9 +331,9 @@ describe('StationFileStore', () => {
         const { vault, store } = storeWithVault()
         vi.mocked(vault.writeJSON).mockResolvedValue()
 
-        const written = await store.write(A_STATION_RECORD)
+        const saved = await store.saveStation(A_STATION)
 
-        expect(written).toBe(undefined)
+        expect(saved).toBe(undefined)
       })
     })
 
@@ -176,7 +343,7 @@ describe('StationFileStore', () => {
         vi.mocked(vault.writeJSON).mockReturnValue(new Promise(() => {}))
         const settled = vi.fn()
 
-        store.write(A_STATION_RECORD).then(settled, settled)
+        store.saveStation(A_STATION).then(settled, settled)
         await new Promise(resolve => setTimeout(resolve, 0))
 
         expect(settled).not.toHaveBeenCalled()
@@ -188,9 +355,9 @@ describe('StationFileStore', () => {
         const { vault, store } = storeWithVault()
         vi.mocked(vault.writeJSON).mockRejectedValue(A_WRITE_ERROR)
 
-        const writing = store.write(A_STATION_RECORD)
+        const saving = store.saveStation(A_STATION)
 
-        await expect(writing).rejects.toBe(A_WRITE_ERROR)
+        await expect(saving).rejects.toBe(A_WRITE_ERROR)
       })
     })
   })

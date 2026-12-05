@@ -1,3 +1,5 @@
+import { Station } from '@domain/station'
+
 import type { FolderVault } from './folder-vault'
 
 const STATION_FILE = 'station.json'
@@ -9,11 +11,11 @@ export class StationFileStore {
     this.#vault = vault
   }
 
-  async read(): Promise<unknown | null> {
-    return this.#vault.readJSON(STATION_FILE)
+  async loadStation(): Promise<Station> {
+    return Station.fromJSON(await this.#vault.readJSON(STATION_FILE))
   }
 
-  async write(record: object) {
-    await this.#vault.writeJSON(STATION_FILE, record)
+  async saveStation(station: Station): Promise<void> {
+    await this.#vault.writeJSON(STATION_FILE, station)
   }
 }
