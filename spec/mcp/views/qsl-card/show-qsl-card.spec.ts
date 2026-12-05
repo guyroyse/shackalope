@@ -1,0 +1,889 @@
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
+import { McpServer } from '@modelcontextprotocol/server'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { Callsign } from '@domain/callsign'
+import { GridSquare } from '@domain/grid-square'
+import { Station } from '@domain/station'
+import { registerQSL_CardView } from '@mcp/views/qsl-card/show-qsl-card'
+import { toImageName } from '@services/qsl-card/card-image-service'
+
+import type { CardImageManagement } from '@services/qsl-card/card-image-service'
+import type { CardImage } from '@services/qsl-card/model'
+import type { Services } from '@services/services'
+import type { StationManagement } from '@services/station/station-service'
+
+const SERVER_INFO = { name: 'qsl-card-view-spec', version: '1.0.0' }
+const CLIENT_INFO = { name: 'qsl-card-view-spec-host', version: '1.0.0' }
+
+const THE_CURRENT_TIME = new Date('2026-12-05T18:42:37.512Z')
+
+const A_FULL_STATION = Station.of({
+  callsign: Callsign.parse('W1AW'),
+  operatorName: 'Hiram Percy Maxim',
+  qth: 'Newington, CT',
+  grid: GridSquare.parse('FN31pr')
+})
+
+const A_SPARSE_STATION = Station.of({
+  callsign: Callsign.parse('K1ABC'),
+  operatorName: null,
+  qth: null,
+  grid: null
+})
+
+const A_PNG_IMAGE = { name: 'antenna', mimeType: 'image/png' }
+const A_JPEG_IMAGE = { name: 'beam', mimeType: 'image/jpeg' }
+const A_WEBP_IMAGE = { name: 'big-tower', mimeType: 'image/webp' }
+
+const NO_IMAGES: CardImage[] = []
+const ONE_IMAGE = [A_PNG_IMAGE]
+const THREE_IMAGES = [A_PNG_IMAGE, A_JPEG_IMAGE, A_WEBP_IMAGE]
+
+const A_MINIMAL_CONTACT = { callsign: 'N0XYZ', mode: 'SSB' }
+
+const A_FULL_CONTACT = {
+  callsign: 'n0xyz',
+  operatorName: 'Pat',
+  date: '2026-11-30',
+  time: '23:59',
+  frequency: 14.074,
+  band: '20m',
+  mode: ' ft8 ',
+  rst: '-10',
+  remarks: 'Tnx for the POTA QSO!',
+  image: 'Big Tower'
+}
+
+const THE_FULL_STATION_JSON = {
+  callsign: 'W1AW',
+  operatorName: 'Hiram Percy Maxim',
+  qth: 'Newington, CT',
+  grid: 'FN31pr'
+}
+
+const THE_MINIMAL_CONTACT_JSON = {
+  callsign: 'N0XYZ',
+  operatorName: null,
+  date: '2026-12-05',
+  time: '18:42',
+  frequency: null,
+  band: null,
+  mode: 'SSB',
+  rst: '59'
+}
+
+const A_MINIMAL_CARD = {
+  station: THE_FULL_STATION_JSON,
+  contact: THE_MINIMAL_CONTACT_JSON,
+  remarks: null,
+  image: { name: 'antenna', uri: 'qsl-image://antenna' }
+}
+
+/* the absolute path differs from machine to machine; the rest doesn't */
+const A_MISSING_QSL_CARD_VIEW_ERROR =
+  /^ENOENT: no such file or directory, open '.*\/src\/mcp\/views\/views\/qsl-card\/app\/index\.html'$/
+
+/* what the vault's file store throws when it can't read the station file */
+const A_STATION_READ_ERROR = new Error('EACCES: permission denied, open')
+
+/* suspected oddity: registerAppResource takes the title as the resource's
+   name, so the listing has no title and never says qsl-card */
+const THE_QSL_CARD_VIEW_RESOURCE = {
+  name: 'QSL Card View',
+  uri: 'ui://qsl-card/qsl-card.html',
+  description: 'A QSL card confirming a contact',
+  mimeType: 'text/html;profile=mcp-app'
+}
+
+/* the description keeps the source's hard line breaks; there's no output
+   schema for the structured content, and nothing forbids unknown keys */
+const THE_SHOW_QSL_CARD_TOOL = {
+  name: 'show_qsl_card',
+  title: 'Show QSL Card',
+  description: `Shows the user a QSL card from this station to another
+station, confirming a contact (QSO). The sending station's details come from
+get_station / set_station. Uses a saved background image: the one named, or
+the only one saved, or a random one if several are saved.`,
+  inputSchema: {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: {
+      callsign: {
+        type: 'string',
+        description: 'Callsign of the station worked'
+      },
+      operatorName: {
+        type: 'string',
+        description: "The other operator's name, if known"
+      },
+      date: {
+        type: 'string',
+        pattern: String.raw`^\d{4}-\d{2}-\d{2}$`,
+        description: 'UTC date of the contact, YYYY-MM-DD. Defaults to today.'
+      },
+      time: {
+        type: 'string',
+        pattern: String.raw`^([01]\d|2[0-3]):[0-5]\d$`,
+        description: 'UTC time of the contact, HH:MM. Defaults to now.'
+      },
+      frequency: {
+        type: 'number',
+        exclusiveMinimum: 0,
+        description: 'Frequency in MHz, e.g. 14.074'
+      },
+      band: {
+        type: 'string',
+        description: 'Band, e.g. 20m. Worked out from frequency if omitted.'
+      },
+      mode: { type: 'string', description: 'Mode, e.g. SSB, CW, FT8, FM' },
+      rst: {
+        type: 'string',
+        description: 'Signal report sent. Defaults to 59 (phone) or 599 (CW).'
+      },
+      remarks: {
+        type: 'string',
+        description: 'A short note for the card, e.g. "Tnx for the POTA QSO!"'
+      },
+      image: {
+        type: 'string',
+        description:
+          'Name of a saved background image. Omit to pick automatically.'
+      }
+    },
+    required: ['callsign', 'mode']
+  },
+  _meta: {
+    ui: { resourceUri: 'ui://qsl-card/qsl-card.html' },
+    'ui/resourceUri': 'ui://qsl-card/qsl-card.html'
+  }
+}
+
+class FakeCardImageManagement implements CardImageManagement {
+  readonly requested: (string | null)[] = []
+  #images: CardImage[]
+
+  constructor(images: CardImage[]) {
+    this.#images = images
+  }
+
+  async list(): Promise<CardImage[]> {
+    throw new Error('the QSL card view never lists images')
+  }
+
+  /* like CardImageService, except that with several images saved and none
+     named, it takes the first rather than one at random */
+  async choose(requested: string | null): Promise<CardImage | null> {
+    this.requested.push(requested)
+    if (requested === null) return this.#images[0] ?? null
+
+    const name = toImageName(requested)
+    const image = this.#images.find(image => image.name === name)
+    if (image) return image
+
+    const available = this.#images.map(image => image.name).join(', ')
+    throw new Error(
+      `no QSL card image named "${name}" (saved: ${available || 'none'})`
+    )
+  }
+
+  async read(): Promise<{ data: string; mimeType: string }> {
+    throw new Error('the QSL card view never reads an image')
+  }
+
+  async save(): Promise<CardImage> {
+    throw new Error('the QSL card view never saves an image')
+  }
+
+  async delete(): Promise<boolean> {
+    throw new Error('the QSL card view never deletes an image')
+  }
+}
+
+class FakeStationManagement implements StationManagement {
+  gets = 0
+  #outcome: Station | Error
+
+  constructor(outcome: Station | Error) {
+    this.#outcome = outcome
+  }
+
+  async get(): Promise<Station> {
+    this.gets++
+    if (this.#outcome instanceof Error) throw this.#outcome
+    return this.#outcome
+  }
+
+  async update(): Promise<Station> {
+    throw new Error('the QSL card view never updates the station')
+  }
+}
+
+let server: McpServer
+let client: Client
+
+/* a real server and client, linked in memory, so the spec sees exactly
+   what a host sees */
+async function connectWith(
+  station: FakeStationManagement,
+  cardImages: FakeCardImageManagement
+): Promise<Client> {
+  const [clientTransport, serverTransport] =
+    InMemoryTransport.createLinkedPair()
+
+  server = new McpServer(SERVER_INFO)
+  registerQSL_CardView(server, { station, cardImages } as unknown as Services)
+  client = new Client(CLIENT_INFO)
+
+  await server.connect(serverTransport)
+  await client.connect(clientTransport)
+  return client
+}
+
+function connectWithImages(images: CardImage[]): Promise<Client> {
+  return connectWith(
+    new FakeStationManagement(A_FULL_STATION),
+    new FakeCardImageManagement(images)
+  )
+}
+
+function showCard(host: Client, details: Record<string, unknown>) {
+  return host.callTool({ name: 'show_qsl_card', arguments: details })
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(THE_CURRENT_TIME)
+})
+
+afterEach(async () => {
+  vi.useRealTimers()
+  await client.close()
+  await server.close()
+})
+
+describe('registerQSL_CardView', () => {
+  describe('the qsl-card view resource', () => {
+    it('is listed with its name, URI, description, and MCP App MIME type', async () => {
+      const host = await connectWithImages(ONE_IMAGE)
+
+      const { resources } = await host.listResources()
+
+      expect(resources).toEqual([THE_QSL_CARD_VIEW_RESOURCE])
+    })
+
+    /* from source, the view folder resolves beside view-resource.ts, where
+       no built view ever is, so reading always fails; the message shows
+       which view's folder it looked in */
+    it('rejects reading, naming the qsl-card view folder it looked in', async () => {
+      const host = await connectWithImages(ONE_IMAGE)
+
+      const reading = host.readResource({ uri: 'ui://qsl-card/qsl-card.html' })
+
+      await expect(reading).rejects.toThrow(A_MISSING_QSL_CARD_VIEW_ERROR)
+    })
+  })
+
+  describe('the show_qsl_card tool', () => {
+    it('is listed with its title, a description with hard line breaks, input schema, and view URI, but no output schema or annotations', async () => {
+      const host = await connectWithImages(ONE_IMAGE)
+
+      const { tools } = await host.listTools()
+
+      expect(tools).toEqual([THE_SHOW_QSL_CARD_TOOL])
+    })
+
+    describe('with only a callsign and a phone mode', () => {
+      it('describes a card dated now, with a 59 report and the only image', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { content } = await showCard(host, A_MINIMAL_CONTACT)
+
+        expect(content).toEqual([
+          {
+            type: 'text',
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, SSB, RST 59. Card image: antenna.'
+          }
+        ])
+      })
+
+      it('returns the card, dated now, as structured content', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { structuredContent } = await showCard(host, A_MINIMAL_CONTACT)
+
+        expect(structuredContent).toEqual(A_MINIMAL_CARD)
+      })
+
+      it('asks choose for any image', async () => {
+        const cardImages = new FakeCardImageManagement(ONE_IMAGE)
+        const host = await connectWith(
+          new FakeStationManagement(A_FULL_STATION),
+          cardImages
+        )
+
+        await showCard(host, A_MINIMAL_CONTACT)
+
+        expect(cardImages.requested).toEqual([null])
+      })
+    })
+
+    describe('with every field given', () => {
+      it('describes the card with the given details', async () => {
+        const host = await connectWithImages(THREE_IMAGES)
+
+        const { content } = await showCard(host, A_FULL_CONTACT)
+
+        expect(content).toEqual([
+          {
+            type: 'text',
+            text: 'QSL card from W1AW to N0XYZ: 2026-11-30 23:59 UTC, 14.074 MHz (20m), FT8, RST -10. Card image: big-tower.'
+          }
+        ])
+      })
+
+      it('returns the card with the given details as structured content', async () => {
+        const host = await connectWithImages(THREE_IMAGES)
+
+        const { structuredContent } = await showCard(host, A_FULL_CONTACT)
+
+        expect(structuredContent).toEqual({
+          station: THE_FULL_STATION_JSON,
+          contact: {
+            callsign: 'N0XYZ',
+            operatorName: 'Pat',
+            date: '2026-11-30',
+            time: '23:59',
+            frequency: 14.074,
+            band: '20m',
+            mode: 'FT8',
+            rst: '-10'
+          },
+          remarks: 'Tnx for the POTA QSO!',
+          image: { name: 'big-tower', uri: 'qsl-image://big-tower' }
+        })
+      })
+
+      it('asks choose for the named image as given', async () => {
+        const cardImages = new FakeCardImageManagement(THREE_IMAGES)
+        const host = await connectWith(
+          new FakeStationManagement(A_FULL_STATION),
+          cardImages
+        )
+
+        await showCard(host, A_FULL_CONTACT)
+
+        expect(cardImages.requested).toEqual(['Big Tower'])
+      })
+    })
+
+    describe('with a station that has only a callsign', () => {
+      it('returns the station JSON with null fields in the card', async () => {
+        const host = await connectWith(
+          new FakeStationManagement(A_SPARSE_STATION),
+          new FakeCardImageManagement(ONE_IMAGE)
+        )
+
+        const { structuredContent } = await showCard(host, A_MINIMAL_CONTACT)
+
+        expect(structuredContent).toEqual({
+          ...A_MINIMAL_CARD,
+          station: {
+            callsign: 'K1ABC',
+            operatorName: null,
+            qth: null,
+            grid: null
+          }
+        })
+      })
+    })
+
+    describe('with no images saved', () => {
+      it('describes the card and suggests saving an image', async () => {
+        const host = await connectWithImages(NO_IMAGES)
+
+        const { content } = await showCard(host, A_MINIMAL_CONTACT)
+
+        expect(content).toEqual([
+          {
+            type: 'text',
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, SSB, RST 59. No card image saved yet; save one with save_qsl_image.'
+          }
+        ])
+      })
+
+      it('returns the card with a null image as structured content', async () => {
+        const host = await connectWithImages(NO_IMAGES)
+
+        const { structuredContent } = await showCard(host, A_MINIMAL_CONTACT)
+
+        expect(structuredContent).toEqual({ ...A_MINIMAL_CARD, image: null })
+      })
+    })
+
+    describe('with three images saved and none named', () => {
+      it('uses the image choose returns', async () => {
+        const host = await connectWithImages(THREE_IMAGES)
+
+        const { structuredContent } = await showCard(host, A_MINIMAL_CONTACT)
+
+        expect(structuredContent).toEqual(A_MINIMAL_CARD)
+      })
+    })
+
+    describe('with an image name no image has', () => {
+      it('returns an error result naming the saved images', async () => {
+        const host = await connectWithImages(THREE_IMAGES)
+
+        const result = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          image: 'dipole'
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'no QSL card image named "dipole" (saved: antenna, beam, big-tower)'
+            }
+          ],
+          isError: true
+        })
+      })
+
+      it('never gets the station', async () => {
+        const station = new FakeStationManagement(A_FULL_STATION)
+        const host = await connectWith(
+          station,
+          new FakeCardImageManagement(THREE_IMAGES)
+        )
+
+        await showCard(host, { ...A_MINIMAL_CONTACT, image: 'dipole' })
+
+        expect(station.gets).toEqual(0)
+      })
+    })
+
+    describe('when getting the station rejects', () => {
+      it('returns an error result holding the error message', async () => {
+        const host = await connectWith(
+          new FakeStationManagement(A_STATION_READ_ERROR),
+          new FakeCardImageManagement(ONE_IMAGE)
+        )
+
+        const result = await showCard(host, A_MINIMAL_CONTACT)
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'EACCES: permission denied, open'
+            }
+          ],
+          isError: true
+        })
+      })
+    })
+
+    describe('with a callsign that does not parse', () => {
+      it('returns an error result holding the parse error', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const result = await showCard(host, { callsign: 'N0@XYZ', mode: 'SSB' })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: `"N0@XYZ" doesn't look like a callsign`
+            }
+          ],
+          isError: true
+        })
+      })
+    })
+
+    describe('with a CW contact', () => {
+      it('describes it with a 599 report', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { content } = await showCard(host, {
+          callsign: 'N0XYZ',
+          mode: 'cw'
+        })
+
+        expect(content).toEqual([
+          {
+            type: 'text',
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, CW, RST 599. Card image: antenna.'
+          }
+        ])
+      })
+    })
+
+    describe('with a digital mode and no report', () => {
+      it('describes it without a report', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { content } = await showCard(host, {
+          callsign: 'N0XYZ',
+          mode: 'FT8'
+        })
+
+        expect(content).toEqual([
+          {
+            type: 'text',
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, FT8. Card image: antenna.'
+          }
+        ])
+      })
+    })
+
+    describe('with a frequency and no band', () => {
+      it('describes it with the band worked out from the frequency', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { content } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          frequency: 7.2
+        })
+
+        expect(content).toEqual([
+          {
+            type: 'text',
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, 7.2 MHz (40m), SSB, RST 59. Card image: antenna.'
+          }
+        ])
+      })
+    })
+
+    describe('with a frequency outside every band', () => {
+      it('describes it with the frequency alone', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { content } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          frequency: 15
+        })
+
+        expect(content).toEqual([
+          {
+            type: 'text',
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, 15 MHz, SSB, RST 59. Card image: antenna.'
+          }
+        ])
+      })
+    })
+
+    describe('with a band and no frequency', () => {
+      /* suspected bug: the band keeps the parentheses meant to follow a
+         frequency */
+      it('describes it with the band in parentheses', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { content } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          band: '40m'
+        })
+
+        expect(content).toEqual([
+          {
+            type: 'text',
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, (40m), SSB, RST 59. Card image: antenna.'
+          }
+        ])
+      })
+    })
+
+    describe('with a date that is not YYYY-MM-DD', () => {
+      it('returns an input validation error result', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const result = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          date: '12/05/2026'
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: String.raw`Input validation error: Invalid arguments for tool show_qsl_card: date: Invalid string: must match pattern /^\d{4}-\d{2}-\d{2}$/`
+            }
+          ],
+          isError: true
+        })
+      })
+    })
+
+    describe('with a date with text around it', () => {
+      it('returns an input validation error result', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const result = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          date: 'on 2026-12-05 UTC'
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: String.raw`Input validation error: Invalid arguments for tool show_qsl_card: date: Invalid string: must match pattern /^\d{4}-\d{2}-\d{2}$/`
+            }
+          ],
+          isError: true
+        })
+      })
+    })
+
+    describe('with an impossible date in the right shape', () => {
+      /* suspected gap: the pattern checks the shape, not the calendar */
+      it('accepts it as given', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { structuredContent } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          date: '2026-13-45'
+        })
+
+        expect(structuredContent).toEqual({
+          ...A_MINIMAL_CARD,
+          contact: { ...THE_MINIMAL_CONTACT_JSON, date: '2026-13-45' }
+        })
+      })
+    })
+
+    describe('with the last minute of the day', () => {
+      it('accepts it', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { content } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          time: '23:59'
+        })
+
+        expect(content).toEqual([
+          {
+            type: 'text',
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 23:59 UTC, SSB, RST 59. Card image: antenna.'
+          }
+        ])
+      })
+    })
+
+    describe('with the first minute of the day', () => {
+      it('accepts it', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { content } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          time: '00:00'
+        })
+
+        expect(content).toEqual([
+          {
+            type: 'text',
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 00:00 UTC, SSB, RST 59. Card image: antenna.'
+          }
+        ])
+      })
+    })
+
+    describe('with a time in the teens', () => {
+      it('accepts it', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { content } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          time: '19:30'
+        })
+
+        expect(content).toEqual([
+          {
+            type: 'text',
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 19:30 UTC, SSB, RST 59. Card image: antenna.'
+          }
+        ])
+      })
+    })
+
+    describe('with an hour of 24', () => {
+      it('returns an input validation error result', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const result = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          time: '24:00'
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: String.raw`Input validation error: Invalid arguments for tool show_qsl_card: time: Invalid string: must match pattern /^([01]\d|2[0-3]):[0-5]\d$/`
+            }
+          ],
+          isError: true
+        })
+      })
+    })
+
+    describe('with a minute of 60', () => {
+      it('returns an input validation error result', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const result = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          time: '12:60'
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: String.raw`Input validation error: Invalid arguments for tool show_qsl_card: time: Invalid string: must match pattern /^([01]\d|2[0-3]):[0-5]\d$/`
+            }
+          ],
+          isError: true
+        })
+      })
+    })
+
+    describe('with a time with seconds', () => {
+      it('returns an input validation error result', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const result = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          time: '12:30:15'
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: String.raw`Input validation error: Invalid arguments for tool show_qsl_card: time: Invalid string: must match pattern /^([01]\d|2[0-3]):[0-5]\d$/`
+            }
+          ],
+          isError: true
+        })
+      })
+    })
+
+    describe('with a time with text before it', () => {
+      it('returns an input validation error result', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const result = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          time: 'at 12:30'
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: String.raw`Input validation error: Invalid arguments for tool show_qsl_card: time: Invalid string: must match pattern /^([01]\d|2[0-3]):[0-5]\d$/`
+            }
+          ],
+          isError: true
+        })
+      })
+    })
+
+    describe('with a single-digit hour', () => {
+      it('returns an input validation error result', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const result = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          time: '9:30'
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: String.raw`Input validation error: Invalid arguments for tool show_qsl_card: time: Invalid string: must match pattern /^([01]\d|2[0-3]):[0-5]\d$/`
+            }
+          ],
+          isError: true
+        })
+      })
+    })
+
+    describe('with a frequency of zero', () => {
+      it('returns an input validation error result', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const result = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          frequency: 0
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool show_qsl_card: frequency: Too small: expected number to be >0'
+            }
+          ],
+          isError: true
+        })
+      })
+    })
+
+    describe('with a negative frequency', () => {
+      it('returns an input validation error result', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const result = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          frequency: -14.074
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool show_qsl_card: frequency: Too small: expected number to be >0'
+            }
+          ],
+          isError: true
+        })
+      })
+    })
+
+    describe('without a callsign or mode', () => {
+      it('returns an input validation error result naming both', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const result = await showCard(host, {})
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool show_qsl_card: callsign: Invalid input: expected string, received undefined, mode: Invalid input: expected string, received undefined'
+            }
+          ],
+          isError: true
+        })
+      })
+    })
+
+    describe('with a field the schema does not name', () => {
+      it('drops it silently and shows the card', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { structuredContent } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          power: '100'
+        })
+
+        expect(structuredContent).toEqual(A_MINIMAL_CARD)
+      })
+    })
+  })
+})
