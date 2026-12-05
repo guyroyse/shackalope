@@ -38,7 +38,12 @@ const IDLE_CHECK_MS = 60 * 1000
 
 /* listens to PSKReporter only while someone wants band activity: the
    first snapshot opens the feed, and going unasked-for closes it */
-export class BandActivityService {
+/* what band activity offers the inbound side: a driving port */
+export interface BandActivityMonitoring {
+  snapshot(): Promise<BandActivity>
+}
+
+export class BandActivityService implements BandActivityMonitoring {
   #station: StationLookup
   #feed: ReceptionFeed
   #now: () => number

@@ -1,6 +1,15 @@
 import type { CardImage, ImageSource, StoredCardImage } from './model'
 
 /* what CardImageService needs from storage */
+/* what card images offer the inbound side: a driving port */
+export interface CardImageManagement {
+  list(): Promise<CardImage[]>
+  choose(requested: string | null): Promise<CardImage | null>
+  read(requestedName: string): Promise<{ data: string; mimeType: string }>
+  save(requestedName: string, source: ImageSource): Promise<CardImage>
+  delete(requestedName: string): Promise<boolean>
+}
+
 export interface CardImageStorage {
   listCardImages(): Promise<StoredCardImage[]>
   readCardImage(
@@ -51,7 +60,7 @@ const FORMATS: ImageFormat[] = [
   }
 ]
 
-export class CardImageService {
+export class CardImageService implements CardImageManagement {
   #storage: CardImageStorage
   #source: CardImageSource
   #random: () => number

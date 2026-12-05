@@ -11,7 +11,12 @@ type CacheEntry = { conditions: BandConditions; fetchedAt: number }
    volunteer-run site */
 const CACHE_TTL_MS = 15 * 60 * 1000
 
-export class BandConditionsService {
+/* what band conditions offer the inbound side: a driving port */
+export interface BandConditionsReporting {
+  get(): Promise<BandConditions>
+}
+
+export class BandConditionsService implements BandConditionsReporting {
   #source: BandConditionsSource
   #now: () => number
   #cache: CacheEntry | null = null

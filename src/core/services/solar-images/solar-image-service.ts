@@ -43,7 +43,13 @@ export const SOLAR_IMAGES: SolarImage[] = [
   }
 ]
 
-export class SolarImageService {
+/* what solar images offer the inbound side: a driving port */
+export interface SolarImageLibrary {
+  find(id: string): SolarImage | null
+  fetch(id: string): Promise<Buffer>
+}
+
+export class SolarImageService implements SolarImageLibrary {
   #source: SolarImageSource
   #now: () => number
   #cache = new Map<string, CachedImage>()

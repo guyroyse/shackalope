@@ -1,14 +1,14 @@
-import type { BandActivityService } from './band-activity/band-activity-service'
-import type { BandConditionsService } from './band-conditions/band-conditions-service'
-import type { CardImageService } from './qsl-card/card-image-service'
-import type { SolarImageService } from './solar-images/solar-image-service'
+import type { BandActivityMonitoring } from './band-activity/band-activity-service'
+import type { BandConditionsReporting } from './band-conditions/band-conditions-service'
+import type { CardImageManagement } from './qsl-card/card-image-service'
+import type { SolarImageLibrary } from './solar-images/solar-image-service'
 import type { StationManagement } from './station/station-service'
 
-/* the services the core offers, which the inbound side calls */
+/* the driving ports the core offers, which the inbound side calls */
 export type Services = {
   station: StationManagement
-  cardImages: CardImageService
-  bandActivity: BandActivityService
-  bandConditions: BandConditionsService
-  solarImages: SolarImageService
+  cardImages: CardImageManagement
+  bandActivity: BandActivityMonitoring
+  bandConditions: BandConditionsReporting
+  solarImages: SolarImageLibrary
 }
