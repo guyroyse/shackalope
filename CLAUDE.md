@@ -17,7 +17,7 @@ Six scripts, on purpose: keep it that way rather than adding helpers. The `dev:*
 - `npm run build`: type check, then `rimraf dist && vite build` (server bundle plus one page per view). A type error stops it before `dist/` is deleted.
 - `npm start`: runs the built server. `PORT` overrides 3000.
 - `npm test`: type check, then Vitest over every spec in `spec/`. `npm test -- spec/<path>/<unit>.spec.ts` runs one unit's spec. A type error anywhere fails it.
-- `npm run check -- src/<path>/<unit>.ts`: the unit check. It runs the unit's spec (`spec/<path>/<unit>.spec.ts`, mirroring `src/`) with coverage scoped to the unit, then mutation tests the unit with Stryker against that spec alone. Both thresholds are 100%, and it fails when either is missed.
+- `npm run check -- src/<path>/<unit>.ts`: the unit check. It runs the unit's spec (`spec/<path>/<unit>.spec.ts`, mirroring `src/`) with coverage scoped to the unit, then mutation tests the unit with Stryker against that spec alone. Both thresholds are 100%, and it fails when either is missed. With no argument, `npm run check` does the same for the whole project: every spec, coverage over `src/`, and Stryker over everything `stryker.config.mjs` mutates. Both steps always run, so you see both reports, and the project check also writes HTML reports: `coverage/index.html` and `reports/mutation/mutation.html` (both git-ignored).
 - `npm run format`: Prettier over the whole project.
 
 The type check is two `tsc` passes, in both `build` and `test`: the root `tsconfig.json` covers server code, specs and scripts; `src/mcp/views/tsconfig.json` covers browser code (DOM types, no Node types). Vite and Vitest strip types without checking them, so nothing else catches a type error.
@@ -55,7 +55,7 @@ Hosts fetch a view's HTML over MCP (`resources/read` on its `ui://` URI) and put
 ## Conventions
 
 - **Commits:** a single brief line, with no Claude attribution or trailers. The `attribution` setting in `.claude/settings.json` turns off the automatic trailers.
-- **Imports:** path aliases `@domain/*`, `@mcp/*`, `@services/*` and `@stores/*` for any import that goes up a folder; same-folder and child imports stay relative. No `.js` extensions (`moduleResolution: "bundler"`). CSS `@import`s stay relative.
+- **Imports:** path aliases `@domain/*`, `@mcp/*`, `@services/*` and `@stores/*` for any import that goes up a folder; same-folder and child imports stay relative. No `.js` extensions (`moduleResolution: "bundler"`). The one exception: `vitest.config.ts` imports `./vite.config.ts` with its extension, because Vite's native config loader (planned as its default) needs it. CSS `@import`s stay relative.
 - **TypeScript style** follows Guy's personal style (the `code-typescript-like-guy` skill), enforced for formatting by `.prettierrc`. A Claude Code `PostToolUse` hook (`.claude/hooks/format.ts`) runs Prettier on every file Claude writes or edits; Prettier never rewraps comments or strings, so keep those within 80 columns by hand.
 - **Files** are named for what they hold: one file per tool (`get-…`, `set-…`, `show-…`), resources named for their URI scheme.
 

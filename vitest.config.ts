@@ -1,6 +1,6 @@
 import { defineConfig, mergeConfig } from 'vitest/config'
 
-import viteConfig from './vite.config'
+import viteConfig from './vite.config.ts'
 
 const ROOT = import.meta.dirname
 const ALL_SPECS = 'spec/**/*.spec.ts'
