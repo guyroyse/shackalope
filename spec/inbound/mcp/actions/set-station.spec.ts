@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Callsign } from '@domain/callsign'
 import { GridSquare } from '@domain/grid-square'
 import { Station } from '@domain/station'
-import { registerSetStationAction } from '@mcp/actions/set-station'
+import { registerSetStationAction } from '@inbound/mcp/actions/set-station'
 
 import type {
   StationChanges,

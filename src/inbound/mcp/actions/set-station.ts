@@ -1,9 +1,9 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
+import { describeStation } from '@inbound/mcp/station-description'
 import { STATION_URI } from '@mcp/uris'
 import type { StationManagement } from '@services/station/station-service'
-import { describeStation } from '@services/station/station-service'
 
 const DESCRIPTION = `Updates this station's details. Only the fields given
 are changed; pass an empty string to clear one.`

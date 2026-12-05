@@ -12,6 +12,7 @@
     "types": ["node"],
     "paths": {
       "@domain/*": ["./src/core/domain/*"],
+      "@inbound/*": ["./src/inbound/*"],
       "@mcp/*": ["./src/mcp/*"],
       "@services/*": ["./src/core/services/*"],
       "@sources/*": ["./src/outbound/sources/*"],

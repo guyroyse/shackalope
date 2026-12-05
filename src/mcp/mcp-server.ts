@@ -1,15 +1,15 @@
 import { McpServer } from '@modelcontextprotocol/server'
 
+import { registerSetStationAction } from '@inbound/mcp/actions/set-station'
+import { registerStationQuery } from '@inbound/mcp/queries/station'
 import type { Services } from '@services/services'
 
 import { registerDeleteQSL_ImageAction } from './actions/delete-qsl-image'
 import { registerSaveQSL_ImageAction } from './actions/save-qsl-image'
-import { registerSetStationAction } from './actions/set-station'
 import { registerBandActivityQuery } from './queries/band-activity'
 import { registerBandConditionsQuery } from './queries/band-conditions'
 import { registerQSL_ImageQuery } from './queries/qsl-image'
 import { registerSolarImageQuery } from './queries/solar-image'
-import { registerStationQuery } from './queries/station'
 import { registerBandActivityView } from './views/band-activity/show-band-activity'
 import { registerBandConditionsView } from './views/band-conditions/show-band-conditions'
 import { registerPropagationView } from './views/propagation/show-propagation'

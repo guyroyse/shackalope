@@ -50,13 +50,6 @@ export class StationService implements StationManagement {
   }
 }
 
-export function describeStation(station: Station): string {
-  const { callsign, operatorName, qth, grid } = station
-  const details = [operatorName, qth, grid && `grid ${grid}`].filter(Boolean)
-  const name = `Station ${callsign}`
-  return details.length ? `${name}: ${details.join(', ')}` : name
-}
-
 function toCallsign(text: string): Callsign {
   return text.trim() ? Callsign.parse(text) : Station.DEFAULT_CALLSIGN
 }
