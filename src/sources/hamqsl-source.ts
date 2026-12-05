@@ -122,8 +122,8 @@ function parseHF_Conditions(data: SolarData): HF_BandCondition[] {
 
   const byBands = new Map<string, HF_BandCondition>()
 
-  for (const { name, time, text } of conditions?.band ?? []) {
-    if (!name) continue
+  conditions?.band?.forEach(({ name, time, text }) => {
+    if (!name) return
 
     const condition = byBands.get(name) ?? {
       bands: name,
@@ -134,7 +134,7 @@ function parseHF_Conditions(data: SolarData): HF_BandCondition[] {
     if (time === 'day') condition.day = toRating(text)
     if (time === 'night') condition.night = toRating(text)
     byBands.set(name, condition)
-  }
+  })
 
   return [...byBands.values()]
 }
@@ -144,7 +144,7 @@ function parseVHF_Conditions(data: SolarData): VHF_Condition[] {
     { phenomenon?: RawElement[] } | undefined
 
   return (conditions?.phenomenon ?? []).map(({ name, location, text }) => ({
-    phenomenon: PHENOMENON_LABELS[name ?? ''] ?? name ?? 'Unknown',
+    phenomenon: PHENOMENON_LABELS[String(name)] ?? name ?? 'Unknown',
     location: labelLocation(location ?? ''),
     status: text ?? 'Unknown'
   }))
@@ -174,8 +174,7 @@ function toRating(text: string | undefined): BandRating {
 }
 
 function labelGeomagneticField(text: string | null): string | null {
-  if (text === null) return null
-  return GEOMAGNETIC_LABELS[text] ?? text
+  return GEOMAGNETIC_LABELS[String(text)] ?? text
 }
 
 function labelLocation(location: string): string {

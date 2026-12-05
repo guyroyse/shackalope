@@ -34,7 +34,7 @@ function nearestPoint(
   row: number
 ): Coordinates {
   const west = column * SQUARE_WIDTH - 180
-  const south = row * SQUARE_HEIGHT - 90
+  const south = row - 90 /* rows are 1° tall, so a row is a degree */
 
   return Coordinates.of(
     clamp(center.latitude, south, south + SQUARE_HEIGHT),

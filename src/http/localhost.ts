@@ -6,7 +6,7 @@ const LOCALHOST_NAMES = ['localhost', '127.0.0.1', '[::1]']
    still sends its own name as the Host */
 export async function requireLocalHost(context: Context, next: Next) {
   const host = context.req.header('host')
-  const hostname = host ? hostnameOf(`http://${host}`) : null
+  const hostname = host ? hostnameOf(`http://${host}`) : undefined
 
   if (!isLocalhost(hostname)) return context.text('Forbidden', 403)
   await next()
@@ -23,14 +23,10 @@ export async function requireLocalOrigin(context: Context, next: Next) {
   await next()
 }
 
-function isLocalhost(hostname: string | null): boolean {
-  return hostname !== null && LOCALHOST_NAMES.includes(hostname)
+function isLocalhost(hostname: string | undefined): boolean {
+  return LOCALHOST_NAMES.some(name => name === hostname)
 }
 
-function hostnameOf(url: string): string | null {
-  try {
-    return new URL(url).hostname
-  } catch {
-    return null
-  }
+function hostnameOf(url: string): string | undefined {
+  return URL.parse(url)?.hostname
 }

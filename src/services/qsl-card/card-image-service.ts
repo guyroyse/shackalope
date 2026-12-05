@@ -27,7 +27,7 @@ type ImageFormat = {
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 const NON_NAME_CHARACTERS = /[^a-z0-9]+/g
-const EDGE_HYPHENS = /^-+|-+$/g
+const EDGE_HYPHENS = /^-|-$/g
 
 /* identified by magic bytes, so a mislabeled upload can't sneak through */
 const FORMATS: ImageFormat[] = [
