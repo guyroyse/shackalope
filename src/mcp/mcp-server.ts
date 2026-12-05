@@ -22,7 +22,7 @@ export function buildMcpServer(services: Services): McpServer {
   registerBandConditionsQuery(server, services)
   registerBandActivityQuery(server, services)
   registerStationQuery(server, services)
-  registerSolarImageQuery(server)
+  registerSolarImageQuery(server, services)
   registerQSL_ImageQuery(server, services)
 
   /* actions: tools with side effects */
