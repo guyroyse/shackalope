@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-**Shackalope** is an MCP server (HTTP, Streamable HTTP transport) that connects AI agents to amateur radio data and software, with MCP Apps views (interactive UI that hosts like Claude Desktop render in a sandboxed iframe). The project folder is still named `radio-free-ai`, its working name.
+**Shackalope** is an MCP server (HTTP, Streamable HTTP transport) that connects AI agents to amateur radio data and software, with MCP Apps views (interactive UI that hosts like Claude Desktop render in a sandboxed iframe).
 
 ## Commands
 
