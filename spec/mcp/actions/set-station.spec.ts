@@ -7,7 +7,6 @@ import { GridSquare } from '@domain/grid-square'
 import { Station } from '@domain/station'
 import { registerSetStationAction } from '@mcp/actions/set-station'
 
-import type { Services } from '@services/services'
 import type {
   StationChanges,
   StationManagement
@@ -97,14 +96,13 @@ let server: McpServer
 let client: Client
 
 /* a real server and client, linked in memory, so the spec sees exactly
-   what a host sees; the action uses only the station service */
+   what a host sees */
 async function connectWith(station: FakeStationManagement): Promise<Client> {
-  const services = { station }
   const [clientTransport, serverTransport] =
     InMemoryTransport.createLinkedPair()
 
   server = new McpServer(SERVER_INFO)
-  registerSetStationAction(server, services as unknown as Services)
+  registerSetStationAction(server, station)
   client = new Client(CLIENT_INFO)
 
   await server.connect(serverTransport)
@@ -117,7 +115,7 @@ afterEach(async () => {
   await server.close()
 })
 
-describe('registerSetStationAction (characterization)', () => {
+describe('registerSetStationAction', () => {
   describe('the set_station tool', () => {
     it('is listed with its title, description, input schema, and idempotent hint', async () => {
       const host = await connectWith(new FakeStationManagement(A_FULL_STATION))

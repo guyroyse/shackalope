@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 
 import { STATION_URI } from '@mcp/uris'
-import type { Services } from '@services/services'
+import type { StationManagement } from '@services/station/station-service'
 import { describeStation } from '@services/station/station-service'
 
 const MIME_TYPE = 'application/json'
@@ -9,7 +9,10 @@ const MIME_TYPE = 'application/json'
 const TOOL_DESCRIPTION = `Gets this station's details: the operator's
 callsign, name, QTH, and Maidenhead grid. These appear on QSL cards.`
 
-export function registerStationQuery(server: McpServer, services: Services) {
+export function registerStationQuery(
+  server: McpServer,
+  station: StationManagement
+) {
   server.registerResource(
     'station',
     STATION_URI,
@@ -19,10 +22,10 @@ export function registerStationQuery(server: McpServer, services: Services) {
       mimeType: MIME_TYPE
     },
     async uri => {
-      const station = await services.station.get()
+      const current = await station.get()
       return {
         contents: [
-          { uri: uri.href, mimeType: MIME_TYPE, text: JSON.stringify(station) }
+          { uri: uri.href, mimeType: MIME_TYPE, text: JSON.stringify(current) }
         ]
       }
     }
@@ -36,10 +39,10 @@ export function registerStationQuery(server: McpServer, services: Services) {
       annotations: { readOnlyHint: true }
     },
     async () => {
-      const station = await services.station.get()
+      const current = await station.get()
       return {
         content: [
-          { type: 'text', text: describeStation(station) },
+          { type: 'text', text: describeStation(current) },
           {
             type: 'resource_link',
             uri: STATION_URI,
@@ -47,7 +50,7 @@ export function registerStationQuery(server: McpServer, services: Services) {
             mimeType: MIME_TYPE
           }
         ],
-        structuredContent: station.toJSON()
+        structuredContent: current.toJSON()
       }
     }
   )

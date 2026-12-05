@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
 import { STATION_URI } from '@mcp/uris'
-import type { Services } from '@services/services'
+import type { StationManagement } from '@services/station/station-service'
 import { describeStation } from '@services/station/station-service'
 
 const DESCRIPTION = `Updates this station's details. Only the fields given
@@ -10,7 +10,7 @@ are changed; pass an empty string to clear one.`
 
 export function registerSetStationAction(
   server: McpServer,
-  services: Services
+  station: StationManagement
 ) {
   server.registerTool(
     'set_station',
@@ -32,13 +32,13 @@ export function registerSetStationAction(
       annotations: { idempotentHint: true }
     },
     async update => {
-      const station = await services.station.update(update)
+      const updated = await station.update(update)
       return {
         content: [
-          { type: 'text', text: describeStation(station) },
+          { type: 'text', text: describeStation(updated) },
           { type: 'resource_link', uri: STATION_URI, name: 'station' }
         ],
-        structuredContent: station.toJSON()
+        structuredContent: updated.toJSON()
       }
     }
   )

@@ -21,12 +21,12 @@ export function buildMcpServer(services: Services): McpServer {
   /* queries: read-only, each a resource with an optional tool for the model */
   registerBandConditionsQuery(server, services)
   registerBandActivityQuery(server, services)
-  registerStationQuery(server, services)
+  registerStationQuery(server, services.station)
   registerSolarImageQuery(server, services)
   registerQSL_ImageQuery(server, services)
 
   /* actions: tools with side effects */
-  registerSetStationAction(server, services)
+  registerSetStationAction(server, services.station)
   registerSaveQSL_ImageAction(server, services)
   registerDeleteQSL_ImageAction(server, services)
 

@@ -8,7 +8,6 @@ import { Station } from '@domain/station'
 import { registerStationQuery } from '@mcp/queries/station'
 import { STATION_URI } from '@mcp/uris'
 
-import type { Services } from '@services/services'
 import type { StationManagement } from '@services/station/station-service'
 
 const SERVER_INFO = { name: 'station-query-spec', version: '1.0.0' }
@@ -73,14 +72,13 @@ let server: McpServer
 let client: Client
 
 /* a real server and client, linked in memory, so the spec sees exactly
-   what a host sees; the query uses only the station service */
+   what a host sees */
 async function connectWith(station: Station): Promise<Client> {
-  const services = { station: new FakeStationManagement(station) }
   const [clientTransport, serverTransport] =
     InMemoryTransport.createLinkedPair()
 
   server = new McpServer(SERVER_INFO)
-  registerStationQuery(server, services as unknown as Services)
+  registerStationQuery(server, new FakeStationManagement(station))
   client = new Client(CLIENT_INFO)
 
   await server.connect(serverTransport)
@@ -93,7 +91,7 @@ afterEach(async () => {
   await server.close()
 })
 
-describe('registerStationQuery (characterization)', () => {
+describe('registerStationQuery', () => {
   describe('the station resource', () => {
     it('is listed with its name, URI, title, description, and MIME type', async () => {
       const host = await connectWith(A_FULL_STATION)
