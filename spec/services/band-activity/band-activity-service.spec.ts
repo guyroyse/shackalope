@@ -1,0 +1,661 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { Callsign } from '@domain/callsign'
+import { GridSquare } from '@domain/grid-square'
+import { Station } from '@domain/station'
+import { BandActivityService } from '@services/band-activity/band-activity-service'
+import { PSKReporterFeed } from '@services/band-activity/pskreporter-feed'
+
+import type { FeedState, Reception } from '@services/band-activity/model'
+import type { StationService } from '@services/station/station-service'
+
+vi.mock('@services/band-activity/pskreporter-feed')
+
+type ReceptionListener = (reception: Reception) => void
+
+type Connection = { squares: string[]; listener: ReceptionListener }
+
+const START = Date.UTC(2026, 11, 5, 12, 0)
+const ONE_MILLISECOND = 1
+const TEN_SECONDS = 10_000
+const ONE_MINUTE = 60_000
+const TEN_MINUTES = 10 * ONE_MINUTE
+const FIFTEEN_MINUTES = 15 * ONE_MINUTE
+const THIRTY_MINUTES = 30 * ONE_MINUTE
+
+const A_GRID = 'FN31'
+const A_SIX_CHARACTER_GRID = 'FN31pr'
+const ANOTHER_GRID = 'EN52'
+
+const THE_SOURCE = 'PSKReporter (pskreporter.info), via its MQTT feed'
+
+const THE_BANDS = [
+  '160m',
+  '80m',
+  '60m',
+  '40m',
+  '30m',
+  '20m',
+  '17m',
+  '15m',
+  '12m',
+  '10m',
+  '6m'
+]
+
+const THE_CONTINENTS = ['NA', 'SA', 'EU', 'AF', 'AS', 'OC']
+
+const NO_ACTIVITY = {
+  source: THE_SOURCE,
+  updated: '2026-12-05T12:00:00.000Z',
+  windowMinutes: 15,
+  area: null,
+  feed: null,
+  listeningSince: null,
+  receivers: 0,
+  bands: THE_BANDS,
+  continents: THE_CONTINENTS,
+  cells: []
+}
+
+const THE_SQUARES_NEAR_FN31 = [
+  'FM18',
+  'FM19',
+  'FN10',
+  'FN11',
+  'FN12',
+  'FN13',
+  'FN14',
+  'FM27',
+  'FM28',
+  'FM29',
+  'FN20',
+  'FN21',
+  'FN22',
+  'FN23',
+  'FN24',
+  'FN25',
+  'FM37',
+  'FM38',
+  'FM39',
+  'FN30',
+  'FN31',
+  'FN32',
+  'FN33',
+  'FN34',
+  'FN35',
+  'FM47',
+  'FM48',
+  'FM49',
+  'FN40',
+  'FN41',
+  'FN42',
+  'FN43',
+  'FN44',
+  'FN45',
+  'FM58',
+  'FM59',
+  'FN50',
+  'FN51',
+  'FN52',
+  'FN53',
+  'FN54'
+]
+
+const THE_SQUARES_NEAR_FN31PR = [
+  'FM19',
+  'FN10',
+  'FN11',
+  'FN12',
+  'FN13',
+  'FN14',
+  'FM28',
+  'FM29',
+  'FN20',
+  'FN21',
+  'FN22',
+  'FN23',
+  'FN24',
+  'FN25',
+  'FM38',
+  'FM39',
+  'FN30',
+  'FN31',
+  'FN32',
+  'FN33',
+  'FN34',
+  'FN35',
+  'FM48',
+  'FM49',
+  'FN40',
+  'FN41',
+  'FN42',
+  'FN43',
+  'FN44',
+  'FN45',
+  'FM58',
+  'FM59',
+  'FN50',
+  'FN51',
+  'FN52',
+  'FN53',
+  'FN54',
+  'FN60',
+  'FN61',
+  'FN62'
+]
+
+const A_RECEPTION: Reception = {
+  band: '20m',
+  mode: 'FT8',
+  snr: -12,
+  heardAt: START,
+  sender: 'DL1ABC',
+  senderGrid: 'JO62',
+  senderContinent: 'EU',
+  receiver: 'W1AW',
+  receiverGrid: 'FN31pr'
+}
+
+const A_NEARBY_RECEPTION: Reception = { ...A_RECEPTION, receiverGrid: 'FN42' }
+
+const ANOTHER_NEARBY_RECEPTION: Reception = {
+  ...A_RECEPTION,
+  receiver: 'K1TTT',
+  receiverGrid: 'FN32fl'
+}
+
+const A_THIRD_NEARBY_RECEPTION: Reception = {
+  ...A_RECEPTION,
+  receiver: 'N1MM',
+  receiverGrid: 'FN20'
+}
+
+const A_DISTANT_RECEPTION: Reception = {
+  ...A_RECEPTION,
+  receiver: 'W9XYZ',
+  receiverGrid: 'EN52'
+}
+
+const A_RECEPTION_WITH_NO_LOCATOR: Reception = {
+  ...A_RECEPTION,
+  receiver: 'W0BAD',
+  receiverGrid: 'not a grid'
+}
+
+/* stands in for the auto-mocked PSKReporterFeed, behaving as the real one
+   does: open from connect until close, with a state only while open */
+class FakeFeed {
+  connections: Connection[] = []
+  closes = 0
+  reportedState: FeedState = 'connecting'
+  #open = false
+
+  get open(): boolean {
+    return this.#open
+  }
+
+  get state(): FeedState | null {
+    return this.#open ? this.reportedState : null
+  }
+
+  connect(squares: string[], listener: ReceptionListener) {
+    this.connections.push({ squares, listener })
+    this.reportedState = 'connecting'
+    this.#open = true
+  }
+
+  close() {
+    this.closes++
+    this.#open = false
+  }
+
+  hear(reception: Reception) {
+    this.connections.at(-1)?.listener(reception)
+  }
+}
+
+/* holds the station the real StationService would load, and can move the
+   clock while loading it, as a slow read would */
+class FakeStationService {
+  grid: string | null
+  delayMs = 0
+
+  constructor(grid: string | null) {
+    this.grid = grid
+  }
+
+  async get(): Promise<Station> {
+    vi.advanceTimersByTime(this.delayMs)
+    return stationAt(this.grid)
+  }
+}
+
+function stationAt(grid: string | null): Station {
+  return Station.of({
+    callsign: Callsign.parse('W1AW'),
+    operatorName: null,
+    qth: null,
+    grid: grid === null ? null : GridSquare.parse(grid)
+  })
+}
+
+function serviceAt(grid: string | null) {
+  const feed = new FakeFeed()
+  vi.mocked(PSKReporterFeed).mockImplementation(function () {
+    return feed as unknown as PSKReporterFeed
+  })
+  const station = new FakeStationService(grid)
+  const service = new BandActivityService(station as unknown as StationService)
+  return { feed, station, service }
+}
+
+describe('BandActivityService', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(START)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  describe('characterization', () => {
+    describe('snapshot', () => {
+      describe('without a grid', () => {
+        it('resolves to activity with no area, feed or listening time', async () => {
+          const { service } = serviceAt(null)
+
+          const activity = await service.snapshot()
+
+          expect(activity).toEqual(NO_ACTIVITY)
+        })
+
+        it('does not connect to the feed', async () => {
+          const { feed, service } = serviceAt(null)
+
+          await service.snapshot()
+
+          expect(feed.connections.length).toBe(0)
+        })
+
+        /* oddity: every snapshot without a grid closes the feed, open or not */
+        it('closes the feed though it was never opened', async () => {
+          const { feed, service } = serviceAt(null)
+
+          await service.snapshot()
+
+          expect(feed.closes).toBe(1)
+        })
+      })
+
+      describe('with a grid', () => {
+        it('connects to the feed once', async () => {
+          const { feed, service } = serviceAt(A_GRID)
+
+          await service.snapshot()
+
+          expect(feed.connections.length).toBe(1)
+        })
+
+        it('connects for the squares within 250 miles of the grid', async () => {
+          const { feed, service } = serviceAt(A_GRID)
+
+          await service.snapshot()
+
+          expect(feed.connections[0].squares).toEqual(THE_SQUARES_NEAR_FN31)
+        })
+
+        it('resolves to activity with the area, feed state and listening time', async () => {
+          const { service } = serviceAt(A_GRID)
+
+          const activity = await service.snapshot()
+
+          expect(activity).toEqual({
+            ...NO_ACTIVITY,
+            area: { grid: 'FN31', radiusMiles: 250 },
+            feed: 'connecting',
+            listeningSince: '2026-12-05T12:00:00.000Z'
+          })
+        })
+
+        it('reports the state the feed is in', async () => {
+          const { feed, service } = serviceAt(A_GRID)
+          await service.snapshot()
+          feed.reportedState = 'connected'
+
+          const activity = await service.snapshot()
+
+          expect(activity.feed).toBe('connected')
+        })
+
+        /* suspected bug: listeningSince reads the clock again after the
+           station loads, so it can be later than the snapshot's own time */
+        it('starts listening after the station loads, not when asked', async () => {
+          const { station, service } = serviceAt(A_GRID)
+          station.delayMs = ONE_MINUTE
+
+          const activity = await service.snapshot()
+
+          expect([activity.updated, activity.listeningSince]).toEqual([
+            '2026-12-05T12:00:00.000Z',
+            '2026-12-05T12:01:00.000Z'
+          ])
+        })
+      })
+
+      describe('with a six character grid', () => {
+        it('names the area by the whole grid', async () => {
+          const { service } = serviceAt(A_SIX_CHARACTER_GRID)
+
+          const activity = await service.snapshot()
+
+          expect(activity.area).toEqual({ grid: 'FN31pr', radiusMiles: 250 })
+        })
+
+        it('connects for the squares within 250 miles of the subsquare', async () => {
+          const { feed, service } = serviceAt(A_SIX_CHARACTER_GRID)
+
+          await service.snapshot()
+
+          expect(feed.connections[0].squares).toEqual(THE_SQUARES_NEAR_FN31PR)
+        })
+      })
+
+      describe('when asked again with the same grid', () => {
+        it('does not reconnect', async () => {
+          const { feed, service } = serviceAt(A_GRID)
+          await service.snapshot()
+
+          await service.snapshot()
+
+          expect(feed.connections.length).toBe(1)
+        })
+
+        it('keeps the time it started listening', async () => {
+          const { service } = serviceAt(A_GRID)
+          await service.snapshot()
+          vi.advanceTimersByTime(ONE_MINUTE)
+
+          const activity = await service.snapshot()
+
+          expect([activity.updated, activity.listeningSince]).toEqual([
+            '2026-12-05T12:01:00.000Z',
+            '2026-12-05T12:00:00.000Z'
+          ])
+        })
+
+        it('keeps the receptions it heard', async () => {
+          const { feed, service } = serviceAt(A_GRID)
+          await service.snapshot()
+          feed.hear(A_NEARBY_RECEPTION)
+
+          const activity = await service.snapshot()
+
+          expect(activity.receivers).toBe(1)
+        })
+      })
+
+      describe('when asked again with a different grid', () => {
+        it('reconnects for the squares around the new grid', async () => {
+          const { feed, station, service } = serviceAt(A_GRID)
+          await service.snapshot()
+          station.grid = ANOTHER_GRID
+
+          await service.snapshot()
+
+          expect(feed.connections.map(({ squares }) => squares[0])).toEqual([
+            'FM18',
+            'EM39'
+          ])
+        })
+
+        it('does not close the feed itself', async () => {
+          const { feed, station, service } = serviceAt(A_GRID)
+          await service.snapshot()
+          station.grid = ANOTHER_GRID
+
+          await service.snapshot()
+
+          expect(feed.closes).toBe(0)
+        })
+
+        it('names the new area and restarts its listening time', async () => {
+          const { station, service } = serviceAt(A_GRID)
+          await service.snapshot()
+          station.grid = ANOTHER_GRID
+          vi.advanceTimersByTime(ONE_MINUTE)
+
+          const activity = await service.snapshot()
+
+          expect([activity.area, activity.listeningSince]).toEqual([
+            { grid: 'EN52', radiusMiles: 250 },
+            '2026-12-05T12:01:00.000Z'
+          ])
+        })
+
+        it('forgets the receptions heard near the old grid', async () => {
+          const { feed, station, service } = serviceAt(A_GRID)
+          await service.snapshot()
+          feed.hear(A_NEARBY_RECEPTION)
+          station.grid = ANOTHER_GRID
+
+          const activity = await service.snapshot()
+
+          expect(activity.receivers).toBe(0)
+        })
+      })
+
+      describe('when asked again without a grid', () => {
+        it('closes the feed', async () => {
+          const { feed, station, service } = serviceAt(A_GRID)
+          await service.snapshot()
+          station.grid = null
+
+          await service.snapshot()
+
+          expect(feed.closes).toBe(1)
+        })
+
+        it('resolves to activity with no area, feed, listening time or receptions', async () => {
+          const { feed, station, service } = serviceAt(A_GRID)
+          await service.snapshot()
+          feed.hear(A_NEARBY_RECEPTION)
+          station.grid = null
+
+          const activity = await service.snapshot()
+
+          expect(activity).toEqual(NO_ACTIVITY)
+        })
+      })
+
+      describe('after the feed closed for being idle', () => {
+        it('reconnects with the same grid', async () => {
+          const { feed, service } = serviceAt(A_GRID)
+          await service.snapshot()
+          vi.advanceTimersByTime(THIRTY_MINUTES)
+
+          await service.snapshot()
+
+          expect(feed.connections.length).toBe(2)
+        })
+
+        it('restarts its listening time', async () => {
+          const { service } = serviceAt(A_GRID)
+          await service.snapshot()
+          vi.advanceTimersByTime(THIRTY_MINUTES)
+
+          const activity = await service.snapshot()
+
+          expect(activity.listeningSince).toBe('2026-12-05T12:30:00.000Z')
+        })
+      })
+    })
+
+    describe('hearing receptions', () => {
+      it('tallies a receiver within 250 miles', async () => {
+        const { feed, service } = serviceAt(A_GRID)
+        await service.snapshot()
+        feed.hear(A_NEARBY_RECEPTION)
+
+        const activity = await service.snapshot()
+
+        expect([activity.receivers, activity.cells]).toEqual([
+          1,
+          [
+            {
+              band: '20m',
+              continent: 'EU',
+              reports: 1,
+              stations: 1,
+              strongest: { callsign: 'DL1ABC', grid: 'JO62', snr: -12 },
+              lastHeard: '2026-12-05T12:00:00.000Z'
+            }
+          ]
+        ])
+      })
+
+      it('counts three receivers within 250 miles', async () => {
+        const { feed, service } = serviceAt(A_GRID)
+        await service.snapshot()
+        feed.hear(A_NEARBY_RECEPTION)
+        feed.hear(ANOTHER_NEARBY_RECEPTION)
+        feed.hear(A_THIRD_NEARBY_RECEPTION)
+
+        const activity = await service.snapshot()
+
+        expect(activity.receivers).toBe(3)
+      })
+
+      it('ignores a receiver beyond 250 miles', async () => {
+        const { feed, service } = serviceAt(A_GRID)
+        await service.snapshot()
+        feed.hear(A_DISTANT_RECEPTION)
+
+        const activity = await service.snapshot()
+
+        expect(activity.receivers).toBe(0)
+      })
+
+      it('ignores a receiver whose grid is not a locator', async () => {
+        const { feed, service } = serviceAt(A_GRID)
+        await service.snapshot()
+        feed.hear(A_RECEPTION_WITH_NO_LOCATOR)
+
+        const activity = await service.snapshot()
+
+        expect(activity.receivers).toBe(0)
+      })
+
+      it('counts a reception heard fifteen minutes before the snapshot', async () => {
+        const { feed, service } = serviceAt(A_GRID)
+        await service.snapshot()
+        feed.hear({ ...A_NEARBY_RECEPTION, heardAt: START - FIFTEEN_MINUTES })
+
+        const activity = await service.snapshot()
+
+        expect(activity.receivers).toBe(1)
+      })
+
+      it('drops a reception heard more than fifteen minutes before the snapshot', async () => {
+        const { feed, service } = serviceAt(A_GRID)
+        await service.snapshot()
+        feed.hear({
+          ...A_NEARBY_RECEPTION,
+          heardAt: START - FIFTEEN_MINUTES - ONE_MILLISECOND
+        })
+
+        const activity = await service.snapshot()
+
+        expect(activity.receivers).toBe(0)
+      })
+
+      it('ignores receptions from a feed it has stopped listening to', async () => {
+        const { feed, station, service } = serviceAt(A_GRID)
+        await service.snapshot()
+        station.grid = null
+        await service.snapshot()
+
+        const hearing = () => feed.hear(A_NEARBY_RECEPTION)
+
+        expect(hearing).not.toThrow()
+      })
+    })
+
+    describe('going idle', () => {
+      it('does not close a feed it never opened', () => {
+        const { feed } = serviceAt(A_GRID)
+
+        vi.advanceTimersByTime(THIRTY_MINUTES)
+
+        expect(feed.closes).toBe(0)
+      })
+
+      it('does not close the feed exactly ten minutes after the last snapshot', async () => {
+        const { feed, service } = serviceAt(A_GRID)
+        await service.snapshot()
+
+        vi.advanceTimersByTime(TEN_MINUTES)
+
+        expect(feed.closes).toBe(0)
+      })
+
+      it('does not close the feed a millisecond short of ten minutes', async () => {
+        const { feed, service } = serviceAt(A_GRID)
+        vi.advanceTimersByTime(ONE_MILLISECOND)
+        await service.snapshot()
+
+        vi.advanceTimersByTime(TEN_MINUTES - ONE_MILLISECOND)
+
+        expect(feed.closes).toBe(0)
+      })
+
+      it('closes the feed at a check a millisecond past ten minutes', async () => {
+        const { feed, service } = serviceAt(A_GRID)
+        vi.advanceTimersByTime(ONE_MINUTE - ONE_MILLISECOND)
+        await service.snapshot()
+
+        vi.advanceTimersByTime(TEN_MINUTES + ONE_MILLISECOND)
+
+        expect(feed.closes).toBe(1)
+      })
+
+      it('waits for the next minute check to close the feed', async () => {
+        const { feed, service } = serviceAt(A_GRID)
+        await service.snapshot()
+
+        vi.advanceTimersByTime(TEN_MINUTES + ONE_MINUTE - ONE_MILLISECOND)
+
+        expect(feed.closes).toBe(0)
+      })
+
+      it('closes the feed at the first minute check past ten minutes', async () => {
+        const { feed, service } = serviceAt(A_GRID)
+        await service.snapshot()
+
+        vi.advanceTimersByTime(TEN_MINUTES + ONE_MINUTE)
+
+        expect(feed.closes).toBe(1)
+      })
+
+      it('closes the feed only once', async () => {
+        const { feed, service } = serviceAt(A_GRID)
+        await service.snapshot()
+
+        vi.advanceTimersByTime(THIRTY_MINUTES)
+
+        expect(feed.closes).toBe(1)
+      })
+
+      it('keeps the feed open while a view polls every ten seconds', async () => {
+        const { feed, service } = serviceAt(A_GRID)
+        await service.snapshot()
+        setInterval(() => service.snapshot(), TEN_SECONDS)
+
+        await vi.advanceTimersByTimeAsync(THIRTY_MINUTES)
+
+        expect([feed.connections.length, feed.closes]).toEqual([1, 0])
+      })
+    })
+  })
+})
