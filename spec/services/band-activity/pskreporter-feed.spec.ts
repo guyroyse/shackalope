@@ -1,0 +1,492 @@
+import { connect } from 'mqtt'
+import type { MqttClient } from 'mqtt'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { PSKReporterFeed } from '@services/band-activity/pskreporter-feed'
+
+import type { Reception } from '@services/band-activity/model'
+
+vi.mock('mqtt')
+
+type Handler = (...args: unknown[]) => void
+
+const BROKER_URL = 'mqtts://mqtt.pskreporter.info:1884'
+const BROKER_OPTIONS = { reconnectPeriod: 5_000, connectTimeout: 15_000 }
+
+const A_TOPIC = 'pskr/filter/v2/20m/FT8/K1ABC/W2XYZ/FN42/FN31/291/291'
+
+const USA = 291
+const GERMANY = 230
+const AUSTRALIA = 150
+const NO_SUCH_ENTITY = 999
+
+const A_SQUARE = 'FN31'
+const ANOTHER_SQUARE = 'FN42'
+const A_THIRD_SQUARE = 'EN91'
+
+const A_TOPIC_FOR_A_SQUARE = 'pskr/filter/v2/+/+/+/+/+/FN31/+/+'
+const A_TOPIC_FOR_ANOTHER_SQUARE = 'pskr/filter/v2/+/+/+/+/+/FN42/+/+'
+const A_TOPIC_FOR_A_THIRD_SQUARE = 'pskr/filter/v2/+/+/+/+/+/EN91/+/+'
+
+const AN_ERROR = new Error('connect ECONNREFUSED')
+
+const A_REPORT = {
+  sq: 30142870791,
+  f: 14074441,
+  md: 'FT8',
+  rp: -12,
+  t: 1796385600,
+  t_tx: 1796385600,
+  b: '20m',
+  sc: 'DL1ABC',
+  sl: 'JO62QM',
+  rc: 'W2XYZ',
+  rl: 'FN31pr',
+  sa: GERMANY,
+  ra: USA
+}
+
+const A_RECEPTION: Reception = {
+  band: '20m',
+  mode: 'FT8',
+  snr: -12,
+  heardAt: 1796385600000,
+  sender: 'DL1ABC',
+  senderGrid: 'JO62QM',
+  senderContinent: 'EU',
+  receiver: 'W2XYZ',
+  receiverGrid: 'FN31pr'
+}
+
+/* the parts of an mqtt client the feed uses; emit fires what the broker
+   connection would, to the handlers the feed registered */
+class FakeMqttClient {
+  on = vi.fn((event: string, handler: Handler) => {
+    this.#handlers.set(event, handler)
+    return this
+  })
+  subscribe = vi.fn()
+  end = vi.fn()
+  #handlers = new Map<string, Handler>()
+
+  emit(event: string, ...args: unknown[]) {
+    this.#handlers.get(event)?.(...args)
+  }
+}
+
+describe('PSKReporterFeed (characterization)', () => {
+  let feed: PSKReporterFeed
+  let client: FakeMqttClient
+  let receptions: Reception[]
+  let errorSpy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    client = new FakeMqttClient()
+    vi.mocked(connect).mockReturnValue(client as unknown as MqttClient)
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    receptions = []
+    feed = new PSKReporterFeed()
+  })
+
+  afterEach(() => {
+    vi.resetAllMocks()
+    vi.restoreAllMocks()
+  })
+
+  function listen(squares: string[] = [A_SQUARE]) {
+    feed.connect(squares, reception => receptions.push(reception))
+  }
+
+  function report(fields: Record<string, unknown>): Buffer {
+    return Buffer.from(JSON.stringify({ ...A_REPORT, ...fields }))
+  }
+
+  function hear(payload: Buffer) {
+    client.emit('message', A_TOPIC, payload)
+  }
+
+  describe('when it has never connected', () => {
+    it('is not open', () => {
+      expect(feed.open).toBe(false)
+    })
+
+    it('has no state', () => {
+      expect(feed.state).toBeNull()
+    })
+
+    it('does not open a connection to the broker', () => {
+      expect(connect).not.toHaveBeenCalled()
+    })
+
+    it('does nothing when closed', () => {
+      expect(() => feed.close()).not.toThrow()
+    })
+  })
+
+  describe('when it connects', () => {
+    beforeEach(() => listen())
+
+    it('opens a connection to the broker', () => {
+      expect(connect).toHaveBeenCalledWith(BROKER_URL, BROKER_OPTIONS)
+    })
+
+    it('opens just one connection', () => {
+      expect(connect).toHaveBeenCalledTimes(1)
+    })
+
+    it('is open', () => {
+      expect(feed.open).toBe(true)
+    })
+
+    it('is connecting', () => {
+      expect(feed.state).toBe('connecting')
+    })
+
+    it('listens for connect, reconnect, error, and message events', () => {
+      expect(client.on.mock.calls.map(([event]) => event)).toEqual([
+        'connect',
+        'reconnect',
+        'error',
+        'message'
+      ])
+    })
+
+    it('does not subscribe yet', () => {
+      expect(client.subscribe).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('when the broker connection is made', () => {
+    it('is connected', () => {
+      listen()
+
+      client.emit('connect')
+
+      expect(feed.state).toBe('connected')
+    })
+
+    it('subscribes to nothing with no squares', () => {
+      listen([])
+
+      client.emit('connect')
+
+      expect(client.subscribe).toHaveBeenCalledWith([])
+    })
+
+    it('subscribes to receivers in one square', () => {
+      listen([A_SQUARE])
+
+      client.emit('connect')
+
+      expect(client.subscribe).toHaveBeenCalledWith([A_TOPIC_FOR_A_SQUARE])
+    })
+
+    it('subscribes to receivers in each of three squares', () => {
+      listen([A_SQUARE, ANOTHER_SQUARE, A_THIRD_SQUARE])
+
+      client.emit('connect')
+
+      expect(client.subscribe).toHaveBeenCalledWith([
+        A_TOPIC_FOR_A_SQUARE,
+        A_TOPIC_FOR_ANOTHER_SQUARE,
+        A_TOPIC_FOR_A_THIRD_SQUARE
+      ])
+    })
+  })
+
+  describe('when the broker connection is lost', () => {
+    beforeEach(() => {
+      listen()
+      client.emit('connect')
+    })
+
+    it('is reconnecting', () => {
+      client.emit('reconnect')
+
+      expect(feed.state).toBe('reconnecting')
+    })
+
+    it('is connected again once the connection is made', () => {
+      client.emit('reconnect')
+
+      client.emit('connect')
+
+      expect(feed.state).toBe('connected')
+    })
+
+    it('subscribes again once the connection is made', () => {
+      client.emit('reconnect')
+
+      client.emit('connect')
+
+      expect(client.subscribe).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe('when the broker connection has an error', () => {
+    beforeEach(() => {
+      listen()
+      client.emit('connect')
+    })
+
+    it('logs the error', () => {
+      client.emit('error', AN_ERROR)
+
+      expect(errorSpy).toHaveBeenCalledWith('PSKReporter feed:', AN_ERROR)
+    })
+
+    it('keeps its state', () => {
+      client.emit('error', AN_ERROR)
+
+      expect(feed.state).toBe('connected')
+    })
+  })
+
+  describe('when a report arrives', () => {
+    beforeEach(() => listen())
+
+    it('passes on the reception', () => {
+      hear(report({}))
+
+      expect(receptions).toEqual([A_RECEPTION])
+    })
+
+    it('passes on each of three receptions in order', () => {
+      hear(report({ sc: 'DL1ABC' }))
+      hear(report({ sc: 'K1ABC', sa: USA }))
+      hear(report({ sc: 'VK2XYZ', sa: AUSTRALIA }))
+
+      expect(receptions).toEqual([
+        A_RECEPTION,
+        { ...A_RECEPTION, sender: 'K1ABC', senderContinent: 'NA' },
+        { ...A_RECEPTION, sender: 'VK2XYZ', senderContinent: 'OC' }
+      ])
+    })
+
+    it('passes on a reception before the broker connection is made', () => {
+      hear(report({}))
+
+      expect(receptions).toEqual([A_RECEPTION])
+    })
+
+    it('converts the time heard from seconds to milliseconds', () => {
+      hear(report({ t: 1 }))
+
+      expect(receptions[0].heardAt).toBe(1000)
+    })
+
+    it('reads the time heard when it is zero', () => {
+      hear(report({ t: 0 }))
+
+      expect(receptions[0].heardAt).toBe(0)
+    })
+
+    it('keeps a fractional time heard', () => {
+      hear(report({ t: 1.5 }))
+
+      expect(receptions[0].heardAt).toBe(1500)
+    })
+
+    it('reads a signal report of zero', () => {
+      hear(report({ rp: 0 }))
+
+      expect(receptions[0].snr).toBe(0)
+    })
+
+    it('gives the mode as unknown when the report has none', () => {
+      hear(report({ md: undefined }))
+
+      expect(receptions[0].mode).toBe('unknown')
+    })
+
+    it('gives the mode as unknown when it is not a string', () => {
+      hear(report({ md: 8 }))
+
+      expect(receptions[0].mode).toBe('unknown')
+    })
+
+    it('passes on an empty mode', () => {
+      hear(report({ md: '' }))
+
+      expect(receptions[0].mode).toBe('')
+    })
+
+    it('gives an empty sender grid when the report has none', () => {
+      hear(report({ sl: undefined }))
+
+      expect(receptions[0].senderGrid).toBe('')
+    })
+
+    it('gives an empty sender grid when it is not a string', () => {
+      hear(report({ sl: 42 }))
+
+      expect(receptions[0].senderGrid).toBe('')
+    })
+
+    it('passes on empty strings for the required text fields', () => {
+      hear(report({ b: '', sc: '', rc: '', rl: '' }))
+
+      expect(receptions).toEqual([
+        { ...A_RECEPTION, band: '', sender: '', receiver: '', receiverGrid: '' }
+      ])
+    })
+
+    it('ignores the topic', () => {
+      client.emit('message', 'not/a/topic', report({}))
+
+      expect(receptions).toEqual([A_RECEPTION])
+    })
+  })
+
+  describe('when a report cannot be used', () => {
+    beforeEach(() => listen())
+
+    it.each([
+      ['it is not JSON', Buffer.from('not json')],
+      ['it is empty', Buffer.from('')],
+      ['it is a JSON number', Buffer.from('42')],
+      ['it is a JSON string', Buffer.from('"report"')],
+      ['it is a JSON array', Buffer.from('[]')],
+      ['it has no band', report({ b: undefined })],
+      ['its band is not a string', report({ b: 20 })],
+      ['it has no sender', report({ sc: undefined })],
+      ['its sender is not a string', report({ sc: 1 })],
+      ['it has no receiver', report({ rc: undefined })],
+      ['its receiver is not a string', report({ rc: 1 })],
+      ['it has no receiver grid', report({ rl: undefined })],
+      ['its receiver grid is not a string', report({ rl: 1 })],
+      ['it has no sender entity', report({ sa: undefined })],
+      ['its sender entity is a string', report({ sa: '230' })],
+      ['its sender entity is unknown', report({ sa: NO_SUCH_ENTITY })],
+      ['it has no signal report', report({ rp: undefined })],
+      ['its signal report is a string', report({ rp: '-12' })],
+      ['it has no time heard', report({ t: undefined })],
+      ['its time heard is a string', report({ t: '1796385600' })]
+    ])('drops it when %s', (_case, payload) => {
+      hear(payload)
+
+      expect(receptions).toEqual([])
+    })
+
+    /* suspected bug: every other unusable report is dropped quietly */
+    it('throws when it is JSON null', () => {
+      expect(() => hear(Buffer.from('null'))).toThrow(
+        "Cannot destructure property 'b' of 'report' as it is null."
+      )
+    })
+  })
+
+  describe('when it closes', () => {
+    beforeEach(() => {
+      listen()
+      client.emit('connect')
+      feed.close()
+    })
+
+    it('ends the connection forcibly', () => {
+      expect(client.end).toHaveBeenCalledWith(true)
+    })
+
+    it('is not open', () => {
+      expect(feed.open).toBe(false)
+    })
+
+    it('has no state', () => {
+      expect(feed.state).toBeNull()
+    })
+
+    it('does not end the connection again when closed again', () => {
+      feed.close()
+
+      expect(client.end).toHaveBeenCalledTimes(1)
+    })
+
+    /* suspected bug: the ended connection's handlers stay attached */
+    it('still passes on reports from the ended connection', () => {
+      hear(report({}))
+
+      expect(receptions).toEqual([A_RECEPTION])
+    })
+
+    it('still has no state when the ended connection reconnects', () => {
+      client.emit('reconnect')
+
+      expect(feed.state).toBeNull()
+    })
+
+    it('is connecting when it connects again', () => {
+      listen()
+
+      expect(feed.state).toBe('connecting')
+    })
+  })
+
+  describe('when it connects while already connected', () => {
+    let firstClient: FakeMqttClient
+
+    beforeEach(() => {
+      listen()
+      client.emit('connect')
+      firstClient = client
+      client = new FakeMqttClient()
+      vi.mocked(connect).mockReturnValue(client as unknown as MqttClient)
+      listen([ANOTHER_SQUARE])
+    })
+
+    it('ends the first connection forcibly', () => {
+      expect(firstClient.end).toHaveBeenCalledWith(true)
+    })
+
+    it('opens a second connection', () => {
+      expect(connect).toHaveBeenCalledTimes(2)
+    })
+
+    it('is connecting', () => {
+      expect(feed.state).toBe('connecting')
+    })
+
+    it('subscribes the second connection to its own squares', () => {
+      client.emit('connect')
+
+      expect(client.subscribe).toHaveBeenCalledWith([
+        A_TOPIC_FOR_ANOTHER_SQUARE
+      ])
+    })
+
+    /* suspected bug: handlers on an ended connection still change the
+       state of the feed, which now belongs to the second connection */
+    it('is reconnecting when the first connection reconnects', () => {
+      firstClient.emit('reconnect')
+
+      expect(feed.state).toBe('reconnecting')
+    })
+
+    /* suspected bug: as above */
+    it('is connected when the first connection connects again', () => {
+      firstClient.emit('connect')
+
+      expect(feed.state).toBe('connected')
+    })
+
+    it('subscribes the first connection to its old squares when it connects again', () => {
+      firstClient.emit('connect')
+
+      expect(firstClient.subscribe.mock.calls).toEqual([
+        [[A_TOPIC_FOR_A_SQUARE]],
+        [[A_TOPIC_FOR_A_SQUARE]]
+      ])
+    })
+
+    it('does not end the first connection again when closed', () => {
+      feed.close()
+
+      expect(firstClient.end).toHaveBeenCalledTimes(1)
+    })
+
+    it('ends the second connection forcibly when closed', () => {
+      feed.close()
+
+      expect(client.end).toHaveBeenCalledWith(true)
+    })
+  })
+})
