@@ -74,7 +74,7 @@ class FakeMqttClient {
   }
 }
 
-describe('PSKReporterFeed (characterization)', () => {
+describe('PSKReporterFeed', () => {
   let feed: PSKReporterFeed
   let client: FakeMqttClient
   let receptions: Reception[]
@@ -347,6 +347,7 @@ describe('PSKReporterFeed (characterization)', () => {
       ['it is a JSON number', Buffer.from('42')],
       ['it is a JSON string', Buffer.from('"report"')],
       ['it is a JSON array', Buffer.from('[]')],
+      ['it is JSON null', Buffer.from('null')],
       ['it has no band', report({ b: undefined })],
       ['its band is not a string', report({ b: 20 })],
       ['it has no sender', report({ sc: undefined })],
@@ -366,13 +367,6 @@ describe('PSKReporterFeed (characterization)', () => {
       hear(payload)
 
       expect(receptions).toEqual([])
-    })
-
-    /* suspected bug: every other unusable report is dropped quietly */
-    it('throws when it is JSON null', () => {
-      expect(() => hear(Buffer.from('null'))).toThrow(
-        "Cannot destructure property 'b' of 'report' as it is null."
-      )
     })
   })
 
@@ -401,21 +395,53 @@ describe('PSKReporterFeed (characterization)', () => {
       expect(client.end).toHaveBeenCalledTimes(1)
     })
 
-    /* suspected bug: the ended connection's handlers stay attached */
-    it('still passes on reports from the ended connection', () => {
+    it('drops reports from the ended connection', () => {
       hear(report({}))
 
-      expect(receptions).toEqual([A_RECEPTION])
+      expect(receptions).toEqual([])
     })
 
-    it('still has no state when the ended connection reconnects', () => {
+    it('has no state when the ended connection reconnects', () => {
       client.emit('reconnect')
 
       expect(feed.state).toBeNull()
     })
 
+    it('has no state when the ended connection connects again', () => {
+      client.emit('connect')
+
+      expect(feed.state).toBeNull()
+    })
+
+    it('does not subscribe the ended connection when it connects again', () => {
+      client.emit('connect')
+
+      expect(client.subscribe).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not log errors from the ended connection', () => {
+      client.emit('error', AN_ERROR)
+
+      expect(errorSpy).not.toHaveBeenCalled()
+    })
+
+    it('does not throw on errors from the ended connection', () => {
+      expect(() => client.emit('error', AN_ERROR)).not.toThrow()
+    })
+
     it('is connecting when it connects again', () => {
       listen()
+
+      expect(feed.state).toBe('connecting')
+    })
+
+    it('is still connecting when the ended connection reconnects after it connects again', () => {
+      const endedClient = client
+      client = new FakeMqttClient()
+      vi.mocked(connect).mockReturnValue(client as unknown as MqttClient)
+      listen()
+
+      endedClient.emit('reconnect')
 
       expect(feed.state).toBe('connecting')
     })
@@ -453,28 +479,66 @@ describe('PSKReporterFeed (characterization)', () => {
       ])
     })
 
-    /* suspected bug: handlers on an ended connection still change the
-       state of the feed, which now belongs to the second connection */
-    it('is reconnecting when the first connection reconnects', () => {
-      firstClient.emit('reconnect')
-
-      expect(feed.state).toBe('reconnecting')
-    })
-
-    /* suspected bug: as above */
-    it('is connected when the first connection connects again', () => {
-      firstClient.emit('connect')
+    it('is connected when the second connection connects', () => {
+      client.emit('connect')
 
       expect(feed.state).toBe('connected')
     })
 
-    it('subscribes the first connection to its old squares when it connects again', () => {
+    it('is reconnecting when the second connection reconnects', () => {
+      client.emit('connect')
+
+      client.emit('reconnect')
+
+      expect(feed.state).toBe('reconnecting')
+    })
+
+    it('passes on reports from the second connection', () => {
+      hear(report({}))
+
+      expect(receptions).toEqual([A_RECEPTION])
+    })
+
+    it('logs errors from the second connection', () => {
+      client.emit('error', AN_ERROR)
+
+      expect(errorSpy).toHaveBeenCalledWith('PSKReporter feed:', AN_ERROR)
+    })
+
+    it('is still connecting when the first connection reconnects', () => {
+      firstClient.emit('reconnect')
+
+      expect(feed.state).toBe('connecting')
+    })
+
+    it('is still connecting when the first connection connects again', () => {
+      firstClient.emit('connect')
+
+      expect(feed.state).toBe('connecting')
+    })
+
+    it('does not subscribe the first connection when it connects again', () => {
       firstClient.emit('connect')
 
       expect(firstClient.subscribe.mock.calls).toEqual([
-        [[A_TOPIC_FOR_A_SQUARE]],
         [[A_TOPIC_FOR_A_SQUARE]]
       ])
+    })
+
+    it('drops reports from the first connection', () => {
+      firstClient.emit('message', A_TOPIC, report({}))
+
+      expect(receptions).toEqual([])
+    })
+
+    it('does not log errors from the first connection', () => {
+      firstClient.emit('error', AN_ERROR)
+
+      expect(errorSpy).not.toHaveBeenCalled()
+    })
+
+    it('does not throw on errors from the first connection', () => {
+      expect(() => firstClient.emit('error', AN_ERROR)).not.toThrow()
     })
 
     it('does not end the first connection again when closed', () => {

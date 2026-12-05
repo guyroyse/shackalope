@@ -6,6 +6,8 @@ import type { FeedState, Reception } from '@services/band-activity/model'
 
 type ReceptionListener = (reception: Reception) => void
 
+type Connection = { client: MqttClient; state: FeedState }
+
 /* the fields of a PSKReporter MQTT report that we use; sa is the sender's
    DXCC entity, and t is when the signal was heard, in Unix seconds */
 type RawReport = {
@@ -27,15 +29,14 @@ const CONNECT_TIMEOUT_MS = 15_000
 /* PSKReporter's MQTT feed, filtered by the broker to receivers in the
    given grid squares; one connection, opened and closed as needed */
 export class PSKReporterFeed {
-  #client: MqttClient | null = null
-  #state: FeedState = 'connecting'
+  #connection: Connection | null = null
 
   get open(): boolean {
-    return this.#client !== null
+    return this.#connection !== null
   }
 
   get state(): FeedState | null {
-    return this.#client ? this.#state : null
+    return this.#connection?.state ?? null
   }
 
   connect(squares: string[], onReception: ReceptionListener) {
@@ -46,26 +47,45 @@ export class PSKReporterFeed {
       connectTimeout: CONNECT_TIMEOUT_MS
     })
 
-    this.#client = client
-    this.#state = 'connecting'
+    this.#connection = { client, state: 'connecting' }
+    this.#listenTo(this.#connection, squares, onReception)
+  }
+
+  close() {
+    this.#connection?.client.end(true)
+    this.#connection = null
+  }
+
+  /* an ended client's events have no effect, but it keeps its listeners,
+     since an EventEmitter throws an 'error' that has no listener */
+  #listenTo(
+    connection: Connection,
+    squares: string[],
+    onReception: ReceptionListener
+  ) {
+    const { client } = connection
 
     client.on('connect', () => {
-      this.#state = 'connected'
+      if (!this.#isCurrent(connection)) return
+      connection.state = 'connected'
       client.subscribe(squares.map(receiverTopic))
     })
 
-    client.on('reconnect', () => (this.#state = 'reconnecting'))
-    client.on('error', error => console.error('PSKReporter feed:', error))
+    client.on('reconnect', () => (connection.state = 'reconnecting'))
+
+    client.on('error', error => {
+      if (this.#isCurrent(connection)) console.error('PSKReporter feed:', error)
+    })
 
     client.on('message', (_topic, payload) => {
+      if (!this.#isCurrent(connection)) return
       const reception = parseReport(payload)
       if (reception) onReception(reception)
     })
   }
 
-  close() {
-    this.#client?.end(true)
-    this.#client = null
+  #isCurrent(connection: Connection): boolean {
+    return this.#connection === connection
   }
 }
 
@@ -76,13 +96,8 @@ function receiverTopic(square: string): string {
 }
 
 function parseReport(payload: Buffer): Reception | null {
-  let report: RawReport
-
-  try {
-    report = JSON.parse(payload.toString()) as RawReport
-  } catch {
-    return null
-  }
+  const report = parseJSON(payload)
+  if (report === null) return null
 
   const { b, md, rp, t, sc, sl, sa, rc, rl } = report
 
@@ -104,5 +119,14 @@ function parseReport(payload: Buffer): Reception | null {
     senderContinent,
     receiver: rc,
     receiverGrid: rl
+  }
+}
+
+/* null both for a payload that isn't JSON and for one that's JSON null */
+function parseJSON(payload: Buffer): RawReport | null {
+  try {
+    return JSON.parse(payload.toString()) as RawReport | null
+  } catch {
+    return null
   }
 }
