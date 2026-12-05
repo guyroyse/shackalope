@@ -1,4 +1,4 @@
-import type { Station } from '@services/station/model'
+import type { StationJSON } from '@domain/station'
 
 export type Contact = {
   callsign: string
@@ -23,7 +23,7 @@ export type ContactDetails = {
 }
 
 export type QSL_Card = {
-  station: Station
+  station: StationJSON
   contact: Contact
   remarks: string | null
   image: { name: string; uri: string } | null

@@ -44,7 +44,7 @@ export class BandActivityService {
     const now = Date.now()
     this.#lastAsked = now
 
-    const { grid } = await this.#station.get()
+    const { grid } = (await this.#station.get()).toJSON()
     const center = grid === null ? null : locatorCenter(grid)
 
     if (grid === null || center === null) {

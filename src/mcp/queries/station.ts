@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server'
 
 import { STATION_URI } from '@mcp/uris'
 import type { Services } from '@services/create-services'
-import { describeStation } from '@services/station/summary'
+import { describeStation } from '@services/station/station-service'
 
 const MIME_TYPE = 'application/json'
 
@@ -47,7 +47,7 @@ export function registerStationQuery(server: McpServer, services: Services) {
             mimeType: MIME_TYPE
           }
         ],
-        structuredContent: station
+        structuredContent: station.toJSON()
       }
     }
   )

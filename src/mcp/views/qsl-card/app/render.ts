@@ -1,5 +1,5 @@
+import type { StationJSON } from '@domain/station'
 import type { QSL_Card } from '@services/qsl-card/model'
-import type { Station } from '@services/station/model'
 
 const ZERO = /0/g
 const SLASHED_ZERO = 'Ø'
@@ -46,7 +46,7 @@ export function hidePhoto(card: HTMLElement) {
   card.dataset.hasImage = 'false'
 }
 
-function describeStation({ operatorName, qth, grid }: Station): string {
+function describeStation({ operatorName, qth, grid }: StationJSON): string {
   return [operatorName, qth, grid && `Grid ${grid}`].filter(Boolean).join(' · ')
 }
 

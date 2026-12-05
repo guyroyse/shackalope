@@ -1,18 +1,22 @@
 import { describe, expect, it } from 'vitest'
 
-import { DEFAULT_STATION } from '@services/station/model'
-import { StationService } from '@services/station/station-service'
+import { Station } from '@domain/station'
+import {
+  describeStation,
+  StationService
+} from '@services/station/station-service'
 
+import type { StationJSON } from '@domain/station'
 import type { StationStorage } from '@services/station/station-service'
 
-const THE_DEFAULT_STATION = {
+const THE_DEFAULT_STATION_RECORD: StationJSON = {
   callsign: 'N0CALL',
   operatorName: null,
   qth: null,
   grid: null
 }
 
-const A_STATION_RECORD = {
+const A_STATION_RECORD: StationJSON = {
   callsign: 'W1AW',
   operatorName: 'Hiram Percy Maxim',
   qth: 'Newington, CT',
@@ -29,6 +33,22 @@ const A_RECORD_WITH_FIELDS_OF_THE_WRONG_TYPE = {
   qth: ['Newington'],
   grid: { square: 'FN31' }
 }
+
+const A_RECORD_WITH_NULL_FIELDS = {
+  callsign: null,
+  operatorName: null,
+  qth: null,
+  grid: null
+}
+
+const A_RECORD_WITH_AN_INVALID_CALLSIGN = {
+  ...A_STATION_RECORD,
+  callsign: 'W1AW-1'
+}
+
+const A_RECORD_WITH_AN_INVALID_GRID = { ...A_STATION_RECORD, grid: 'SN42' }
+
+const A_RECORD_WITH_A_LEGACY_GRID = { ...A_STATION_RECORD, grid: 'FN31pr45' }
 
 const A_READ_ERROR = new SyntaxError('Unexpected end of JSON input')
 const A_WRITE_ERROR = new Error('EACCES: permission denied')
@@ -68,45 +88,51 @@ function serviceReading(record: unknown, errors?: FakeErrors) {
   return { storage, service: new StationService(storage) }
 }
 
-describe('StationService (characterization)', () => {
+describe('StationService', () => {
   describe('get', () => {
     describe('when nothing is stored', () => {
+      it('returns a Station', async () => {
+        const { service } = serviceReading(null)
+
+        const station = await service.get()
+
+        expect(station).toBeInstanceOf(Station)
+      })
+
       it('returns the default station', async () => {
         const { service } = serviceReading(null)
 
         const station = await service.get()
 
-        expect(station).toEqual(THE_DEFAULT_STATION)
-      })
-
-      /* suspected bug: a caller that changes the station it gets back
-         changes DEFAULT_STATION for everyone after it */
-      it('returns the DEFAULT_STATION object itself', async () => {
-        const { service } = serviceReading(null)
-
-        const station = await service.get()
-
-        expect(station).toBe(DEFAULT_STATION)
+        expect(station.toJSON()).toEqual(THE_DEFAULT_STATION_RECORD)
       })
     })
 
     describe('with a complete record', () => {
-      it('returns the record', async () => {
+      it('returns a Station', async () => {
         const { service } = serviceReading(A_STATION_RECORD)
 
         const station = await service.get()
 
-        expect(station).toEqual(A_STATION_RECORD)
+        expect(station).toBeInstanceOf(Station)
+      })
+
+      it('returns the station the record holds', async () => {
+        const { service } = serviceReading(A_STATION_RECORD)
+
+        const station = await service.get()
+
+        expect(station.toJSON()).toEqual(A_STATION_RECORD)
       })
     })
 
     describe('with a partial record', () => {
-      it('fills the missing fields from the default station', async () => {
+      it('leaves the missing fields empty', async () => {
         const { service } = serviceReading(A_PARTIAL_STATION_RECORD)
 
         const station = await service.get()
 
-        expect(station).toEqual({
+        expect(station.toJSON()).toEqual({
           callsign: 'W1AW',
           operatorName: null,
           qth: null,
@@ -121,75 +147,82 @@ describe('StationService (characterization)', () => {
 
         const station = await service.get()
 
-        expect(station).toEqual(THE_DEFAULT_STATION)
-      })
-
-      it('returns a copy, not the DEFAULT_STATION object', async () => {
-        const { service } = serviceReading({})
-
-        const station = await service.get()
-
-        expect(station).not.toBe(DEFAULT_STATION)
+        expect(station.toJSON()).toEqual(THE_DEFAULT_STATION_RECORD)
       })
     })
 
     describe('with a record holding an extra field', () => {
-      it('keeps the extra field', async () => {
+      it('drops the extra field', async () => {
         const { service } = serviceReading(A_RECORD_WITH_AN_EXTRA_FIELD)
 
         const station = await service.get()
 
-        expect(station).toEqual(A_RECORD_WITH_AN_EXTRA_FIELD)
+        expect(station.toJSON()).toEqual(A_STATION_RECORD)
       })
     })
 
     describe('with a record whose fields are the wrong type', () => {
-      /* suspected bug: nothing checks the stored fields against Station */
-      it('returns the fields as stored', async () => {
+      it('returns the default station', async () => {
         const { service } = serviceReading(
           A_RECORD_WITH_FIELDS_OF_THE_WRONG_TYPE
         )
 
         const station = await service.get()
 
-        expect(station).toEqual(A_RECORD_WITH_FIELDS_OF_THE_WRONG_TYPE)
+        expect(station.toJSON()).toEqual(THE_DEFAULT_STATION_RECORD)
       })
     })
 
     describe('with a record holding null fields', () => {
-      /* suspected bug: Station.callsign is never null, but this one is */
-      it('keeps the nulls, including the callsign', async () => {
-        const { service } = serviceReading({
-          callsign: null,
-          operatorName: null,
-          qth: null,
-          grid: null
-        })
+      it('returns the default station', async () => {
+        const { service } = serviceReading(A_RECORD_WITH_NULL_FIELDS)
 
         const station = await service.get()
 
-        expect(station).toEqual({
-          callsign: null,
-          operatorName: null,
-          qth: null,
-          grid: null
+        expect(station.toJSON()).toEqual(THE_DEFAULT_STATION_RECORD)
+      })
+    })
+
+    describe('with a record holding an invalid callsign', () => {
+      it('returns the default callsign', async () => {
+        const { service } = serviceReading(A_RECORD_WITH_AN_INVALID_CALLSIGN)
+
+        const station = await service.get()
+
+        expect(station.toJSON()).toEqual({
+          ...A_STATION_RECORD,
+          callsign: 'N0CALL'
         })
       })
     })
 
+    describe('with a record holding an invalid grid', () => {
+      it('returns no grid', async () => {
+        const { service } = serviceReading(A_RECORD_WITH_AN_INVALID_GRID)
+
+        const station = await service.get()
+
+        expect(station.toJSON()).toEqual({ ...A_STATION_RECORD, grid: null })
+      })
+    })
+
+    describe('with a record holding an 8-character grid', () => {
+      it('returns its 6-character grid square', async () => {
+        const { service } = serviceReading(A_RECORD_WITH_A_LEGACY_GRID)
+
+        const station = await service.get()
+
+        expect(station.toJSON()).toEqual(A_STATION_RECORD)
+      })
+    })
+
     describe('with an array', () => {
-      /* suspected bug: typeof [] is 'object', so an array gets past the
-         check and its indexes become fields */
-      it('spreads its elements over the default station', async () => {
+      it('returns the default station', async () => {
         const { service } = serviceReading(['W1AW', 'FN31pr'])
 
         const station = await service.get()
 
-        expect(station).toEqual({
-          0: 'W1AW',
-          1: 'FN31pr',
-          ...THE_DEFAULT_STATION
-        })
+        expect(station.toJSON()).toEqual(THE_DEFAULT_STATION_RECORD)
       })
     })
 
@@ -204,7 +237,7 @@ describe('StationService (characterization)', () => {
 
         const station = await service.get()
 
-        expect(station).toEqual(THE_DEFAULT_STATION)
+        expect(station.toJSON()).toEqual(THE_DEFAULT_STATION_RECORD)
       })
     })
 
@@ -220,16 +253,16 @@ describe('StationService (characterization)', () => {
   })
 
   describe('update', () => {
-    describe('with an empty update', () => {
+    describe('with no changes', () => {
       it('returns the stored station', async () => {
         const { service } = serviceReading(A_STATION_RECORD)
 
         const station = await service.update({})
 
-        expect(station).toEqual(A_STATION_RECORD)
+        expect(station.toJSON()).toEqual(A_STATION_RECORD)
       })
 
-      it('writes the stored station back', async () => {
+      it('writes the stored station back once', async () => {
         const { service, storage } = serviceReading(A_STATION_RECORD)
 
         await service.update({})
@@ -239,45 +272,43 @@ describe('StationService (characterization)', () => {
     })
 
     describe('when nothing is stored', () => {
-      it('applies the update to the default station', async () => {
+      it('applies the changes to the default station', async () => {
         const { service } = serviceReading(null)
 
         const station = await service.update({ qth: 'Newington, CT' })
 
-        expect(station).toEqual({
-          callsign: 'N0CALL',
-          operatorName: null,
-          qth: 'Newington, CT',
-          grid: null
+        expect(station.toJSON()).toEqual({
+          ...THE_DEFAULT_STATION_RECORD,
+          qth: 'Newington, CT'
         })
       })
 
-      it('writes the updated default station', async () => {
+      it('writes the changed default station', async () => {
         const { service, storage } = serviceReading(null)
 
         await service.update({ qth: 'Newington, CT' })
 
         expect(storage.writes).toEqual([
-          {
-            callsign: 'N0CALL',
-            operatorName: null,
-            qth: 'Newington, CT',
-            grid: null
-          }
+          { ...THE_DEFAULT_STATION_RECORD, qth: 'Newington, CT' }
         ])
       })
+    })
 
-      it('leaves DEFAULT_STATION unchanged', async () => {
-        const { service } = serviceReading(null)
+    describe('with one change', () => {
+      it('leaves the other fields unchanged', async () => {
+        const { service } = serviceReading(A_STATION_RECORD)
 
-        await service.update({ qth: 'Newington, CT' })
+        const station = await service.update({ qth: 'Boston, MA' })
 
-        expect(DEFAULT_STATION).toEqual(THE_DEFAULT_STATION)
+        expect(station.toJSON()).toEqual({
+          ...A_STATION_RECORD,
+          qth: 'Boston, MA'
+        })
       })
     })
 
     describe('with every field', () => {
-      it('returns the updated station', async () => {
+      it('returns the changed station', async () => {
         const { service } = serviceReading(null)
 
         const station = await service.update({
@@ -287,7 +318,7 @@ describe('StationService (characterization)', () => {
           grid: 'fn42AB'
         })
 
-        expect(station).toEqual({
+        expect(station.toJSON()).toEqual({
           callsign: 'K1ABC',
           operatorName: 'Ada',
           qth: 'Boston',
@@ -305,26 +336,24 @@ describe('StationService (characterization)', () => {
           grid: 'fn42ab'
         })
 
-        expect(storage.writes).toEqual([station])
+        expect(storage.writes).toEqual([station.toJSON()])
       })
     })
 
     describe('with a record holding an extra field', () => {
-      it('writes the extra field back', async () => {
+      it('writes the station without the extra field', async () => {
         const { service, storage } = serviceReading(
           A_RECORD_WITH_AN_EXTRA_FIELD
         )
 
         await service.update({ qth: 'Boston' })
 
-        expect(storage.writes).toEqual([
-          { ...A_RECORD_WITH_AN_EXTRA_FIELD, qth: 'Boston' }
-        ])
+        expect(storage.writes).toEqual([{ ...A_STATION_RECORD, qth: 'Boston' }])
       })
     })
 
     describe('with a record whose fields are the wrong type', () => {
-      it('writes the untouched fields back as stored', async () => {
+      it('writes the untouched fields as the default station has them', async () => {
         const { service, storage } = serviceReading(
           A_RECORD_WITH_FIELDS_OF_THE_WRONG_TYPE
         )
@@ -332,8 +361,18 @@ describe('StationService (characterization)', () => {
         await service.update({ callsign: 'W1AW' })
 
         expect(storage.writes).toEqual([
-          { ...A_RECORD_WITH_FIELDS_OF_THE_WRONG_TYPE, callsign: 'W1AW' }
+          { ...THE_DEFAULT_STATION_RECORD, callsign: 'W1AW' }
         ])
+      })
+    })
+
+    describe('with a record holding an 8-character grid', () => {
+      it('writes its 6-character grid square', async () => {
+        const { service, storage } = serviceReading(A_RECORD_WITH_A_LEGACY_GRID)
+
+        await service.update({ qth: 'Boston' })
+
+        expect(storage.writes).toEqual([{ ...A_STATION_RECORD, qth: 'Boston' }])
       })
     })
 
@@ -344,7 +383,10 @@ describe('StationService (characterization)', () => {
 
         const station = await service.update({ operatorName: 'Ada' })
 
-        expect(station).toEqual({ ...A_STATION_RECORD, operatorName: 'Ada' })
+        expect(station.toJSON()).toEqual({
+          ...A_STATION_RECORD,
+          operatorName: 'Ada'
+        })
       })
     })
 
@@ -356,8 +398,7 @@ describe('StationService (characterization)', () => {
           callsign: 'kh6/w1aw/p',
           stored: 'KH6/W1AW/P',
           why: 'with a prefix and a suffix'
-        },
-        { callsign: '1', stored: '1', why: 'a single digit' }
+        }
       ])(
         'stores it as $stored when it is $why',
         async ({ callsign, stored }) => {
@@ -365,20 +406,20 @@ describe('StationService (characterization)', () => {
 
           const station = await service.update({ callsign })
 
-          expect(station.callsign).toBe(stored)
+          expect(station.callsign.toString()).toBe(stored)
         }
       )
 
       it.each([
-        { callsign: null, why: 'null' },
         { callsign: '', why: 'empty' },
-        { callsign: '   ', why: 'only spaces' }
+        { callsign: '   ', why: 'only spaces' },
+        { callsign: ' \t\n ', why: 'only whitespace' }
       ])('resets it to the default when it is $why', async ({ callsign }) => {
         const { service } = serviceReading(A_STATION_RECORD)
 
         const station = await service.update({ callsign })
 
-        expect(station.callsign).toBe('N0CALL')
+        expect(station.callsign.toString()).toBe('N0CALL')
       })
 
       it.each([
@@ -387,7 +428,9 @@ describe('StationService (characterization)', () => {
         { callsign: '/W1AW', why: 'a leading slash' },
         { callsign: 'W1AW/', why: 'a trailing slash' },
         { callsign: 'W1AW//P', why: 'an empty part' },
-        { callsign: 'W1ÅW', why: 'a letter outside A to Z' }
+        { callsign: 'W1ÅW', why: 'a letter outside A to Z' },
+        { callsign: '1', why: 'only a digit' },
+        { callsign: 'A/B/C/D', why: 'four parts' }
       ])('rejects it when it has $why', async ({ callsign }) => {
         const { service } = serviceReading(A_STATION_RECORD)
 
@@ -427,8 +470,8 @@ describe('StationService (characterization)', () => {
       })
 
       it.each([
-        { operatorName: null, why: 'null' },
         { operatorName: '', why: 'empty' },
+        { operatorName: '   ', why: 'only spaces' },
         { operatorName: ' \t\n ', why: 'only whitespace' }
       ])('clears it when it is $why', async ({ operatorName }) => {
         const { service } = serviceReading(A_STATION_RECORD)
@@ -449,9 +492,9 @@ describe('StationService (characterization)', () => {
       })
 
       it.each([
-        { qth: null, why: 'null' },
         { qth: '', why: 'empty' },
-        { qth: '   ', why: 'only spaces' }
+        { qth: '   ', why: 'only spaces' },
+        { qth: ' \t\n ', why: 'only whitespace' }
       ])('clears it when it is $why', async ({ qth }) => {
         const { service } = serviceReading(A_STATION_RECORD)
 
@@ -465,22 +508,21 @@ describe('StationService (characterization)', () => {
       it.each([
         { grid: 'fn42', stored: 'FN42', why: 'a lowercase square' },
         { grid: 'FN42AB', stored: 'FN42ab', why: 'an uppercase subsquare' },
-        { grid: 'fn42ab12', stored: 'FN42ab12', why: 'an extended square' },
         { grid: '  FN42ab  ', stored: 'FN42ab', why: 'padded with spaces' },
         { grid: 'AA00aa', stored: 'AA00aa', why: 'the lowest letters' },
-        { grid: 'RR99XX99', stored: 'RR99xx99', why: 'the highest letters' }
+        { grid: 'RR99XX', stored: 'RR99xx', why: 'the highest letters' }
       ])('stores it as $stored when it is $why', async ({ grid, stored }) => {
         const { service } = serviceReading(A_STATION_RECORD)
 
         const station = await service.update({ grid })
 
-        expect(station.grid).toBe(stored)
+        expect(station.grid?.toString()).toBe(stored)
       })
 
       it.each([
-        { grid: null, why: 'null' },
         { grid: '', why: 'empty' },
-        { grid: '   ', why: 'only spaces' }
+        { grid: '   ', why: 'only spaces' },
+        { grid: ' \t\n ', why: 'only whitespace' }
       ])('clears it when it is $why', async ({ grid }) => {
         const { service } = serviceReading(A_STATION_RECORD)
 
@@ -494,6 +536,7 @@ describe('StationService (characterization)', () => {
         { grid: 'FN4', why: 'a partial square' },
         { grid: 'FN42a', why: 'a partial subsquare' },
         { grid: 'FN42ab1', why: 'a partial extended square' },
+        { grid: 'FN42ab12', why: 'an extended square' },
         { grid: 'FN42ab12cd', why: 'too many pairs' },
         { grid: 'SN42', why: 'a field letter past R' },
         { grid: 'FN42ay', why: 'a subsquare letter past X' },
@@ -505,7 +548,17 @@ describe('StationService (characterization)', () => {
         const updating = service.update({ grid })
 
         await expect(updating).rejects.toThrow(
-          `"${grid}" isn't a Maidenhead grid locator`
+          `"${grid}" doesn't look like a grid square`
+        )
+      })
+
+      it('reports the trimmed grid when it rejects one', async () => {
+        const { service } = serviceReading(A_STATION_RECORD)
+
+        const updating = service.update({ grid: '  SN42  ' })
+
+        await expect(updating).rejects.toThrow(
+          '"SN42" doesn\'t look like a grid square'
         )
       })
 
@@ -525,8 +578,18 @@ describe('StationService (characterization)', () => {
         const updating = service.update({ callsign: 'K1ABC', grid: 'SN42' })
 
         await expect(updating).rejects.toThrow(
-          '"SN42" isn\'t a Maidenhead grid locator'
+          '"SN42" doesn\'t look like a grid square'
         )
+      })
+
+      it('writes nothing', async () => {
+        const { service, storage } = serviceReading(A_STATION_RECORD)
+
+        await service
+          .update({ callsign: 'K1ABC', grid: 'SN42' })
+          .catch(() => undefined)
+
+        expect(storage.writes).toEqual([])
       })
     })
 
@@ -572,6 +635,91 @@ describe('StationService (characterization)', () => {
 
         await expect(updating).rejects.toBe(A_WRITE_ERROR)
       })
+    })
+  })
+})
+
+describe('describeStation', () => {
+  describe('with only a callsign', () => {
+    it('names the station', () => {
+      const station = Station.fromJSON({ callsign: 'K1ABC' })
+
+      const description = describeStation(station)
+
+      expect(description).toBe('Station K1ABC')
+    })
+  })
+
+  describe('with one detail', () => {
+    it.each([
+      {
+        record: { callsign: 'K1ABC', operatorName: 'Hiram' },
+        expected: 'Station K1ABC: Hiram',
+        why: 'an operator name'
+      },
+      {
+        record: { callsign: 'K1ABC', qth: 'Newington CT' },
+        expected: 'Station K1ABC: Newington CT',
+        why: 'a QTH'
+      },
+      {
+        record: { callsign: 'K1ABC', grid: 'FN31pr' },
+        expected: 'Station K1ABC: grid FN31pr',
+        why: 'a grid'
+      }
+    ])('adds it when it is $why', ({ record, expected }) => {
+      const station = Station.fromJSON(record)
+
+      const description = describeStation(station)
+
+      expect(description).toBe(expected)
+    })
+  })
+
+  describe('with two details', () => {
+    it.each([
+      {
+        record: {
+          callsign: 'K1ABC',
+          operatorName: 'Hiram',
+          qth: 'Newington CT'
+        },
+        expected: 'Station K1ABC: Hiram, Newington CT',
+        why: 'no grid'
+      },
+      {
+        record: { callsign: 'K1ABC', operatorName: 'Hiram', grid: 'FN31pr' },
+        expected: 'Station K1ABC: Hiram, grid FN31pr',
+        why: 'no QTH'
+      },
+      {
+        record: { callsign: 'K1ABC', qth: 'Newington CT', grid: 'FN31pr' },
+        expected: 'Station K1ABC: Newington CT, grid FN31pr',
+        why: 'no operator name'
+      }
+    ])('joins them with commas when it has $why', ({ record, expected }) => {
+      const station = Station.fromJSON(record)
+
+      const description = describeStation(station)
+
+      expect(description).toBe(expected)
+    })
+  })
+
+  describe('with every detail', () => {
+    it('joins them with commas in order', () => {
+      const station = Station.fromJSON({
+        callsign: 'K1ABC',
+        operatorName: 'Hiram',
+        qth: 'Newington CT',
+        grid: 'FN31pr'
+      })
+
+      const description = describeStation(station)
+
+      expect(description).toBe(
+        'Station K1ABC: Hiram, Newington CT, grid FN31pr'
+      )
     })
   })
 })
