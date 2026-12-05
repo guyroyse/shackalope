@@ -69,14 +69,12 @@ const SOME_EMPTY_BAND_CONDITIONS: BandConditions = {
 /* what HamQSL_Source throws when the site is down */
 const A_FETCH_ERROR = new Error('HamQSL responded 503 Service Unavailable')
 
-/* the absolute path differs from machine to machine; the rest doesn't */
 const A_MISSING_BAND_CONDITIONS_VIEW_ERROR =
-  /^ENOENT: no such file or directory, open '.*\/src\/inbound\/mcp\/views\/views\/band-conditions\/app\/index\.html'$/
+  /^the band-conditions view isn't built; run npm run build$/
 
-/* suspected oddity: registerAppResource takes the title as the resource's
-   name, so the listing has no title and never says band-conditions */
 const THE_BAND_CONDITIONS_VIEW_RESOURCE = {
-  name: 'Band Conditions View',
+  name: 'band-conditions',
+  title: 'Band Conditions View',
   uri: 'ui://band-conditions/band-conditions.html',
   description: 'HF band ratings, solar indices, and a live image of the sun',
   mimeType: 'text/html;profile=mcp-app'
@@ -313,7 +311,7 @@ afterEach(async () => {
 
 describe('registerBandConditionsView', () => {
   describe('the band-conditions view resource', () => {
-    it('is listed with its name, URI, description, and MCP App MIME type', async () => {
+    it('is listed with its name, title, URI, description, and MCP App MIME type', async () => {
       const host = await connectReporting(SOME_BAND_CONDITIONS)
 
       const { resources } = await host.listResources()
@@ -329,10 +327,9 @@ describe('registerBandConditionsView', () => {
       expect(resourceTemplates).toEqual([])
     })
 
-    /* from source, the view folder resolves beside view-resource.ts, where
-       no built view ever is, so reading always fails; the message shows
-       which view's folder it looked in */
-    it('rejects reading, naming the band-conditions view folder it looked in', async () => {
+    /* from source, the views folder resolves beside view-resource.ts,
+       where no built view ever is, so reading always finds it missing */
+    it("rejects reading, saying the view isn't built and how to build it", async () => {
       const host = await connectReporting(SOME_BAND_CONDITIONS)
 
       const reading = host.readResource({

@@ -1,4 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server'
+import { z } from 'zod'
 
 import { paragraph } from '@inbound/mcp/paragraph'
 import { describeStation } from '@inbound/mcp/station-description'
@@ -38,6 +39,7 @@ export function registerStationQuery(
     {
       title: 'Get Station',
       description: TOOL_DESCRIPTION,
+      inputSchema: z.strictObject({}),
       outputSchema: STATION_SCHEMA,
       annotations: { readOnlyHint: true }
     },

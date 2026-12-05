@@ -53,9 +53,22 @@ const THE_GET_STATION_TOOL = {
   title: 'Get Station',
   description:
     "Gets this station's details: the operator's callsign, name, QTH, and Maidenhead grid. These appear on QSL cards.",
-  inputSchema: { type: 'object', properties: {} },
+  inputSchema: {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    type: 'object',
+    properties: {},
+    additionalProperties: false
+  },
   outputSchema: THE_STATION_JSON_SCHEMA,
   annotations: { readOnlyHint: true }
+}
+
+const AN_UNNAMED_ARGUMENT = { callsign: 'K1ABC' }
+
+const THREE_UNNAMED_ARGUMENTS = {
+  callsign: 'K1ABC',
+  qth: 'Boston, MA',
+  grid: 'FN42'
 }
 
 const A_LINK_TO_THE_STATION_RESOURCE = {
@@ -66,6 +79,7 @@ const A_LINK_TO_THE_STATION_RESOURCE = {
 }
 
 class FakeStationManagement implements StationManagement {
+  gets = 0
   #station: Station
 
   constructor(station: Station) {
@@ -73,6 +87,7 @@ class FakeStationManagement implements StationManagement {
   }
 
   async get(): Promise<Station> {
+    this.gets++
     return this.#station
   }
 
@@ -87,11 +102,17 @@ let client: Client
 /* a real server and client, linked in memory, so the spec sees exactly
    what a host sees */
 async function connectWith(station: Station): Promise<Client> {
+  return connectManaging(new FakeStationManagement(station))
+}
+
+async function connectManaging(
+  station: FakeStationManagement
+): Promise<Client> {
   const [clientTransport, serverTransport] =
     InMemoryTransport.createLinkedPair()
 
   server = new McpServer(SERVER_INFO)
-  registerStationQuery(server, new FakeStationManagement(station))
+  registerStationQuery(server, station)
   client = new Client(CLIENT_INFO)
 
   await server.connect(serverTransport)
@@ -148,7 +169,7 @@ describe('registerStationQuery', () => {
   })
 
   describe('the get_station tool', () => {
-    it('is listed with its title, one-line description, output schema, and read-only hint', async () => {
+    it('is listed with its title, one-line description, strict input schema, output schema, and read-only hint', async () => {
       const host = await connectWith(A_FULL_STATION)
 
       const { tools } = await host.listTools()
@@ -212,6 +233,72 @@ describe('registerStationQuery', () => {
           qth: null,
           grid: null
         })
+      })
+    })
+
+    describe('with an argument it does not name', () => {
+      it('returns an input validation error result naming the argument', async () => {
+        const host = await connectWith(A_FULL_STATION)
+
+        const result = await host.callTool({
+          name: 'get_station',
+          arguments: AN_UNNAMED_ARGUMENT
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool get_station: Unrecognized key: "callsign"'
+            }
+          ],
+          isError: true
+        })
+      })
+
+      it('never gets the station', async () => {
+        const station = new FakeStationManagement(A_FULL_STATION)
+        const host = await connectManaging(station)
+
+        await host.callTool({
+          name: 'get_station',
+          arguments: AN_UNNAMED_ARGUMENT
+        })
+
+        expect(station.gets).toEqual(0)
+      })
+    })
+
+    describe('with three arguments it does not name', () => {
+      it('returns an input validation error result naming all three', async () => {
+        const host = await connectWith(A_FULL_STATION)
+
+        const result = await host.callTool({
+          name: 'get_station',
+          arguments: THREE_UNNAMED_ARGUMENTS
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool get_station: Unrecognized keys: "callsign", "qth", "grid"'
+            }
+          ],
+          isError: true
+        })
+      })
+
+      it('never gets the station', async () => {
+        const station = new FakeStationManagement(A_FULL_STATION)
+        const host = await connectManaging(station)
+
+        await host.callTool({
+          name: 'get_station',
+          arguments: THREE_UNNAMED_ARGUMENTS
+        })
+
+        expect(station.gets).toEqual(0)
       })
     })
   })

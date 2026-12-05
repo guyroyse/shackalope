@@ -79,17 +79,15 @@ const A_MINIMAL_CARD = {
   image: { name: 'antenna', uri: 'qsl-image://antenna' }
 }
 
-/* the absolute path differs from machine to machine; the rest doesn't */
 const A_MISSING_QSL_CARD_VIEW_ERROR =
-  /^ENOENT: no such file or directory, open '.*\/src\/inbound\/mcp\/views\/views\/qsl-card\/app\/index\.html'$/
+  /^the qsl-card view isn't built; run npm run build$/
 
 /* what the vault's file store throws when it can't read the station file */
 const A_STATION_READ_ERROR = new Error('EACCES: permission denied, open')
 
-/* suspected oddity: registerAppResource takes the title as the resource's
-   name, so the listing has no title and never says qsl-card */
 const THE_QSL_CARD_VIEW_RESOURCE = {
-  name: 'QSL Card View',
+  name: 'qsl-card',
+  title: 'QSL Card View',
   uri: 'ui://qsl-card/qsl-card.html',
   description: 'A QSL card confirming a contact',
   mimeType: 'text/html;profile=mcp-app'
@@ -328,7 +326,7 @@ afterEach(async () => {
 
 describe('registerQSL_CardView', () => {
   describe('the qsl-card view resource', () => {
-    it('is listed with its name, URI, description, and MCP App MIME type', async () => {
+    it('is listed with its name, title, URI, description, and MCP App MIME type', async () => {
       const host = await connectWithImages(ONE_IMAGE)
 
       const { resources } = await host.listResources()
@@ -336,10 +334,9 @@ describe('registerQSL_CardView', () => {
       expect(resources).toEqual([THE_QSL_CARD_VIEW_RESOURCE])
     })
 
-    /* from source, the view folder resolves beside view-resource.ts, where
-       no built view ever is, so reading always fails; the message shows
-       which view's folder it looked in */
-    it('rejects reading, naming the qsl-card view folder it looked in', async () => {
+    /* from source, the views folder resolves beside view-resource.ts,
+       where no built view ever is, so reading always finds it missing */
+    it("rejects reading, saying the view isn't built and how to build it", async () => {
       const host = await connectWithImages(ONE_IMAGE)
 
       const reading = host.readResource({ uri: 'ui://qsl-card/qsl-card.html' })

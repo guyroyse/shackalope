@@ -107,14 +107,12 @@ const SOME_ACTIVITY_HEARD: BandActivity = {
 /* what the vault's file store throws when it can't read the station file */
 const A_STATION_READ_ERROR = new Error('EACCES: permission denied, open')
 
-/* the absolute path differs from machine to machine; the rest doesn't */
 const A_MISSING_BAND_ACTIVITY_VIEW_ERROR =
-  /^ENOENT: no such file or directory, open '.*\/src\/inbound\/mcp\/views\/views\/band-activity\/app\/index\.html'$/
+  /^the band-activity view isn't built; run npm run build$/
 
-/* suspected oddity: registerAppResource takes the title as the resource's
-   name, so the listing has no title and never says band-activity */
 const THE_BAND_ACTIVITY_VIEW_RESOURCE = {
-  name: 'Band Activity View',
+  name: 'band-activity',
+  title: 'Band Activity View',
   uri: 'ui://band-activity/band-activity.html',
   description: 'A live band-by-continent grid of signals heard nearby',
   mimeType: 'text/html;profile=mcp-app'
@@ -389,7 +387,7 @@ afterEach(async () => {
 
 describe('registerBandActivityView', () => {
   describe('the band-activity view resource', () => {
-    it('is listed with its name, URI, description, and MCP App MIME type', async () => {
+    it('is listed with its name, title, URI, description, and MCP App MIME type', async () => {
       const host = await connectMonitoring(SOME_ACTIVITY_HEARD)
 
       const { resources } = await host.listResources()
@@ -405,10 +403,9 @@ describe('registerBandActivityView', () => {
       expect(resourceTemplates).toEqual([])
     })
 
-    /* from source, the view folder resolves beside view-resource.ts, where
-       no built view ever is, so reading always fails; the message shows
-       which view's folder it looked in */
-    it('rejects reading, naming the band-activity view folder it looked in', async () => {
+    /* from source, the views folder resolves beside view-resource.ts,
+       where no built view ever is, so reading always finds it missing */
+    it("rejects reading, saying the view isn't built and how to build it", async () => {
       const host = await connectMonitoring(SOME_ACTIVITY_HEARD)
 
       const reading = host.readResource({
