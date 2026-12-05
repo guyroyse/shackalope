@@ -1,4 +1,5 @@
 import type { StationService } from '@services/station/station-service'
+import { PSKReporterFeed } from '@sources/pskreporter-feed'
 
 import { ActivityWindow } from './activity-window'
 import { squaresWithin } from './grid-squares'
@@ -6,7 +7,6 @@ import { distanceKm, locatorCenter } from './maidenhead'
 import type { Coordinates } from './maidenhead'
 import { BANDS, CONTINENTS } from './model'
 import type { BandActivity, ReceiverArea, Reception } from './model'
-import { PSKReporterFeed } from './pskreporter-feed'
 
 const SOURCE = 'PSKReporter (pskreporter.info), via its MQTT feed'
 const WINDOW_MINUTES = 15

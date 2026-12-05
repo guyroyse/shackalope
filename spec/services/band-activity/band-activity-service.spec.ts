@@ -4,12 +4,12 @@ import { Callsign } from '@domain/callsign'
 import { GridSquare } from '@domain/grid-square'
 import { Station } from '@domain/station'
 import { BandActivityService } from '@services/band-activity/band-activity-service'
-import { PSKReporterFeed } from '@services/band-activity/pskreporter-feed'
+import { PSKReporterFeed } from '@sources/pskreporter-feed'
 
 import type { FeedState, Reception } from '@services/band-activity/model'
 import type { StationService } from '@services/station/station-service'
 
-vi.mock('@services/band-activity/pskreporter-feed')
+vi.mock('@sources/pskreporter-feed')
 
 type ReceptionListener = (reception: Reception) => void
 

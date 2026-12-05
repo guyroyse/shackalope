@@ -1,8 +1,8 @@
 import { connect } from 'mqtt'
 import type { MqttClient } from 'mqtt'
 
-import { continentOf } from './dxcc-continents'
-import type { FeedState, Reception } from './model'
+import { continentOf } from '@services/band-activity/dxcc-continents'
+import type { FeedState, Reception } from '@services/band-activity/model'
 
 type ReceptionListener = (reception: Reception) => void
 

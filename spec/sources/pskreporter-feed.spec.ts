@@ -2,7 +2,7 @@ import { connect } from 'mqtt'
 import type { MqttClient } from 'mqtt'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { PSKReporterFeed } from '@services/band-activity/pskreporter-feed'
+import { PSKReporterFeed } from '@sources/pskreporter-feed'
 
 import type { Reception } from '@services/band-activity/model'
 
