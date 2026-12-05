@@ -2,7 +2,13 @@ import { Callsign } from '@domain/callsign'
 import { GridSquare } from '@domain/grid-square'
 import { Station } from '@domain/station'
 
-/* what StationService needs from storage */
+/* what the station offers the inbound side: a driving port */
+export interface StationManagement {
+  get(): Promise<Station>
+  update(changes: StationChanges): Promise<Station>
+}
+
+/* what StationService needs from storage: a driven port */
 export interface StationStorage {
   loadStation(): Promise<Station>
   saveStation(station: Station): Promise<void>
@@ -15,7 +21,7 @@ export type StationChanges = {
   grid?: string
 }
 
-export class StationService {
+export class StationService implements StationManagement {
   #store: StationStorage
 
   constructor(store: StationStorage) {
