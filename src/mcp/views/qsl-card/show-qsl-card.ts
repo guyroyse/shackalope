@@ -72,7 +72,7 @@ export function registerQSL_CardView(server: McpServer, services: Services) {
 
       const card: QSL_Card = {
         station: (await services.station.get()).toJSON(),
-        contact: buildContact(details),
+        contact: buildContact(details, new Date()),
         remarks: remarks ?? null,
         image: cardImage && {
           name: cardImage.name,

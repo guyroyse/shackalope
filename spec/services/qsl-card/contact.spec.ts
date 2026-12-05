@@ -1,10 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { buildContact } from '@services/qsl-card/contact'
 
 import type { ContactDetails } from '@services/qsl-card/model'
 
-const NOW = new Date('2026-12-04T14:30:45.678Z')
+const NOW = new Date('2021-06-15T14:30:45.678Z')
 const JUST_BEFORE_MIDNIGHT = new Date('2026-12-31T23:59:59.999Z')
 
 const BARE_DETAILS: ContactDetails = { callsign: 'K1ABC', mode: 'FT8' }
@@ -20,19 +20,10 @@ const FULL_DETAILS: ContactDetails = {
   rst: '-10'
 }
 
-describe('buildContact (characterization)', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(NOW)
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
+describe('buildContact', () => {
   describe('with every detail', () => {
     it('keeps every detail as given', () => {
-      const contact = buildContact(FULL_DETAILS)
+      const contact = buildContact(FULL_DETAILS, NOW)
 
       expect(contact).toEqual({
         callsign: 'K1ABC',
@@ -48,13 +39,13 @@ describe('buildContact (characterization)', () => {
   })
 
   describe('with only the required details', () => {
-    it('fills in the clock, nulls and no report', () => {
-      const contact = buildContact(BARE_DETAILS)
+    it('fills in the date and time from now, nulls and no report', () => {
+      const contact = buildContact(BARE_DETAILS, NOW)
 
       expect(contact).toEqual({
         callsign: 'K1ABC',
         operatorName: null,
-        date: '2026-12-04',
+        date: '2021-06-15',
         time: '14:30',
         frequency: null,
         band: null,
@@ -64,11 +55,9 @@ describe('buildContact (characterization)', () => {
     })
   })
 
-  describe('with the clock just before midnight UTC', () => {
-    it('takes the date and time from the UTC clock', () => {
-      vi.setSystemTime(JUST_BEFORE_MIDNIGHT)
-
-      const contact = buildContact(BARE_DETAILS)
+  describe('with now just before midnight UTC', () => {
+    it('takes the date and time from now in UTC, cut not rounded', () => {
+      const contact = buildContact(BARE_DETAILS, JUST_BEFORE_MIDNIGHT)
 
       expect([contact.date, contact.time]).toEqual(['2026-12-31', '23:59'])
     })
@@ -78,7 +67,7 @@ describe('buildContact (characterization)', () => {
     it('keeps them empty', () => {
       const details = { ...BARE_DETAILS, date: '', time: '' }
 
-      const contact = buildContact(details)
+      const contact = buildContact(details, NOW)
 
       expect([contact.date, contact.time]).toEqual(['', ''])
     })
@@ -90,20 +79,46 @@ describe('buildContact (characterization)', () => {
       callsign => {
         const details = { ...BARE_DETAILS, callsign }
 
-        const contact = buildContact(details)
+        const contact = buildContact(details, NOW)
 
         expect(contact.callsign).toBe('K1ABC')
       }
     )
   })
 
+  describe('with a callsign that has a prefix and a suffix', () => {
+    it('gives the whole callsign, trimmed and uppercased', () => {
+      const details = { ...BARE_DETAILS, callsign: ' ve3/k1abc/p ' }
+
+      const contact = buildContact(details, NOW)
+
+      expect(contact.callsign).toBe('VE3/K1ABC/P')
+    })
+  })
+
   describe('with an empty or blank callsign', () => {
-    it.each(['', '   '])('gives an empty callsign for "%s"', callsign => {
+    it.each(['', '   ', '\t\n'])('throws for "%s"', callsign => {
       const details = { ...BARE_DETAILS, callsign }
 
-      const contact = buildContact(details)
+      const building = () => buildContact(details, NOW)
 
-      expect(contact.callsign).toBe('')
+      expect(building).toThrow(new Error("a callsign can't be blank"))
+    })
+  })
+
+  describe('with a callsign that is not a callsign', () => {
+    it.each([
+      { callsign: 'hello', trimmed: 'hello' },
+      { callsign: '  k1-abc  ', trimmed: 'k1-abc' },
+      { callsign: 'K1ABC/W1/X/Y', trimmed: 'K1ABC/W1/X/Y' }
+    ])('throws naming "$trimmed" for "$callsign"', ({ callsign, trimmed }) => {
+      const details = { ...BARE_DETAILS, callsign }
+
+      const building = () => buildContact(details, NOW)
+
+      expect(building).toThrow(
+        new Error(`"${trimmed}" doesn't look like a callsign`)
+      )
     })
   })
 
@@ -111,7 +126,7 @@ describe('buildContact (characterization)', () => {
     it('keeps it empty', () => {
       const details = { ...BARE_DETAILS, operatorName: '' }
 
-      const contact = buildContact(details)
+      const contact = buildContact(details, NOW)
 
       expect(contact.operatorName).toBe('')
     })
@@ -125,7 +140,7 @@ describe('buildContact (characterization)', () => {
     ])('infers $band for $frequency MHz', ({ frequency, band }) => {
       const details = { ...BARE_DETAILS, frequency }
 
-      const contact = buildContact(details)
+      const contact = buildContact(details, NOW)
 
       expect([contact.frequency, contact.band]).toEqual([frequency, band])
     })
@@ -135,7 +150,7 @@ describe('buildContact (characterization)', () => {
       frequency => {
         const details = { ...BARE_DETAILS, frequency }
 
-        const contact = buildContact(details)
+        const contact = buildContact(details, NOW)
 
         expect([contact.frequency, contact.band]).toEqual([frequency, null])
       }
@@ -146,7 +161,7 @@ describe('buildContact (characterization)', () => {
     it('keeps the band as given', () => {
       const details = { ...BARE_DETAILS, frequency: 7.074, band: '20m' }
 
-      const contact = buildContact(details)
+      const contact = buildContact(details, NOW)
 
       expect(contact.band).toBe('20m')
     })
@@ -156,7 +171,7 @@ describe('buildContact (characterization)', () => {
     it('keeps the band empty', () => {
       const details = { ...BARE_DETAILS, frequency: 14.074, band: '' }
 
-      const contact = buildContact(details)
+      const contact = buildContact(details, NOW)
 
       expect(contact.band).toBe('')
     })
@@ -166,7 +181,7 @@ describe('buildContact (characterization)', () => {
     it('keeps the band as given', () => {
       const details = { ...BARE_DETAILS, band: 'anything' }
 
-      const contact = buildContact(details)
+      const contact = buildContact(details, NOW)
 
       expect([contact.frequency, contact.band]).toEqual([null, 'anything'])
     })
@@ -189,7 +204,7 @@ describe('buildContact (characterization)', () => {
       ({ given, mode, rst }) => {
         const details = { ...BARE_DETAILS, mode: given }
 
-        const contact = buildContact(details)
+        const contact = buildContact(details, NOW)
 
         expect([contact.mode, contact.rst]).toEqual([mode, rst])
       }
@@ -204,7 +219,7 @@ describe('buildContact (characterization)', () => {
     ])('gives mode "$mode" and no RST for mode "$given"', ({ given, mode }) => {
       const details = { ...BARE_DETAILS, mode: given }
 
-      const contact = buildContact(details)
+      const contact = buildContact(details, NOW)
 
       expect([contact.mode, contact.rst]).toEqual([mode, null])
     })
@@ -219,7 +234,7 @@ describe('buildContact (characterization)', () => {
     ])('keeps RST "$rst" for mode $mode', ({ mode, rst }) => {
       const details = { ...BARE_DETAILS, mode, rst }
 
-      const contact = buildContact(details)
+      const contact = buildContact(details, NOW)
 
       expect(contact.rst).toBe(rst)
     })
@@ -229,7 +244,7 @@ describe('buildContact (characterization)', () => {
     it('keeps it as given', () => {
       const details = { ...BARE_DETAILS, rst: ' 5nn ' }
 
-      const contact = buildContact(details)
+      const contact = buildContact(details, NOW)
 
       expect(contact.rst).toBe(' 5nn ')
     })
