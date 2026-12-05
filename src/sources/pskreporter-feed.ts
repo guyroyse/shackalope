@@ -1,6 +1,7 @@
 import { connect } from 'mqtt'
 import type { MqttClient } from 'mqtt'
 
+import type { ReceptionFeed } from '@services/band-activity/band-activity-service'
 import { continentOf } from '@services/band-activity/dxcc-continents'
 import type { FeedState, Reception } from '@services/band-activity/model'
 
@@ -28,7 +29,7 @@ const CONNECT_TIMEOUT_MS = 15_000
 
 /* PSKReporter's MQTT feed, filtered by the broker to receivers in the
    given grid squares; one connection, opened and closed as needed */
-export class PSKReporterFeed {
+export class PSKReporterFeed implements ReceptionFeed {
   #connection: Connection | null = null
 
   get open(): boolean {

@@ -1,10 +1,11 @@
 import { Station } from '@domain/station'
+import type { StationStorage } from '@services/station/station-service'
 
 import type { FolderVault } from './folder-vault'
 
 const STATION_FILE = 'station.json'
 
-export class StationFileStore {
+export class StationFileStore implements StationStorage {
   #vault: FolderVault
 
   constructor(vault: FolderVault) {

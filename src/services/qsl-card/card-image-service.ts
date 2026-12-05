@@ -1,7 +1,7 @@
 import type { CardImage, ImageSource, StoredCardImage } from './model'
 
 /* what CardImageService needs from storage */
-export type CardImageStorage = {
+export interface CardImageStorage {
   listCardImages(): Promise<StoredCardImage[]>
   readCardImage(
     name: string
@@ -15,7 +15,7 @@ export type CardImageStorage = {
 }
 
 /* what CardImageService needs to fetch an image from the web */
-export type CardImageSource = {
+export interface CardImageSource {
   downloadImage(url: string, maxBytes: number): Promise<Buffer>
 }
 

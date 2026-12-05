@@ -3,7 +3,7 @@ import { GridSquare } from '@domain/grid-square'
 import { Station } from '@domain/station'
 
 /* what StationService needs from storage */
-export type StationStorage = {
+export interface StationStorage {
   loadStation(): Promise<Station>
   saveStation(station: Station): Promise<void>
 }

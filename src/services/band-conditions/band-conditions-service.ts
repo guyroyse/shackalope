@@ -1,7 +1,7 @@
 import type { BandConditions } from './model'
 
 /* what BandConditionsService needs from a source of conditions */
-export type BandConditionsSource = {
+export interface BandConditionsSource {
   fetchBandConditions(): Promise<BandConditions>
 }
 

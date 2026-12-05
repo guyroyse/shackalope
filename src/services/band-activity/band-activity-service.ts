@@ -9,12 +9,12 @@ import { BANDS, CONTINENTS } from './model'
 import type { BandActivity, FeedState, ReceiverArea, Reception } from './model'
 
 /* what BandActivityService needs to learn where the station is */
-export type StationLookup = {
+export interface StationLookup {
   get(): Promise<Station>
 }
 
 /* what BandActivityService needs from a feed of reception reports */
-export type ReceptionFeed = {
+export interface ReceptionFeed {
   readonly open: boolean
   readonly state: FeedState | null
   connect(squares: string[], onReception: (reception: Reception) => void): void

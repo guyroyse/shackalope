@@ -28,7 +28,7 @@ Specs live in `spec/`, mirroring `src/`, named `<unit>.spec.ts`, and import what
 
 ## Architecture
 
-Layers, in call order: `http` → `mcp` → `services` → `stores`, with `domain` beneath both services and the adapters (`stores` for files, `sources` for remote data). Nothing imports upward: stores know nothing of services, and services know nothing of MCP. The shape is ports and adapters: a service names what it needs from storage as a port type in its own file (e.g. `StationStorage`, with specific method names like `loadStation`), and a store fits it structurally, with no `implements`. Ports are added one at a time, where a test needs a seam.
+Layers, in call order: `http` → `mcp` → `services` → `stores`, with `domain` beneath both services and the adapters (`stores` for files, `sources` for remote data). Nothing imports upward: stores know nothing of services, and services know nothing of MCP. The shape is ports and adapters: a service names what it needs as a port in its own file, an `interface` with specific method names (e.g. `StationStorage`, with `loadStation`), and each adapter and test fake declares that it `implements` it. Interfaces are for contracts something implements; `type` is for shapes of data (model types, JSON types). Ports are added one at a time, where a test needs a seam.
 
 - **`src/server.ts`**: the composition root. It creates the `FolderVault`, then the services (`createServices`), then the HTTP app.
 - **`src/http/`**: a Hono app. `/mcp` is handled by `createMcpHandler` from the v2 MCP SDK, which is stateless (a fresh `McpServer` per request), so the server can't push notifications. Every route rejects non-localhost `Host` headers, and `/mcp` rejects foreign `Origin` headers.

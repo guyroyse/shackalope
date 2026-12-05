@@ -1,7 +1,7 @@
 import type { SolarImage } from './model'
 
 /* what SolarImageService needs from a source of images */
-export type SolarImageSource = {
+export interface SolarImageSource {
   fetchSolarImage(id: string): Promise<Buffer>
 }
 
