@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  SOLAR_IMAGES,
-  SolarImageService
-} from '@services/solar-images/solar-image-service'
+import { SolarImageService } from '@services/solar-images/solar-image-service'
 
 import type { SolarImage } from '@domain/solar-image'
 import type { SolarImageSourcePort } from '@services/solar-images/solar-image-service'
@@ -90,50 +87,30 @@ function serviceFetching(outcomes: Outcome[]) {
   return { clock, source, service }
 }
 
-describe('SOLAR_IMAGES', () => {
-  it('lists five images', () => {
-    expect(SOLAR_IMAGES).toStrictEqual(THE_CATALOG)
-  })
-})
-
 describe('SolarImageService', () => {
-  describe('find', () => {
-    it.each([
-      { id: '211193171', index: 0 },
-      { id: '0193', index: 1 },
-      { id: '0304', index: 2 },
-      { id: 'HMIIC', index: 3 },
-      { id: 'HMIB', index: 4 }
-    ])('returns catalog entry $index for $id', ({ id, index }) => {
+  describe('list', () => {
+    it('lists the five images in the catalog', () => {
       const { service } = serviceFetching([])
 
-      const image = service.find(id)
+      const images = service.list()
 
-      expect(image).toBe(SOLAR_IMAGES[index])
-    })
-
-    it.each([
-      { case: 'an unknown id', id: '0171' },
-      { case: 'a lowercase id', id: 'hmiic' },
-      { case: 'a padded id', id: ' HMIB' },
-      { case: 'an empty id', id: '' }
-    ])('returns null for $case', ({ id }) => {
-      const { service } = serviceFetching([])
-
-      const image = service.find(id)
-
-      expect(image).toBeNull()
+      expect(images).toStrictEqual(THE_CATALOG)
     })
   })
 
   describe('fetch', () => {
     describe('with an id not in the catalog', () => {
-      it('throws synchronously', () => {
+      it.each([
+        { case: 'an unknown id', id: '0171' },
+        { case: 'a lowercase id', id: 'hmiic' },
+        { case: 'a padded id', id: ' HMIB' },
+        { case: 'an empty id', id: '' }
+      ])('throws synchronously for $case', ({ id }) => {
         const { service } = serviceFetching([SOME_BYTES])
 
-        const fetching = () => service.fetch('0171')
+        const fetching = () => service.fetch(id)
 
-        expect(fetching).toThrow(new Error('unknown solar image: 0171'))
+        expect(fetching).toThrow(new Error(`unknown solar image: ${id}`))
       })
 
       it('does not ask the source', () => {

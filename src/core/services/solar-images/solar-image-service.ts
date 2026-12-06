@@ -1,7 +1,7 @@
 import type { SolarImage } from '@domain/solar-image'
 
 export interface SolarImageLibraryPort {
-  find(id: string): SolarImage | null
+  list(): SolarImage[]
   fetch(id: string): Promise<Buffer>
 }
 
@@ -17,7 +17,7 @@ type CachedImage = {
 /* SDO refreshes its "latest" images about every 15 minutes */
 const CACHE_TTL_MS = 15 * 60 * 1000
 
-export const SOLAR_IMAGES: SolarImage[] = [
+const SOLAR_IMAGES: SolarImage[] = [
   {
     id: '211193171',
     title: 'Composite',
@@ -57,13 +57,13 @@ export class SolarImageService implements SolarImageLibraryPort {
     this.#now = now
   }
 
-  find(id: string): SolarImage | null {
-    return SOLAR_IMAGES.find(image => image.id === id) ?? null
+  list(): SolarImage[] {
+    return SOLAR_IMAGES
   }
 
   /* caches the promise, so simultaneous requests share a single download */
   fetch(id: string): Promise<Buffer> {
-    if (!this.find(id)) throw new Error(`unknown solar image: ${id}`)
+    if (!inCatalog(id)) throw new Error(`unknown solar image: ${id}`)
 
     const cached = this.#cache.get(id)
     if (cached && this.#now() - cached.fetchedAt < CACHE_TTL_MS)
@@ -74,4 +74,8 @@ export class SolarImageService implements SolarImageLibraryPort {
     bytes.catch(() => this.#cache.delete(id))
     return bytes
   }
+}
+
+function inCatalog(id: string): boolean {
+  return SOLAR_IMAGES.some(image => image.id === id)
 }

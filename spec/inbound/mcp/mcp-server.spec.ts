@@ -68,6 +68,14 @@ const SOME_CORONA_BYTES = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10])
 
 const THE_SERVER_INFO = { name: 'shackalope', version: '1.0.0' }
 
+const SOME_SOLAR_IMAGES: SolarImage[] = [
+  { id: '211193171', title: 'Composite', description: 'Blended' },
+  { id: '0193', title: 'Corona', description: 'AIA 193' },
+  { id: '0304', title: 'Chromosphere', description: 'AIA 304' },
+  { id: 'HMIIC', title: 'Sunspots', description: 'Intensitygram' },
+  { id: 'HMIB', title: 'Magnetogram', description: 'Magnetogram' }
+]
+
 const THE_TOOL_NAMES = [
   'get_band_conditions',
   'get_band_activity',
@@ -162,8 +170,8 @@ class FakeBandActivityMonitoring implements BandActivityMonitoringPort {
 }
 
 class FakeSolarImageLibrary implements SolarImageLibraryPort {
-  find(): SolarImage | null {
-    throw new Error('the spec never finds a solar image')
+  list(): SolarImage[] {
+    return SOME_SOLAR_IMAGES
   }
 
   async fetch(): Promise<Buffer> {

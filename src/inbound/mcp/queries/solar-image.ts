@@ -2,7 +2,6 @@ import { ResourceTemplate } from '@modelcontextprotocol/server'
 import type { McpServer } from '@modelcontextprotocol/server'
 
 import { SOLAR_IMAGE_TEMPLATE, solarImageURI } from '@views/uris'
-import { SOLAR_IMAGES } from '@services/solar-images/solar-image-service'
 import type { SolarImageLibraryPort } from '@services/solar-images/solar-image-service'
 
 const MIME_TYPE = 'image/jpeg'
@@ -14,7 +13,7 @@ export function registerSolarImageQuery(
 ) {
   const template = new ResourceTemplate(SOLAR_IMAGE_TEMPLATE, {
     list: async () => ({
-      resources: SOLAR_IMAGES.map(({ id, title, description }) => ({
+      resources: solarImages.list().map(({ id, title, description }) => ({
         uri: solarImageURI(id),
         name: `solar-image-${id}`,
         title,
@@ -24,7 +23,10 @@ export function registerSolarImageQuery(
     }),
     complete: {
       id: value =>
-        SOLAR_IMAGES.map(image => image.id).filter(id => id.startsWith(value))
+        solarImages
+          .list()
+          .map(image => image.id)
+          .filter(id => id.startsWith(value))
     }
   })
 

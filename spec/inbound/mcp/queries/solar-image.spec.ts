@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { registerSolarImageQuery } from '@inbound/mcp/queries/solar-image'
 import { SOLAR_IMAGE_TEMPLATE } from '@views/uris'
-import { SOLAR_IMAGES } from '@services/solar-images/solar-image-service'
 
 import type { SolarImage } from '@domain/solar-image'
 import type { SolarImageLibraryPort } from '@services/solar-images/solar-image-service'
@@ -35,6 +34,36 @@ const THE_SOLAR_IMAGE_TEMPLATE = {
     "The latest image of the sun from NASA's Solar Dynamics Observatory",
   mimeType: 'image/jpeg'
 }
+
+const THE_SOLAR_IMAGES: SolarImage[] = [
+  {
+    id: '211193171',
+    title: 'Composite',
+    description:
+      'AIA 211, 193, and 171 Å blended: the corona at several temperatures'
+  },
+  {
+    id: '0193',
+    title: 'Corona',
+    description:
+      'AIA 193 Å: the corona and hot flare plasma; coronal holes look dark'
+  },
+  {
+    id: '0304',
+    title: 'Chromosphere',
+    description: 'AIA 304 Å: the chromosphere, with prominences and filaments'
+  },
+  {
+    id: 'HMIIC',
+    title: 'Sunspots',
+    description: 'HMI intensitygram: the visible surface, where sunspots show'
+  },
+  {
+    id: 'HMIB',
+    title: 'Magnetogram',
+    description: 'HMI magnetogram: magnetic polarity across the surface'
+  }
+]
 
 const THE_SOLAR_IMAGE_RESOURCES = [
   {
@@ -86,14 +115,15 @@ class FakeSolarImageLibrary implements SolarImageLibraryPort {
     this.#downloads = downloads
   }
 
-  find(id: string): SolarImage | null {
-    return SOLAR_IMAGES.find(image => image.id === id) ?? null
+  list(): SolarImage[] {
+    return THE_SOLAR_IMAGES
   }
 
   /* like SolarImageService, it throws rather than rejects on an unknown id */
   fetch(id: string): Promise<Buffer> {
     this.requestedFetches.push(id)
-    if (!this.find(id)) throw new Error(`unknown solar image: ${id}`)
+    if (!THE_SOLAR_IMAGES.some(image => image.id === id))
+      throw new Error(`unknown solar image: ${id}`)
 
     const download = this.#downloads[id]
     if (download instanceof Error) return Promise.reject(download)

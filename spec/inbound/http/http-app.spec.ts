@@ -141,8 +141,8 @@ class FakeBandActivityMonitoring implements BandActivityMonitoringPort {
 }
 
 class FakeSolarImageLibrary implements SolarImageLibraryPort {
-  find(): SolarImage | null {
-    throw new Error('the spec never finds a solar image')
+  list(): SolarImage[] {
+    return []
   }
 
   async fetch(): Promise<Buffer> {
