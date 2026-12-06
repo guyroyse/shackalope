@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { BANDS } from '@domain/band'
 
 const THE_AMATEUR_BANDS = [
+  '2200m',
+  '630m',
   '160m',
   '80m',
   '60m',
@@ -14,6 +16,7 @@ const THE_AMATEUR_BANDS = [
   '12m',
   '10m',
   '6m',
+  '4m',
   '2m',
   '1.25m',
   '70cm',

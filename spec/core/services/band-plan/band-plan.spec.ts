@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { bandFor } from '@services/band-plan/band-plan'
 
 const BAND_EDGES = [
+  { band: '2200m', low: 0.1357, high: 0.1378, below: 0.1356, above: 0.1379 },
+  { band: '630m', low: 0.472, high: 0.479, below: 0.4719, above: 0.4791 },
   { band: '160m', low: 1.8, high: 2.0, below: 1.7999, above: 2.0001 },
   { band: '80m', low: 3.5, high: 4.0, below: 3.4999, above: 4.0001 },
   { band: '60m', low: 5.3305, high: 5.4065, below: 5.3304, above: 5.4066 },
@@ -62,6 +64,14 @@ describe('bandFor', () => {
       const name = bandFor(megahertz)
 
       expect(name).toBe(band)
+    })
+  })
+
+  describe('with a frequency in 4m, which the US does not allocate', () => {
+    it('returns null', () => {
+      const name = bandFor(70.2)
+
+      expect(name).toBeNull()
     })
   })
 

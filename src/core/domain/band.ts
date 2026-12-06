@@ -1,4 +1,6 @@
 export const BANDS = [
+  '2200m',
+  '630m',
   '160m',
   '80m',
   '60m',
@@ -10,6 +12,7 @@ export const BANDS = [
   '12m',
   '10m',
   '6m',
+  '4m',
   '2m',
   '1.25m',
   '70cm',

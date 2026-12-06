@@ -351,7 +351,7 @@ describe('PSKReporterFeed', () => {
       ['it has no band', report({ b: undefined })],
       ['its band is not a string', report({ b: 20 })],
       ['its band is empty', report({ b: '' })],
-      ['its band is not an amateur band we know', report({ b: '2200m' })],
+      ['its band is not an amateur band we know', report({ b: '11m' })],
       ['it has no sender', report({ sc: undefined })],
       ['its sender is not a string', report({ sc: 1 })],
       ['it has no receiver', report({ rc: undefined })],
