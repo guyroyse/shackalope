@@ -1,7 +1,7 @@
 import { ResourceTemplate } from '@modelcontextprotocol/server'
 import type { McpServer } from '@modelcontextprotocol/server'
 
-import { SOLAR_IMAGE_TEMPLATE, solarImageURI } from '@mcp/uris'
+import { SOLAR_IMAGE_TEMPLATE, solarImageURI } from '@views/uris'
 import { SOLAR_IMAGES } from '@services/solar-images/solar-image-service'
 import type { SolarImageLibrary } from '@services/solar-images/solar-image-service'
 

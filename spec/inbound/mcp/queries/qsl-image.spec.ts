@@ -3,7 +3,7 @@ import { McpServer } from '@modelcontextprotocol/server'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { registerQSL_ImageQuery } from '@inbound/mcp/queries/qsl-image'
-import { QSL_IMAGE_TEMPLATE } from '@mcp/uris'
+import { QSL_IMAGE_TEMPLATE } from '@views/uris'
 import { toImageName } from '@services/qsl-card/card-image-service'
 
 import type { CardImageManagement } from '@services/qsl-card/card-image-service'

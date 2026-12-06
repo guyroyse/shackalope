@@ -3,7 +3,7 @@ import { McpServer } from '@modelcontextprotocol/server'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { registerSolarImageQuery } from '@inbound/mcp/queries/solar-image'
-import { SOLAR_IMAGE_TEMPLATE } from '@mcp/uris'
+import { SOLAR_IMAGE_TEMPLATE } from '@views/uris'
 import { SOLAR_IMAGES } from '@services/solar-images/solar-image-service'
 
 import type { SolarImage } from '@services/solar-images/model'

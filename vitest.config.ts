@@ -7,7 +7,7 @@ const ALL_SPECS = 'spec/**/*.spec.ts'
 
 /* the same files Stryker mutates (see stryker.config.mjs) */
 const ALL_SOURCES = 'src/**/*.ts'
-const VIEW_APPS = 'src/mcp/views/**/app/**'
+const VIEW_APPS = 'src/views/**/app/**'
 
 /* reuses the Vite config for its path aliases; the unit check narrows the
    run to one spec through UNIT_SPEC, so only that unit's spec counts;

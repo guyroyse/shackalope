@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { CARD_IMAGE_SCHEMA } from '@inbound/mcp/card-image-schema'
 import { paragraph } from '@inbound/mcp/paragraph'
-import { qslImageURI } from '@mcp/uris'
+import { qslImageURI } from '@views/uris'
 import type { CardImageManagement } from '@services/qsl-card/card-image-service'
 
 const DESCRIPTION = paragraph`Saves a background image for QSL cards (PNG,

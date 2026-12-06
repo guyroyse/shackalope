@@ -13,10 +13,10 @@
     "paths": {
       "@domain/*": ["./src/core/domain/*"],
       "@inbound/*": ["./src/inbound/*"],
-      "@mcp/*": ["./src/mcp/*"],
       "@services/*": ["./src/core/services/*"],
       "@sources/*": ["./src/outbound/sources/*"],
-      "@stores/*": ["./src/outbound/stores/*"]
+      "@stores/*": ["./src/outbound/stores/*"],
+      "@views/*": ["./src/views/*"]
     }
   },
   "include": [
@@ -27,9 +27,5 @@
     "vite.config.ts",
     "vitest.config.ts"
   ],
-  "exclude": [
-    "src/mcp/views/*/app",
-    "src/mcp/views/shared",
-    "src/mcp/views/preview"
-  ]
+  "exclude": ["src/views/*/app", "src/views/shared", "src/views/preview"]
 }

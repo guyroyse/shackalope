@@ -38,7 +38,7 @@ export function registerViewResource(
   )
 }
 
-/* Vite mirrors the source layout: src/mcp/views/<name>/app/index.html */
+/* Vite mirrors the source layout: src/views/<name>/app/index.html */
 async function loadView(name: string): Promise<string> {
   try {
     return await readFile(

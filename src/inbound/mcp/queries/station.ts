@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { paragraph } from '@inbound/mcp/paragraph'
 import { describeStation } from '@inbound/mcp/station-description'
 import { STATION_SCHEMA } from '@inbound/mcp/station-schema'
-import { STATION_URI } from '@mcp/uris'
+import { STATION_URI } from '@views/uris'
 import type { StationManagement } from '@services/station/station-service'
 
 const MIME_TYPE = 'application/json'

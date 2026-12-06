@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { BAND_ACTIVITY_SCHEMA } from '@inbound/mcp/band-activity-schema'
 import { summarizeBandActivity } from '@inbound/mcp/band-activity-summary'
 import { paragraph } from '@inbound/mcp/paragraph'
-import { BAND_ACTIVITY_URI } from '@mcp/uris'
+import { BAND_ACTIVITY_URI } from '@views/uris'
 import type { BandActivityMonitoring } from '@services/band-activity/band-activity-service'
 
 const MIME_TYPE = 'application/json'

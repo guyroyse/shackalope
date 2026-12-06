@@ -5,8 +5,8 @@ import { z } from 'zod'
 import { BAND_CONDITIONS_SCHEMA } from '@inbound/mcp/band-conditions-schema'
 import { summarizeBandConditions } from '@inbound/mcp/band-conditions-summary'
 import { paragraph } from '@inbound/mcp/paragraph'
-import { BAND_CONDITIONS_VIEW_URI } from '@mcp/uris'
 import { registerViewResource } from '@inbound/mcp/views/view-resource'
+import { BAND_CONDITIONS_VIEW_URI } from '@views/uris'
 import type { BandConditionsReporting } from '@services/band-conditions/band-conditions-service'
 
 const DESCRIPTION = paragraph`Shows the user current HF and VHF band conditions,

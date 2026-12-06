@@ -1,6 +1,6 @@
-import { renderHF_Row } from '@mcp/views/shared/ratings'
-import { renderReadout } from '@mcp/views/shared/readouts'
-import type { Readout } from '@mcp/views/shared/readouts'
+import { renderHF_Row } from '@views/shared/ratings'
+import { renderReadout } from '@views/shared/readouts'
+import type { Readout } from '@views/shared/readouts'
 import type { BandActivity } from '@services/band-activity/model'
 import {
   readA_Index,

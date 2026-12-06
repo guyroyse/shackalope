@@ -3,7 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
 import { CARD_IMAGE_SCHEMA } from '@inbound/mcp/card-image-schema'
-import { QSL_IMAGE_TEMPLATE, qslImageURI } from '@mcp/uris'
+import { QSL_IMAGE_TEMPLATE, qslImageURI } from '@views/uris'
 import type { CardImageManagement } from '@services/qsl-card/card-image-service'
 
 export function registerQSL_ImageQuery(

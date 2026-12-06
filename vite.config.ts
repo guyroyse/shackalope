@@ -7,7 +7,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 
 const ROOT = import.meta.dirname
 const OUTPUT = join(ROOT, 'dist')
-const VIEW_SOURCE = join(ROOT, 'src', 'mcp', 'views')
+const VIEW_SOURCE = join(ROOT, 'src', 'views')
 const SERVER_ENVIRONMENT = 'server'
 const HYPHENS = /-/g
 

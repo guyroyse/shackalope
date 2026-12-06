@@ -8,9 +8,9 @@
     "dev:views": "vite build --watch",
     "dev:server": "node --watch --watch-preserve-output --enable-source-maps dist/server.js",
     "dev:preview": "vite",
-    "build": "tsc && tsc -p src/mcp/views && rimraf dist && vite build",
+    "build": "tsc && tsc -p src/views && rimraf dist && vite build",
     "start": "node --enable-source-maps dist/server.js",
-    "test": "tsc && tsc -p src/mcp/views && vitest run --coverage",
+    "test": "tsc && tsc -p src/views && vitest run --coverage",
     "check": "node scripts/check-unit.ts",
     "format": "prettier --write ."
   },
