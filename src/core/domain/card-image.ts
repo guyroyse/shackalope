@@ -5,8 +5,7 @@ export type CardImage = {
 
 export type ImageSource = { url: string } | { data: string }
 
-export type StoredCardImage = {
-  name: string
-  file: string
+export type CardImageBytes = {
+  bytes: Buffer
   mimeType: string
 }

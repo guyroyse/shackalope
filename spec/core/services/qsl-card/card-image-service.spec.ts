@@ -9,14 +9,11 @@ import type {
   CardImageSourcePort,
   CardImageStoragePort
 } from '@services/qsl-card/card-image-service'
-import type { StoredCardImage } from '@domain/card-image'
-
-type StoredBytes = { bytes: Buffer; mimeType: string }
+import type { CardImage, CardImageBytes } from '@domain/card-image'
 
 type StorageSetup = {
-  images?: StoredCardImage[]
-  stored?: StoredBytes | null
-  saved?: StoredCardImage
+  images?: CardImage[]
+  stored?: CardImageBytes | null
   deleted?: boolean
   error?: Error | null
 }
@@ -30,26 +27,9 @@ const FIVE_MEGABYTES = 5 * 1024 * 1024
 
 const A_URL = 'https://example.com/card.png'
 
-const A_STORED_PNG: StoredCardImage = {
-  name: 'antenna',
-  file: 'antenna.png',
-  mimeType: 'image/png'
-}
-const A_STORED_JPG: StoredCardImage = {
-  name: 'beam',
-  file: 'beam.jpg',
-  mimeType: 'image/jpeg'
-}
-const A_STORED_WEBP: StoredCardImage = {
-  name: 'tower',
-  file: 'tower.webp',
-  mimeType: 'image/webp'
-}
-const A_STORED_GIF: StoredCardImage = {
-  name: 'antenna',
-  file: 'antenna.gif',
-  mimeType: 'image/gif'
-}
+const A_STORED_PNG: CardImage = { name: 'antenna', mimeType: 'image/png' }
+const A_STORED_JPG: CardImage = { name: 'beam', mimeType: 'image/jpeg' }
+const A_STORED_WEBP: CardImage = { name: 'tower', mimeType: 'image/webp' }
 const THREE_STORED_IMAGES = [A_STORED_PNG, A_STORED_JPG, A_STORED_WEBP]
 
 const PNG_BYTES = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex')
@@ -96,48 +76,40 @@ const A_DECLARED_TOO_LARGE_ERROR = new Error(TOO_LARGE)
 class FakeCardImageStorage implements CardImageStoragePort {
   lists = 0
   reads: string[] = []
-  saves: [string, string, Buffer][] = []
+  saves: [string, CardImageBytes][] = []
   deletes: string[] = []
-  #images: StoredCardImage[]
-  #stored: StoredBytes | null
-  #saved: StoredCardImage
+  #images: CardImage[]
+  #stored: CardImageBytes | null
   #deleted: boolean
   #error: Error | null
 
   constructor({
     images = [],
     stored = null,
-    saved = A_STORED_PNG,
     deleted = true,
     error = null
   }: StorageSetup) {
     this.#images = images
     this.#stored = stored
-    this.#saved = saved
     this.#deleted = deleted
     this.#error = error
   }
 
-  async listCardImages(): Promise<StoredCardImage[]> {
+  async listCardImages(): Promise<CardImage[]> {
     this.lists++
     if (this.#error) throw this.#error
     return this.#images
   }
 
-  async readCardImage(name: string): Promise<StoredBytes | null> {
+  async readCardImage(name: string): Promise<CardImageBytes | null> {
     this.reads.push(name)
     if (this.#error) throw this.#error
     return this.#stored
   }
 
-  async saveCardImage(
-    name: string,
-    extension: string,
-    bytes: Buffer
-  ): Promise<StoredCardImage> {
-    this.saves.push([name, extension, bytes])
+  async saveCardImage(name: string, image: CardImageBytes): Promise<void> {
+    this.saves.push([name, image])
     if (this.#error) throw this.#error
-    return this.#saved
   }
 
   async deleteCardImage(name: string): Promise<boolean> {
@@ -244,9 +216,7 @@ describe('CardImageService', () => {
     describe('with a name that matches once normalized', () => {
       it('resolves to that image', async () => {
         const { service } = serviceWith({
-          images: [
-            { name: 'big-tower', file: 'big-tower.png', mimeType: 'image/png' }
-          ]
+          images: [{ name: 'big-tower', mimeType: 'image/png' }]
         })
 
         const image = await service.choose('  Big Tower! ')
@@ -394,16 +364,26 @@ describe('CardImageService', () => {
         expect(storage.reads).toStrictEqual(['big-tower'])
       })
 
-      it('resolves to its bytes in base64 and its MIME type', async () => {
+      it('resolves to the bytes and MIME type storage gives, unencoded', async () => {
         const { service } = serviceWith({
           stored: { bytes: PNG_BYTES, mimeType: 'image/png' }
         })
 
         const image = await service.read('antenna')
 
+        expect(image).toStrictEqual({ bytes: PNG_BYTES, mimeType: 'image/png' })
+      })
+
+      it('resolves to another image as storage gives it', async () => {
+        const { service } = serviceWith({
+          stored: { bytes: JPG_BYTES, mimeType: 'image/jpeg' }
+        })
+
+        const image = await service.read('beam')
+
         expect(image).toStrictEqual({
-          data: 'iVBORw0KGgoAAAANSUhEUg==',
-          mimeType: 'image/png'
+          bytes: JPG_BYTES,
+          mimeType: 'image/jpeg'
         })
       })
     })
@@ -454,21 +434,21 @@ describe('CardImageService', () => {
   describe('save', () => {
     describe('with base64 data', () => {
       it.each([
-        { bytes: PNG_BYTES, extension: '.png', why: 'a PNG' },
-        { bytes: JPG_BYTES, extension: '.jpg', why: 'a JPEG' },
-        { bytes: GIF_BYTES, extension: '.gif', why: 'a GIF' },
-        { bytes: WEBP_BYTES, extension: '.webp', why: 'a WebP' },
+        { bytes: PNG_BYTES, mimeType: 'image/png', why: 'a PNG' },
+        { bytes: JPG_BYTES, mimeType: 'image/jpeg', why: 'a JPEG' },
+        { bytes: GIF_BYTES, mimeType: 'image/gif', why: 'a GIF' },
+        { bytes: WEBP_BYTES, mimeType: 'image/webp', why: 'a WebP' },
         {
           bytes: THE_THREE_JPG_MAGIC_BYTES,
-          extension: '.jpg',
+          mimeType: 'image/jpeg',
           why: 'just the three JPEG magic bytes'
         }
-      ])('saves $why as $extension', async ({ bytes, extension }) => {
+      ])('saves $why as $mimeType', async ({ bytes, mimeType }) => {
         const { storage, service } = serviceWith()
 
         await service.save('antenna', { data: base64Of(bytes) })
 
-        expect(storage.saves).toStrictEqual([['antenna', extension, bytes]])
+        expect(storage.saves).toStrictEqual([['antenna', { bytes, mimeType }]])
       })
 
       it('saves under the normalized name', async () => {
@@ -479,18 +459,23 @@ describe('CardImageService', () => {
         expect(storage.saves[0]?.[0]).toBe('big-tower')
       })
 
-      it('resolves to the name and the MIME type storage gives', async () => {
-        const { service } = serviceWith({ saved: A_STORED_JPG })
+      it.each([
+        { bytes: PNG_BYTES, mimeType: 'image/png', why: 'a PNG' },
+        { bytes: JPG_BYTES, mimeType: 'image/jpeg', why: 'a JPEG' },
+        { bytes: GIF_BYTES, mimeType: 'image/gif', why: 'a GIF' },
+        { bytes: WEBP_BYTES, mimeType: 'image/webp', why: 'a WebP' }
+      ])(
+        'resolves $why to the name and $mimeType',
+        async ({ bytes, mimeType }) => {
+          const { service } = serviceWith()
 
-        const image = await service.save('Big Tower', {
-          data: base64Of(PNG_BYTES)
-        })
+          const image = await service.save('Big Tower', {
+            data: base64Of(bytes)
+          })
 
-        expect(image).toStrictEqual({
-          name: 'big-tower',
-          mimeType: 'image/jpeg'
-        })
-      })
+          expect(image).toStrictEqual({ name: 'big-tower', mimeType })
+        }
+      )
 
       it('downloads nothing', async () => {
         const { source, service } = serviceWith()
@@ -593,11 +578,11 @@ describe('CardImageService', () => {
 
     describe('with base64url data', () => {
       it('saves the decoded bytes', async () => {
-        const { storage, service } = serviceWith({ saved: A_STORED_JPG })
+        const { storage, service } = serviceWith()
 
         await service.save('beam', { data: JPG_BYTES.toString('base64url') })
 
-        expect(storage.saves[0]?.[2]).toStrictEqual(JPG_BYTES)
+        expect(storage.saves[0]?.[1].bytes).toStrictEqual(JPG_BYTES)
       })
     })
 
@@ -640,7 +625,9 @@ describe('CardImageService', () => {
           data: base64Of(JPG_BYTES)
         })
 
-        expect(storage.saves).toStrictEqual([['antenna', '.png', PNG_BYTES]])
+        expect(storage.saves).toStrictEqual([
+          ['antenna', { bytes: PNG_BYTES, mimeType: 'image/png' }]
+        ])
       })
     })
 
@@ -660,14 +647,13 @@ describe('CardImageService', () => {
 
         await service.save('antenna', { url: 'https://example.com/a.gif' })
 
-        expect(storage.saves).toStrictEqual([['antenna', '.gif', GIF_BYTES]])
+        expect(storage.saves).toStrictEqual([
+          ['antenna', { bytes: GIF_BYTES, mimeType: 'image/gif' }]
+        ])
       })
 
-      it('resolves to the name and the MIME type storage gives', async () => {
-        const { service } = serviceWith({
-          download: GIF_BYTES,
-          saved: A_STORED_GIF
-        })
+      it('resolves to the name and the MIME type it detected', async () => {
+        const { service } = serviceWith({ download: GIF_BYTES })
 
         const image = await service.save('Antenna', {
           url: 'https://example.com/a.gif'

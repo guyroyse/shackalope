@@ -10,7 +10,7 @@ import { registerQSL_CardView } from '@inbound/mcp/views/qsl-card/show-qsl-card'
 import { toImageName } from '@services/qsl-card/card-image-service'
 
 import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
-import type { CardImage } from '@domain/card-image'
+import type { CardImage, CardImageBytes } from '@domain/card-image'
 import type { StationManagementPort } from '@services/station/station-service'
 
 const SERVER_INFO = { name: 'qsl-card-view-spec', version: '1.0.0' }
@@ -251,7 +251,7 @@ class FakeCardImageManagement implements CardImageManagementPort {
     )
   }
 
-  async read(): Promise<{ data: string; mimeType: string }> {
+  async read(): Promise<CardImageBytes> {
     throw new Error('the QSL card view never reads an image')
   }
 

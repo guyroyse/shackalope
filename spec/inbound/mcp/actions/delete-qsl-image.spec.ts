@@ -6,7 +6,7 @@ import { registerDeleteQSL_ImageAction } from '@inbound/mcp/actions/delete-qsl-i
 import { toImageName } from '@services/qsl-card/card-image-service'
 
 import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
-import type { CardImage } from '@domain/card-image'
+import type { CardImage, CardImageBytes } from '@domain/card-image'
 
 const SERVER_INFO = { name: 'delete-qsl-image-action-spec', version: '1.0.0' }
 const CLIENT_INFO = {
@@ -68,7 +68,7 @@ class FakeCardImageManagement implements CardImageManagementPort {
     throw new Error('the delete QSL image action never chooses an image')
   }
 
-  async read(): Promise<{ data: string; mimeType: string }> {
+  async read(): Promise<CardImageBytes> {
     throw new Error('the delete QSL image action never reads an image')
   }
 

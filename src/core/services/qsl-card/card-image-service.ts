@@ -1,27 +1,17 @@
-import type {
-  CardImage,
-  ImageSource,
-  StoredCardImage
-} from '@domain/card-image'
+import type { CardImage, CardImageBytes, ImageSource } from '@domain/card-image'
 
 export interface CardImageManagementPort {
   list(): Promise<CardImage[]>
   choose(requested: string | null): Promise<CardImage | null>
-  read(requestedName: string): Promise<{ data: string; mimeType: string }>
+  read(requestedName: string): Promise<CardImageBytes>
   save(requestedName: string, source: ImageSource): Promise<CardImage>
   delete(requestedName: string): Promise<boolean>
 }
 
 export interface CardImageStoragePort {
-  listCardImages(): Promise<StoredCardImage[]>
-  readCardImage(
-    name: string
-  ): Promise<{ bytes: Buffer; mimeType: string } | null>
-  saveCardImage(
-    name: string,
-    extension: string,
-    bytes: Buffer
-  ): Promise<StoredCardImage>
+  listCardImages(): Promise<CardImage[]>
+  readCardImage(name: string): Promise<CardImageBytes | null>
+  saveCardImage(name: string, image: CardImageBytes): Promise<void>
   deleteCardImage(name: string): Promise<boolean>
 }
 
@@ -30,7 +20,7 @@ export interface CardImageSourcePort {
 }
 
 type ImageFormat = {
-  extension: string
+  mimeType: string
   matches: (bytes: Buffer) => boolean
 }
 
@@ -42,19 +32,19 @@ const EDGE_HYPHENS = /^-|-$/g
 /* identified by magic bytes, so a mislabeled upload can't sneak through */
 const FORMATS: ImageFormat[] = [
   {
-    extension: '.png',
+    mimeType: 'image/png',
     matches: bytes => bytes.subarray(0, 4).toString('hex') === '89504e47'
   },
   {
-    extension: '.jpg',
+    mimeType: 'image/jpeg',
     matches: bytes => bytes.subarray(0, 3).toString('hex') === 'ffd8ff'
   },
   {
-    extension: '.gif',
+    mimeType: 'image/gif',
     matches: bytes => bytes.subarray(0, 4).toString('ascii') === 'GIF8'
   },
   {
-    extension: '.webp',
+    mimeType: 'image/webp',
     matches: bytes =>
       bytes.subarray(0, 4).toString('ascii') === 'RIFF' &&
       bytes.subarray(8, 12).toString('ascii') === 'WEBP'
@@ -77,8 +67,7 @@ export class CardImageService implements CardImageManagementPort {
   }
 
   async list(): Promise<CardImage[]> {
-    const images = await this.#storage.listCardImages()
-    return images.map(({ name, mimeType }) => ({ name, mimeType }))
+    return this.#storage.listCardImages()
   }
 
   async choose(requested: string | null): Promise<CardImage | null> {
@@ -97,14 +86,12 @@ export class CardImageService implements CardImageManagementPort {
     return images[Math.floor(this.#random() * images.length)]
   }
 
-  async read(
-    requestedName: string
-  ): Promise<{ data: string; mimeType: string }> {
+  async read(requestedName: string): Promise<CardImageBytes> {
     const name = toImageName(requestedName)
     const image = await this.#storage.readCardImage(name)
     if (!image) throw new Error(`no QSL card image named "${name}"`)
 
-    return { data: image.bytes.toString('base64'), mimeType: image.mimeType }
+    return image
   }
 
   async save(requestedName: string, source: ImageSource): Promise<CardImage> {
@@ -122,11 +109,8 @@ export class CardImageService implements CardImageManagementPort {
     const format = FORMATS.find(format => format.matches(bytes))
     if (!format) throw new Error('not a PNG, JPEG, GIF, or WebP image')
 
-    const { mimeType } = await this.#storage.saveCardImage(
-      name,
-      format.extension,
-      bytes
-    )
+    const { mimeType } = format
+    await this.#storage.saveCardImage(name, { bytes, mimeType })
     return { name, mimeType }
   }
 

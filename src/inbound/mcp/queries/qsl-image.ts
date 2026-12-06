@@ -41,8 +41,9 @@ export function registerQSL_ImageQuery(
       description: 'A saved background image for QSL cards'
     },
     async (uri, { name }) => {
-      const { data, mimeType } = await cardImages.read(String(name))
-      return { contents: [{ uri: uri.href, mimeType, blob: data }] }
+      const { bytes, mimeType } = await cardImages.read(String(name))
+      const blob = bytes.toString('base64')
+      return { contents: [{ uri: uri.href, mimeType, blob }] }
     }
   )
 

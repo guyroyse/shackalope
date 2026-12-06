@@ -7,9 +7,9 @@ import { QSL_IMAGE_TEMPLATE } from '@views/uris'
 import { toImageName } from '@services/qsl-card/card-image-service'
 
 import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
-import type { CardImage } from '@domain/card-image'
+import type { CardImage, CardImageBytes } from '@domain/card-image'
 
-type StoredImage = CardImage & { data: string }
+type StoredImage = CardImage & { bytes: Buffer }
 
 const SERVER_INFO = { name: 'qsl-image-query-spec', version: '1.0.0' }
 const CLIENT_INFO = { name: 'qsl-image-query-spec-host', version: '1.0.0' }
@@ -17,19 +17,19 @@ const CLIENT_INFO = { name: 'qsl-image-query-spec-host', version: '1.0.0' }
 const A_PNG_IMAGE: StoredImage = {
   name: 'antenna',
   mimeType: 'image/png',
-  data: 'iVBORw0KGgo='
+  bytes: Buffer.from('89504e470d0a1a0a', 'hex')
 }
 
 const A_JPEG_IMAGE: StoredImage = {
   name: 'beam',
   mimeType: 'image/jpeg',
-  data: '/9j/4AAQ'
+  bytes: Buffer.from('ffd8ffe00010', 'hex')
 }
 
 const A_WEBP_IMAGE: StoredImage = {
   name: 'big-tower',
   mimeType: 'image/webp',
-  data: 'UklGRgAAAABXRUJQ'
+  bytes: Buffer.from('524946460000000057454250', 'hex')
 }
 
 const NO_IMAGES: StoredImage[] = []
@@ -128,16 +128,14 @@ class FakeCardImageManagement implements CardImageManagementPort {
   }
 
   /* like CardImageService, it normalizes the name before looking it up */
-  async read(
-    requestedName: string
-  ): Promise<{ data: string; mimeType: string }> {
+  async read(requestedName: string): Promise<CardImageBytes> {
     this.requestedReads.push(requestedName)
     const name = toImageName(requestedName)
     const images = this.#images instanceof Error ? [] : this.#images
     const image = images.find(image => image.name === name)
     if (!image) throw new Error(`no QSL card image named "${name}"`)
 
-    return { data: image.data, mimeType: image.mimeType }
+    return { bytes: image.bytes, mimeType: image.mimeType }
   }
 
   async save(): Promise<CardImage> {

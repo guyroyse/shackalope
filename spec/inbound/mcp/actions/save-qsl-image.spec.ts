@@ -6,7 +6,7 @@ import { registerSaveQSL_ImageAction } from '@inbound/mcp/actions/save-qsl-image
 import { toImageName } from '@services/qsl-card/card-image-service'
 
 import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
-import type { CardImage, ImageSource } from '@domain/card-image'
+import type { CardImage, CardImageBytes, ImageSource } from '@domain/card-image'
 
 type SaveRequest = { name: string; source: ImageSource }
 
@@ -127,7 +127,7 @@ class FakeCardImageManagement implements CardImageManagementPort {
     throw new Error('the save QSL image action never chooses an image')
   }
 
-  async read(): Promise<{ data: string; mimeType: string }> {
+  async read(): Promise<CardImageBytes> {
     throw new Error('the save QSL image action never reads an image')
   }
 

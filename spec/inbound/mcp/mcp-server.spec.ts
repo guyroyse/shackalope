@@ -12,7 +12,7 @@ import type { BandActivity } from '@domain/band-activity'
 import type { BandConditionsReportingPort } from '@services/band-conditions/band-conditions-service'
 import type { BandConditions } from '@domain/band-conditions'
 import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
-import type { CardImage } from '@domain/card-image'
+import type { CardImage, CardImageBytes } from '@domain/card-image'
 import type { Services } from '@services/services'
 import type { SolarImage } from '@domain/solar-image'
 import type { SolarImageLibraryPort } from '@services/solar-images/solar-image-service'
@@ -144,7 +144,7 @@ class FakeCardImageManagement implements CardImageManagementPort {
     throw new Error('the spec never chooses an image')
   }
 
-  async read(): Promise<{ data: string; mimeType: string }> {
+  async read(): Promise<CardImageBytes> {
     throw new Error('the spec never reads an image')
   }
 
