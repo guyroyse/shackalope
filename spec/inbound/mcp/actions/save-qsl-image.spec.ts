@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { registerSaveQSL_ImageAction } from '@inbound/mcp/actions/save-qsl-image'
 import { toImageName } from '@services/qsl-card/card-image-service'
 
-import type { CardImageManagement } from '@services/qsl-card/card-image-service'
-import type { CardImage, ImageSource } from '@services/qsl-card/model'
+import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
+import type { CardImage, ImageSource } from '@domain/card-image'
 
 type SaveRequest = { name: string; source: ImageSource }
 
@@ -110,7 +110,7 @@ const THE_SAVE_QSL_IMAGE_TOOL = {
   }
 }
 
-class FakeCardImageManagement implements CardImageManagement {
+class FakeCardImageManagement implements CardImageManagementPort {
   readonly received: SaveRequest[] = []
   #outcome: string | Error
 

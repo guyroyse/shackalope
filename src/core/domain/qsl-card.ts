@@ -1,4 +1,5 @@
-import type { StationJSON } from '@domain/station'
+import type { Band } from './band'
+import type { StationJSON } from './station'
 
 export type Contact = {
   callsign: string
@@ -6,7 +7,7 @@ export type Contact = {
   date: string
   time: string
   frequency: number | null
-  band: string | null
+  band: Band | null
   mode: string
   rst: string | null
 }
@@ -17,7 +18,7 @@ export type ContactDetails = {
   date?: string
   time?: string
   frequency?: number
-  band?: string
+  band?: Band
   mode: string
   rst?: string
 }
@@ -27,17 +28,4 @@ export type QSL_Card = {
   contact: Contact
   remarks: string | null
   image: { name: string; uri: string } | null
-}
-
-export type CardImage = {
-  name: string
-  mimeType: string
-}
-
-export type ImageSource = { url: string } | { data: string }
-
-export type StoredCardImage = {
-  name: string
-  file: string
-  mimeType: string
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { describeCard } from '@inbound/mcp/card-description'
 
 import type { StationJSON } from '@domain/station'
-import type { Contact, QSL_Card } from '@services/qsl-card/model'
+import type { Contact, QSL_Card } from '@domain/qsl-card'
 
 const A_STATION: StationJSON = {
   callsign: 'W1AW',
@@ -80,20 +80,17 @@ describe('describeCard (characterization)', () => {
     })
   })
 
-  describe('with a band that is missing or empty', () => {
-    it.each([{ band: null }, { band: '' }])(
-      'gives the frequency alone for band "$band"',
-      ({ band }) => {
-        const contact = { ...A_FULL_CONTACT, band }
-        const card = { ...A_CARD, contact }
+  describe('without a band', () => {
+    it('gives the frequency alone', () => {
+      const contact = { ...A_FULL_CONTACT, band: null }
+      const card = { ...A_CARD, contact }
 
-        const description = describeCard(card)
+      const description = describeCard(card)
 
-        expect(description).toBe(
-          'QSL card from W1AW to K1ABC: 2026-12-04 14:30 UTC, 14.074 MHz, FT8, RST -10. Card image: k1abc.png.'
-        )
-      }
-    )
+      expect(description).toBe(
+        'QSL card from W1AW to K1ABC: 2026-12-04 14:30 UTC, 14.074 MHz, FT8, RST -10. Card image: k1abc.png.'
+      )
+    })
   })
 
   /* suspected bug: a frequency of 0 is falsy, so it's dropped like null */
@@ -114,13 +111,10 @@ describe('describeCard (characterization)', () => {
   })
 
   describe('with neither a frequency nor a band', () => {
-    it.each([
-      { frequency: null, band: null },
-      { frequency: 0, band: '' }
-    ])(
-      'leaves out where for $frequency MHz and band "$band"',
-      ({ frequency, band }) => {
-        const contact = { ...A_FULL_CONTACT, frequency, band }
+    it.each([{ frequency: null }, { frequency: 0 }])(
+      'leaves out where for $frequency MHz',
+      ({ frequency }) => {
+        const contact = { ...A_FULL_CONTACT, frequency, band: null }
         const card = { ...A_CARD, contact }
 
         const description = describeCard(card)

@@ -7,7 +7,7 @@ import type {
   HF_BandCondition,
   SolarIndices,
   VHF_Condition
-} from '@services/band-conditions/model'
+} from '@domain/band-conditions'
 
 const SOME_SOLAR_INDICES: SolarIndices = {
   solarFlux: 152,

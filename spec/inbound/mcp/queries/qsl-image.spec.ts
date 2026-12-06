@@ -6,8 +6,8 @@ import { registerQSL_ImageQuery } from '@inbound/mcp/queries/qsl-image'
 import { QSL_IMAGE_TEMPLATE } from '@views/uris'
 import { toImageName } from '@services/qsl-card/card-image-service'
 
-import type { CardImageManagement } from '@services/qsl-card/card-image-service'
-import type { CardImage } from '@services/qsl-card/model'
+import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
+import type { CardImage } from '@domain/card-image'
 
 type StoredImage = CardImage & { data: string }
 
@@ -108,7 +108,7 @@ const NO_COMPLETIONS = { values: [], total: 0, hasMore: false }
 
 const THREE_UNNAMED_ARGUMENTS = { filter: 'antenna', limit: 10, sort: 'name' }
 
-class FakeCardImageManagement implements CardImageManagement {
+class FakeCardImageManagement implements CardImageManagementPort {
   readonly requestedReads: string[] = []
   lists = 0
   #images: StoredImage[] | Error

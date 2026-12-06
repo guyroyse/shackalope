@@ -5,7 +5,7 @@ import { paragraph } from '@inbound/mcp/paragraph'
 import { describeStation } from '@inbound/mcp/station-description'
 import { STATION_SCHEMA } from '@inbound/mcp/station-schema'
 import { STATION_URI } from '@views/uris'
-import type { StationManagement } from '@services/station/station-service'
+import type { StationManagementPort } from '@services/station/station-service'
 
 const MIME_TYPE = 'application/json'
 
@@ -14,7 +14,7 @@ callsign, name, QTH, and Maidenhead grid. These appear on QSL cards.`
 
 export function registerStationQuery(
   server: McpServer,
-  station: StationManagement
+  station: StationManagementPort
 ) {
   server.registerResource(
     'station',

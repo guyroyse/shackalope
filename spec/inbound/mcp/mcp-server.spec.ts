@@ -7,16 +7,16 @@ import { GridSquare } from '@domain/grid-square'
 import { Station } from '@domain/station'
 import { buildMcpServer } from '@inbound/mcp/mcp-server'
 
-import type { BandActivityMonitoring } from '@services/band-activity/band-activity-service'
-import type { BandActivity } from '@services/band-activity/model'
-import type { BandConditionsReporting } from '@services/band-conditions/band-conditions-service'
-import type { BandConditions } from '@services/band-conditions/model'
-import type { CardImageManagement } from '@services/qsl-card/card-image-service'
-import type { CardImage } from '@services/qsl-card/model'
+import type { BandActivityMonitoringPort } from '@services/band-activity/band-activity-service'
+import type { BandActivity } from '@domain/band-activity'
+import type { BandConditionsReportingPort } from '@services/band-conditions/band-conditions-service'
+import type { BandConditions } from '@domain/band-conditions'
+import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
+import type { CardImage } from '@domain/card-image'
 import type { Services } from '@services/services'
-import type { SolarImage } from '@services/solar-images/model'
-import type { SolarImageLibrary } from '@services/solar-images/solar-image-service'
-import type { StationManagement } from '@services/station/station-service'
+import type { SolarImage } from '@domain/solar-image'
+import type { SolarImageLibraryPort } from '@services/solar-images/solar-image-service'
+import type { StationManagementPort } from '@services/station/station-service'
 
 const CLIENT_INFO = { name: 'mcp-server-spec-host', version: '1.0.0' }
 
@@ -117,7 +117,7 @@ const THE_CORONA_CONTENTS = {
   blob: '/9j/4AAQ'
 }
 
-class FakeStationManagement implements StationManagement {
+class FakeStationManagement implements StationManagementPort {
   async get(): Promise<Station> {
     return A_STATION
   }
@@ -127,7 +127,7 @@ class FakeStationManagement implements StationManagement {
   }
 }
 
-class FakeCardImageManagement implements CardImageManagement {
+class FakeCardImageManagement implements CardImageManagementPort {
   async list(): Promise<CardImage[]> {
     return [A_PNG_IMAGE]
   }
@@ -149,19 +149,19 @@ class FakeCardImageManagement implements CardImageManagement {
   }
 }
 
-class FakeBandConditionsReporting implements BandConditionsReporting {
+class FakeBandConditionsReporting implements BandConditionsReportingPort {
   async get(): Promise<BandConditions> {
     return SOME_BAND_CONDITIONS
   }
 }
 
-class FakeBandActivityMonitoring implements BandActivityMonitoring {
+class FakeBandActivityMonitoring implements BandActivityMonitoringPort {
   async snapshot(): Promise<BandActivity> {
     return SOME_BAND_ACTIVITY
   }
 }
 
-class FakeSolarImageLibrary implements SolarImageLibrary {
+class FakeSolarImageLibrary implements SolarImageLibraryPort {
   find(): SolarImage | null {
     throw new Error('the spec never finds a solar image')
   }

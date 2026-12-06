@@ -1,7 +1,7 @@
 import { basename, extname } from 'node:path'
 
-import type { CardImageStorage } from '@services/qsl-card/card-image-service'
-import type { StoredCardImage } from '@services/qsl-card/model'
+import type { CardImageStoragePort } from '@services/qsl-card/card-image-service'
+import type { StoredCardImage } from '@domain/card-image'
 
 import type { FolderVault } from './folder-vault'
 
@@ -15,7 +15,7 @@ const MIME_TYPES_BY_EXTENSION: Record<string, string> = {
   '.webp': 'image/webp'
 }
 
-export class CardImageFileStore implements CardImageStorage {
+export class CardImageFileStore implements CardImageStoragePort {
   #vault: FolderVault
 
   constructor(vault: FolderVault) {

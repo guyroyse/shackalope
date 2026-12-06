@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { registerDeleteQSL_ImageAction } from '@inbound/mcp/actions/delete-qsl-image'
 import { toImageName } from '@services/qsl-card/card-image-service'
 
-import type { CardImageManagement } from '@services/qsl-card/card-image-service'
-import type { CardImage } from '@services/qsl-card/model'
+import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
+import type { CardImage } from '@domain/card-image'
 
 const SERVER_INFO = { name: 'delete-qsl-image-action-spec', version: '1.0.0' }
 const CLIENT_INFO = {
@@ -51,7 +51,7 @@ const THE_DELETE_QSL_IMAGE_TOOL = {
   annotations: { destructiveHint: true, idempotentHint: true }
 }
 
-class FakeCardImageManagement implements CardImageManagement {
+class FakeCardImageManagement implements CardImageManagementPort {
   readonly received: string[] = []
   #saved: string[] | Error
 

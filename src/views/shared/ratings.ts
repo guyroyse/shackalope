@@ -1,7 +1,4 @@
-import type {
-  BandRating,
-  HF_BandCondition
-} from '@services/band-conditions/model'
+import type { BandRating, HF_BandCondition } from '@domain/band-conditions'
 
 const HYPHEN = /-/g
 

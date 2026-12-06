@@ -2,15 +2,16 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
 import { McpServer } from '@modelcontextprotocol/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { BANDS } from '@domain/band'
 import { Callsign } from '@domain/callsign'
 import { GridSquare } from '@domain/grid-square'
 import { Station } from '@domain/station'
 import { registerQSL_CardView } from '@inbound/mcp/views/qsl-card/show-qsl-card'
 import { toImageName } from '@services/qsl-card/card-image-service'
 
-import type { CardImageManagement } from '@services/qsl-card/card-image-service'
-import type { CardImage } from '@services/qsl-card/model'
-import type { StationManagement } from '@services/station/station-service'
+import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
+import type { CardImage } from '@domain/card-image'
+import type { StationManagementPort } from '@services/station/station-service'
 
 const SERVER_INFO = { name: 'qsl-card-view-spec', version: '1.0.0' }
 const CLIENT_INFO = { name: 'qsl-card-view-spec-host', version: '1.0.0' }
@@ -103,6 +104,7 @@ const A_CONTACT_AND_THREE_UNNAMED_FIELDS = {
 }
 
 const NULLABLE_STRING = { type: ['string', 'null'] }
+const A_BAND = { type: 'string', enum: [...BANDS] }
 
 const THE_CARD_JSON_SCHEMA = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -127,7 +129,7 @@ const THE_CARD_JSON_SCHEMA = {
         date: { type: 'string' },
         time: { type: 'string' },
         frequency: { type: ['number', 'null'] },
-        band: NULLABLE_STRING,
+        band: { anyOf: [A_BAND, { type: 'null' }] },
         mode: { type: 'string' },
         rst: NULLABLE_STRING
       },
@@ -193,7 +195,7 @@ const THE_SHOW_QSL_CARD_TOOL = {
         description: 'Frequency in MHz, e.g. 14.074'
       },
       band: {
-        type: 'string',
+        ...A_BAND,
         description: 'Band, e.g. 20m. Worked out from frequency if omitted.'
       },
       mode: { type: 'string', description: 'Mode, e.g. SSB, CW, FT8, FM' },
@@ -221,7 +223,7 @@ const THE_SHOW_QSL_CARD_TOOL = {
   }
 }
 
-class FakeCardImageManagement implements CardImageManagement {
+class FakeCardImageManagement implements CardImageManagementPort {
   readonly requested: (string | null)[] = []
   #images: CardImage[]
 
@@ -262,7 +264,7 @@ class FakeCardImageManagement implements CardImageManagement {
   }
 }
 
-class FakeStationManagement implements StationManagement {
+class FakeStationManagement implements StationManagementPort {
   gets = 0
   #outcome: Station | Error
 
@@ -653,6 +655,27 @@ describe('registerQSL_CardView', () => {
             text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, (40m), SSB, RST 59. Card image: antenna.'
           }
         ])
+      })
+    })
+
+    describe('with a band that is not an amateur band', () => {
+      it('returns an input validation error result', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const result = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          band: '20M'
+        })
+
+        expect(result).toEqual({
+          content: [
+            {
+              type: 'text',
+              text: 'Input validation error: Invalid arguments for tool show_qsl_card: band: Invalid option: expected one of "160m"|"80m"|"60m"|"40m"|"30m"|"20m"|"17m"|"15m"|"12m"|"10m"|"6m"|"2m"|"1.25m"|"70cm"|"33cm"|"23cm"'
+            }
+          ],
+          isError: true
+        })
       })
     })
 

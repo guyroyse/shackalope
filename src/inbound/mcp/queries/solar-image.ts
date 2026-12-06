@@ -3,14 +3,14 @@ import type { McpServer } from '@modelcontextprotocol/server'
 
 import { SOLAR_IMAGE_TEMPLATE, solarImageURI } from '@views/uris'
 import { SOLAR_IMAGES } from '@services/solar-images/solar-image-service'
-import type { SolarImageLibrary } from '@services/solar-images/solar-image-service'
+import type { SolarImageLibraryPort } from '@services/solar-images/solar-image-service'
 
 const MIME_TYPE = 'image/jpeg'
 
 /* view-only: the model has no use for the image bytes, so there's no tool */
 export function registerSolarImageQuery(
   server: McpServer,
-  solarImages: SolarImageLibrary
+  solarImages: SolarImageLibraryPort
 ) {
   const template = new ResourceTemplate(SOLAR_IMAGE_TEMPLATE, {
     list: async () => ({

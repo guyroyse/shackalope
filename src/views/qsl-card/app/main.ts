@@ -1,6 +1,6 @@
 import './styles.css'
 
-import type { QSL_Card } from '@services/qsl-card/model'
+import type { QSL_Card } from '@domain/qsl-card'
 import { connectViewApp, createViewApp } from '@views/shared/view-app'
 
 import { hidePhoto, renderQSL_Card, showPhoto } from './render'

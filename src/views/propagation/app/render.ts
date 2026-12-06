@@ -1,14 +1,14 @@
 import { renderHF_Row } from '@views/shared/ratings'
 import { renderReadout } from '@views/shared/readouts'
 import type { Readout } from '@views/shared/readouts'
-import type { BandActivity } from '@services/band-activity/model'
+import type { BandActivity } from '@domain/band-activity'
 import {
   readA_Index,
   readBz,
   readKIndex,
   readSolarWind
 } from '@services/band-conditions/levels'
-import type { BandConditions } from '@services/band-conditions/model'
+import type { BandConditions } from '@domain/band-conditions'
 
 type Tier = {
   level: number

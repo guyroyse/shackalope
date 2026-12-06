@@ -9,10 +9,7 @@ import {
   readSolarWind,
   readXray
 } from '@services/band-conditions/levels'
-import type {
-  BandConditions,
-  VHF_Condition
-} from '@services/band-conditions/model'
+import type { BandConditions, VHF_Condition } from '@domain/band-conditions'
 
 export type SunView = {
   uri: string

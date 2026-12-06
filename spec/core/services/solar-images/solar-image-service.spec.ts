@@ -5,8 +5,8 @@ import {
   SolarImageService
 } from '@services/solar-images/solar-image-service'
 
-import type { SolarImage } from '@services/solar-images/model'
-import type { SolarImageSource } from '@services/solar-images/solar-image-service'
+import type { SolarImage } from '@domain/solar-image'
+import type { SolarImageSourcePort } from '@services/solar-images/solar-image-service'
 
 type Outcome = Buffer | Error | Promise<Buffer>
 
@@ -66,7 +66,7 @@ class FakeClock {
 
 /* gives one outcome per request, in order, whatever the id: bytes to
    resolve to, an error to reject with, or a promise still under way */
-class FakeSolarImageSource implements SolarImageSource {
+class FakeSolarImageSource implements SolarImageSourcePort {
   requests: string[] = []
   #outcomes: Outcome[]
 

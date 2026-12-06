@@ -1,5 +1,7 @@
-import { BANDS } from './model'
-import type { ActivityCell, Continent, Reception } from './model'
+import type { Band } from '@domain/band'
+import { ACTIVITY_BANDS } from '@domain/band-activity'
+import type { ActivityCell, Reception } from '@domain/band-activity'
+import type { Continent } from '@domain/continent'
 
 export type WindowTally = {
   receivers: number
@@ -7,7 +9,7 @@ export type WindowTally = {
 }
 
 type CellTally = {
-  band: string
+  band: Band
   continent: Continent
   reports: number
   senders: Set<string>
@@ -15,7 +17,7 @@ type CellTally = {
   lastHeard: number
 }
 
-const KNOWN_BANDS = new Set(BANDS)
+const KNOWN_BANDS = new Set(ACTIVITY_BANDS)
 
 /* the last few minutes of receptions, oldest first; a few thousand at the
    rates a handful of grid squares see, so tallying on demand is cheap */

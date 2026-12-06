@@ -1,5 +1,5 @@
-import type { BandActivity } from '@services/band-activity/model'
-import type { BandConditions } from '@services/band-conditions/model'
+import type { BandActivity } from './band-activity'
+import type { BandConditions } from './band-conditions'
 
 /* the forecast and what's actually being heard, side by side */
 export type Propagation = {

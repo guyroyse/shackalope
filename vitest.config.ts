@@ -6,8 +6,12 @@ const ROOT = import.meta.dirname
 const ALL_SPECS = 'spec/**/*.spec.ts'
 
 /* the same files Stryker mutates (see stryker.config.mjs) */
-const ALL_SOURCES = 'src/**/*.ts'
-const VIEW_APPS = 'src/views/**/app/**'
+const HEXAGON_SOURCES = [
+  'src/core/**/*.ts',
+  'src/inbound/**/*.ts',
+  'src/outbound/**/*.ts',
+  'src/views/uris.ts'
+]
 
 /* reuses the Vite config for its path aliases; the unit check narrows the
    run to one spec through UNIT_SPEC, so only that unit's spec counts;
@@ -23,8 +27,7 @@ export default mergeConfig(
       passWithNoTests: true,
       coverage: {
         provider: 'v8',
-        include: [ALL_SOURCES],
-        exclude: [VIEW_APPS],
+        include: HEXAGON_SOURCES,
         reporter: ['html']
       }
     }

@@ -6,10 +6,10 @@ import {
 } from '@services/qsl-card/card-image-service'
 
 import type {
-  CardImageSource,
-  CardImageStorage
+  CardImageSourcePort,
+  CardImageStoragePort
 } from '@services/qsl-card/card-image-service'
-import type { StoredCardImage } from '@services/qsl-card/model'
+import type { StoredCardImage } from '@domain/card-image'
 
 type StoredBytes = { bytes: Buffer; mimeType: string }
 
@@ -93,7 +93,7 @@ const A_FAILED_DOWNLOAD_ERROR = new Error('download failed: 404 Not Found')
 const A_DECLARED_TOO_LARGE_ERROR = new Error(TOO_LARGE)
 
 /* every call rejects with the error, when there is one */
-class FakeCardImageStorage implements CardImageStorage {
+class FakeCardImageStorage implements CardImageStoragePort {
   lists = 0
   reads: string[] = []
   saves: [string, string, Buffer][] = []
@@ -148,7 +148,7 @@ class FakeCardImageStorage implements CardImageStorage {
 }
 
 /* resolves to the bytes, or rejects with the error, for every URL */
-class FakeCardImageSource implements CardImageSource {
+class FakeCardImageSource implements CardImageSourcePort {
   downloads: { url: string; maxBytes: number }[] = []
   #download: Buffer | Error
 

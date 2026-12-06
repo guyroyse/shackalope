@@ -2,10 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { HamQSL_Source, parseSolarXML } from '@sources/hamqsl-source'
 
-import type {
-  BandConditions,
-  SolarIndices
-} from '@services/band-conditions/model'
+import type { BandConditions, SolarIndices } from '@domain/band-conditions'
 
 const HAMQSL_URL = 'https://www.hamqsl.com/solarxml.php'
 const TEN_SECONDS = 10_000

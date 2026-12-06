@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { CARD_IMAGE_SCHEMA } from '@inbound/mcp/card-image-schema'
 import { paragraph } from '@inbound/mcp/paragraph'
 import { qslImageURI } from '@views/uris'
-import type { CardImageManagement } from '@services/qsl-card/card-image-service'
+import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
 
 const DESCRIPTION = paragraph`Saves a background image for QSL cards (PNG,
 JPEG, GIF, or WebP, up to 5 MB), downloaded from a URL or given as base64
@@ -12,7 +12,7 @@ data. Saving under an existing name replaces that image.`
 
 export function registerSaveQSL_ImageAction(
   server: McpServer,
-  cardImages: CardImageManagement
+  cardImages: CardImageManagementPort
 ) {
   server.registerTool(
     'save_qsl_image',

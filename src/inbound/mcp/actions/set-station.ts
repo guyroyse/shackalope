@@ -5,7 +5,7 @@ import { paragraph } from '@inbound/mcp/paragraph'
 import { describeStation } from '@inbound/mcp/station-description'
 import { STATION_SCHEMA } from '@inbound/mcp/station-schema'
 import { STATION_URI } from '@views/uris'
-import type { StationManagement } from '@services/station/station-service'
+import type { StationManagementPort } from '@services/station/station-service'
 
 const MIME_TYPE = 'application/json'
 
@@ -14,7 +14,7 @@ fields given are changed; pass an empty string to clear one.`
 
 export function registerSetStationAction(
   server: McpServer,
-  station: StationManagement
+  station: StationManagementPort
 ) {
   server.registerTool(
     'set_station',

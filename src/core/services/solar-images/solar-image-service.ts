@@ -1,7 +1,11 @@
-import type { SolarImage } from './model'
+import type { SolarImage } from '@domain/solar-image'
 
-/* what SolarImageService needs from a source of images */
-export interface SolarImageSource {
+export interface SolarImageLibraryPort {
+  find(id: string): SolarImage | null
+  fetch(id: string): Promise<Buffer>
+}
+
+export interface SolarImageSourcePort {
   fetchSolarImage(id: string): Promise<Buffer>
 }
 
@@ -43,18 +47,12 @@ export const SOLAR_IMAGES: SolarImage[] = [
   }
 ]
 
-/* what solar images offer the inbound side: a driving port */
-export interface SolarImageLibrary {
-  find(id: string): SolarImage | null
-  fetch(id: string): Promise<Buffer>
-}
-
-export class SolarImageService implements SolarImageLibrary {
-  #source: SolarImageSource
+export class SolarImageService implements SolarImageLibraryPort {
+  #source: SolarImageSourcePort
   #now: () => number
   #cache = new Map<string, CachedImage>()
 
-  constructor(source: SolarImageSource, now: () => number) {
+  constructor(source: SolarImageSourcePort, now: () => number) {
     this.#source = source
     this.#now = now
   }

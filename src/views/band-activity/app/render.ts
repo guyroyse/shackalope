@@ -1,9 +1,5 @@
-import { CONTINENT_NAMES } from '@services/band-activity/model'
-import type {
-  ActivityCell,
-  BandActivity,
-  Continent
-} from '@services/band-activity/model'
+import type { ActivityCell, BandActivity } from '@domain/band-activity'
+import type { Continent } from '@domain/continent'
 
 type Tier = {
   level: number
@@ -13,6 +9,15 @@ type Tier = {
 
 /* station counts per cell span 1 to a few hundred, so tiers grow roughly
    geometrically; the legend reads these same labels */
+const CONTINENT_NAMES: Record<Continent, string> = {
+  NA: 'North America',
+  SA: 'South America',
+  EU: 'Europe',
+  AF: 'Africa',
+  AS: 'Asia',
+  OC: 'Oceania'
+}
+
 const TIERS: Tier[] = [
   { level: 4, label: '15+', atLeast: 15 },
   { level: 3, label: '5–14', atLeast: 5 },

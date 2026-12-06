@@ -4,9 +4,9 @@ import { summarizePropagation } from '@inbound/mcp/propagation-summary'
 import { BAND_ACTIVITY_URI, BAND_CONDITIONS_URI } from '@views/uris'
 import { isBandActivity, isBandConditions } from '@views/shared/guards'
 import { connectViewApp, createViewApp } from '@views/shared/view-app'
-import type { BandActivity } from '@services/band-activity/model'
-import type { BandConditions } from '@services/band-conditions/model'
-import type { Propagation } from '@services/propagation/model'
+import type { BandActivity } from '@domain/band-activity'
+import type { BandConditions } from '@domain/band-conditions'
+import type { Propagation } from '@domain/propagation'
 
 import {
   activitySignature,

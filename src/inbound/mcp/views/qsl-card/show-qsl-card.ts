@@ -2,6 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 import { z } from 'zod'
 
+import { BAND_SCHEMA } from '@inbound/mcp/band-schema'
 import { describeCard } from '@inbound/mcp/card-description'
 import { CARD_IMAGE_SCHEMA } from '@inbound/mcp/card-image-schema'
 import { paragraph } from '@inbound/mcp/paragraph'
@@ -9,9 +10,9 @@ import { STATION_SCHEMA } from '@inbound/mcp/station-schema'
 import { registerViewResource } from '@inbound/mcp/views/view-resource'
 import { QSL_CARD_VIEW_URI, qslImageURI } from '@views/uris'
 import { buildContact } from '@services/qsl-card/contact'
-import type { QSL_Card } from '@services/qsl-card/model'
-import type { CardImageManagement } from '@services/qsl-card/card-image-service'
-import type { StationManagement } from '@services/station/station-service'
+import type { QSL_Card } from '@domain/qsl-card'
+import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
+import type { StationManagementPort } from '@services/station/station-service'
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const UTC_TIME = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -27,7 +28,7 @@ const CONTACT_SCHEMA = z.object({
   date: z.string(),
   time: z.string(),
   frequency: z.number().nullable(),
-  band: z.string().nullable(),
+  band: BAND_SCHEMA.nullable(),
   mode: z.string(),
   rst: z.string().nullable()
 })
@@ -41,8 +42,8 @@ const CARD_SCHEMA = z.object({
 
 export function registerQSL_CardView(
   server: McpServer,
-  cardImages: CardImageManagement,
-  station: StationManagement
+  cardImages: CardImageManagementPort,
+  station: StationManagementPort
 ) {
   registerAppTool(
     server,
@@ -71,10 +72,9 @@ export function registerQSL_CardView(
           .positive()
           .optional()
           .describe('Frequency in MHz, e.g. 14.074'),
-        band: z
-          .string()
-          .optional()
-          .describe('Band, e.g. 20m. Worked out from frequency if omitted.'),
+        band: BAND_SCHEMA.optional().describe(
+          'Band, e.g. 20m. Worked out from frequency if omitted.'
+        ),
         mode: z.string().describe('Mode, e.g. SSB, CW, FT8, FM'),
         rst: z
           .string()

@@ -6,16 +6,16 @@ import { Station } from '@domain/station'
 import { buildHttpApp, MCP_PATH } from '@inbound/http/http-app'
 
 import type { MockInstance } from 'vitest'
-import type { BandActivityMonitoring } from '@services/band-activity/band-activity-service'
-import type { BandActivity } from '@services/band-activity/model'
-import type { BandConditionsReporting } from '@services/band-conditions/band-conditions-service'
-import type { BandConditions } from '@services/band-conditions/model'
-import type { CardImageManagement } from '@services/qsl-card/card-image-service'
-import type { CardImage } from '@services/qsl-card/model'
+import type { BandActivityMonitoringPort } from '@services/band-activity/band-activity-service'
+import type { BandActivity } from '@domain/band-activity'
+import type { BandConditionsReportingPort } from '@services/band-conditions/band-conditions-service'
+import type { BandConditions } from '@domain/band-conditions'
+import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
+import type { CardImage } from '@domain/card-image'
 import type { Services } from '@services/services'
-import type { SolarImage } from '@services/solar-images/model'
-import type { SolarImageLibrary } from '@services/solar-images/solar-image-service'
-import type { StationManagement } from '@services/station/station-service'
+import type { SolarImage } from '@domain/solar-image'
+import type { SolarImageLibraryPort } from '@services/solar-images/solar-image-service'
+import type { StationManagementPort } from '@services/station/station-service'
 
 type Outcome = { status: number; body: string }
 
@@ -96,7 +96,7 @@ const AN_INVALID_ENVELOPE_ANSWER: Outcome = {
 const THE_ENVELOPE_REJECTION =
   'Rejected inbound request (envelope-invalid): Invalid _meta envelope for protocol revision 2026-07-28: io.modelcontextprotocol/clientCapabilities: missing'
 
-class FakeStationManagement implements StationManagement {
+class FakeStationManagement implements StationManagementPort {
   async get(): Promise<Station> {
     return A_STATION
   }
@@ -106,7 +106,7 @@ class FakeStationManagement implements StationManagement {
   }
 }
 
-class FakeCardImageManagement implements CardImageManagement {
+class FakeCardImageManagement implements CardImageManagementPort {
   async list(): Promise<CardImage[]> {
     throw new Error('the spec never lists images')
   }
@@ -128,19 +128,19 @@ class FakeCardImageManagement implements CardImageManagement {
   }
 }
 
-class FakeBandConditionsReporting implements BandConditionsReporting {
+class FakeBandConditionsReporting implements BandConditionsReportingPort {
   async get(): Promise<BandConditions> {
     throw new Error('the spec never gets band conditions')
   }
 }
 
-class FakeBandActivityMonitoring implements BandActivityMonitoring {
+class FakeBandActivityMonitoring implements BandActivityMonitoringPort {
   async snapshot(): Promise<BandActivity> {
     throw new Error('the spec never gets band activity')
   }
 }
 
-class FakeSolarImageLibrary implements SolarImageLibrary {
+class FakeSolarImageLibrary implements SolarImageLibraryPort {
   find(): SolarImage | null {
     throw new Error('the spec never finds a solar image')
   }

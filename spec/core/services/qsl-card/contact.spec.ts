@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { buildContact } from '@services/qsl-card/contact'
 
-import type { ContactDetails } from '@services/qsl-card/model'
+import type { ContactDetails } from '@domain/qsl-card'
 
 const NOW = new Date('2021-06-15T14:30:45.678Z')
 const JUST_BEFORE_MIDNIGHT = new Date('2026-12-31T23:59:59.999Z')
@@ -159,7 +159,11 @@ describe('buildContact', () => {
 
   describe('with a band and a frequency in another band', () => {
     it('keeps the band as given', () => {
-      const details = { ...BARE_DETAILS, frequency: 7.074, band: '20m' }
+      const details: ContactDetails = {
+        ...BARE_DETAILS,
+        frequency: 7.074,
+        band: '20m'
+      }
 
       const contact = buildContact(details, NOW)
 
@@ -167,23 +171,13 @@ describe('buildContact', () => {
     })
   })
 
-  describe('with an empty band and a frequency', () => {
-    it('keeps the band empty', () => {
-      const details = { ...BARE_DETAILS, frequency: 14.074, band: '' }
-
-      const contact = buildContact(details, NOW)
-
-      expect(contact.band).toBe('')
-    })
-  })
-
   describe('with a band and no frequency', () => {
     it('keeps the band as given', () => {
-      const details = { ...BARE_DETAILS, band: 'anything' }
+      const details: ContactDetails = { ...BARE_DETAILS, band: '40m' }
 
       const contact = buildContact(details, NOW)
 
-      expect([contact.frequency, contact.band]).toEqual([null, 'anything'])
+      expect([contact.frequency, contact.band]).toEqual([null, '40m'])
     })
   })
 

@@ -1,4 +1,4 @@
-import type { BandConditions } from '@services/band-conditions/model'
+import type { BandConditions } from '@domain/band-conditions'
 
 export function summarizeBandConditions(conditions: BandConditions): string {
   const { source, updated, solar, geomagneticField, signalNoise, hf, vhf } =

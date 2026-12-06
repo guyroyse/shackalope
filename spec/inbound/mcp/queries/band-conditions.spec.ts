@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { registerBandConditionsQuery } from '@inbound/mcp/queries/band-conditions'
 
-import type { BandConditionsReporting } from '@services/band-conditions/band-conditions-service'
-import type { BandConditions } from '@services/band-conditions/model'
+import type { BandConditionsReportingPort } from '@services/band-conditions/band-conditions-service'
+import type { BandConditions } from '@domain/band-conditions'
 
 const SERVER_INFO = { name: 'band-conditions-query-spec', version: '1.0.0' }
 const CLIENT_INFO = {
@@ -264,7 +264,7 @@ const THE_EMPTY_BAND_CONDITIONS_JSON = {
   vhf: []
 }
 
-class FakeBandConditionsReporting implements BandConditionsReporting {
+class FakeBandConditionsReporting implements BandConditionsReportingPort {
   gets = 0
   #outcome: BandConditions | Error
 

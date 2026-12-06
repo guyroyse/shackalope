@@ -5,7 +5,7 @@ import { BAND_CONDITIONS_SCHEMA } from '@inbound/mcp/band-conditions-schema'
 import { summarizeBandConditions } from '@inbound/mcp/band-conditions-summary'
 import { paragraph } from '@inbound/mcp/paragraph'
 import { BAND_CONDITIONS_URI } from '@views/uris'
-import type { BandConditionsReporting } from '@services/band-conditions/band-conditions-service'
+import type { BandConditionsReportingPort } from '@services/band-conditions/band-conditions-service'
 
 const MIME_TYPE = 'application/json'
 
@@ -18,7 +18,7 @@ show_band_conditions instead.`
 
 export function registerBandConditionsQuery(
   server: McpServer,
-  bandConditions: BandConditionsReporting
+  bandConditions: BandConditionsReportingPort
 ) {
   server.registerResource(
     'band-conditions',

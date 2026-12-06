@@ -1,9 +1,11 @@
 import { connect } from 'mqtt'
 import type { MqttClient } from 'mqtt'
 
-import type { ReceptionFeed } from '@services/band-activity/band-activity-service'
+import type { ReceptionFeedPort } from '@services/band-activity/band-activity-service'
 import { continentOf } from '@services/band-activity/dxcc-continents'
-import type { FeedState, Reception } from '@services/band-activity/model'
+import { BANDS } from '@domain/band'
+import type { Band } from '@domain/band'
+import type { FeedState, Reception } from '@domain/band-activity'
 
 type ReceptionListener = (reception: Reception) => void
 
@@ -29,7 +31,7 @@ const CONNECT_TIMEOUT_MS = 15_000
 
 /* PSKReporter's MQTT feed, filtered by the broker to receivers in the
    given grid squares; one connection, opened and closed as needed */
-export class PSKReporterFeed implements ReceptionFeed {
+export class PSKReporterFeed implements ReceptionFeedPort {
   #connection: Connection | null = null
 
   get open(): boolean {
@@ -102,8 +104,11 @@ function parseReport(payload: Buffer): Reception | null {
 
   const { b, md, rp, t, sc, sl, sa, rc, rl } = report
 
-  if (typeof b !== 'string' || typeof sc !== 'string') return null
-  if (typeof rc !== 'string' || typeof rl !== 'string') return null
+  const band = toBand(b)
+  if (band === undefined) return null
+
+  if (typeof sc !== 'string' || typeof rc !== 'string') return null
+  if (typeof rl !== 'string') return null
   if (typeof sa !== 'number') return null
   if (typeof rp !== 'number' || typeof t !== 'number') return null
 
@@ -111,7 +116,7 @@ function parseReport(payload: Buffer): Reception | null {
   if (senderContinent === null) return null
 
   return {
-    band: b,
+    band,
     mode: typeof md === 'string' ? md : 'unknown',
     snr: rp,
     heardAt: t * 1000,
@@ -121,6 +126,10 @@ function parseReport(payload: Buffer): Reception | null {
     receiver: rc,
     receiverGrid: rl
   }
+}
+
+function toBand(text: unknown): Band | undefined {
+  return BANDS.find(band => band === text)
 }
 
 /* null both for a payload that isn't JSON and for one that's JSON null */

@@ -1,5 +1,5 @@
 import type { StationJSON } from '@domain/station'
-import type { QSL_Card } from '@services/qsl-card/model'
+import type { QSL_Card } from '@domain/qsl-card'
 
 const ZERO = /0/g
 const SLASHED_ZERO = 'Ø'

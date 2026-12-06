@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PSKReporterFeed } from '@sources/pskreporter-feed'
 
-import type { Reception } from '@services/band-activity/model'
+import type { Reception } from '@domain/band-activity'
 
 vi.mock('mqtt')
 
@@ -324,10 +324,10 @@ describe('PSKReporterFeed', () => {
     })
 
     it('passes on empty strings for the required text fields', () => {
-      hear(report({ b: '', sc: '', rc: '', rl: '' }))
+      hear(report({ sc: '', rc: '', rl: '' }))
 
       expect(receptions).toEqual([
-        { ...A_RECEPTION, band: '', sender: '', receiver: '', receiverGrid: '' }
+        { ...A_RECEPTION, sender: '', receiver: '', receiverGrid: '' }
       ])
     })
 
@@ -350,6 +350,8 @@ describe('PSKReporterFeed', () => {
       ['it is JSON null', Buffer.from('null')],
       ['it has no band', report({ b: undefined })],
       ['its band is not a string', report({ b: 20 })],
+      ['its band is empty', report({ b: '' })],
+      ['its band is not an amateur band we know', report({ b: '2200m' })],
       ['it has no sender', report({ sc: undefined })],
       ['its sender is not a string', report({ sc: 1 })],
       ['it has no receiver', report({ rc: undefined })],

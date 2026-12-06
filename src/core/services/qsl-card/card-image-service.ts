@@ -1,8 +1,10 @@
-import type { CardImage, ImageSource, StoredCardImage } from './model'
+import type {
+  CardImage,
+  ImageSource,
+  StoredCardImage
+} from '@domain/card-image'
 
-/* what CardImageService needs from storage */
-/* what card images offer the inbound side: a driving port */
-export interface CardImageManagement {
+export interface CardImageManagementPort {
   list(): Promise<CardImage[]>
   choose(requested: string | null): Promise<CardImage | null>
   read(requestedName: string): Promise<{ data: string; mimeType: string }>
@@ -10,7 +12,7 @@ export interface CardImageManagement {
   delete(requestedName: string): Promise<boolean>
 }
 
-export interface CardImageStorage {
+export interface CardImageStoragePort {
   listCardImages(): Promise<StoredCardImage[]>
   readCardImage(
     name: string
@@ -23,8 +25,7 @@ export interface CardImageStorage {
   deleteCardImage(name: string): Promise<boolean>
 }
 
-/* what CardImageService needs to fetch an image from the web */
-export interface CardImageSource {
+export interface CardImageSourcePort {
   downloadImage(url: string, maxBytes: number): Promise<Buffer>
 }
 
@@ -60,14 +61,14 @@ const FORMATS: ImageFormat[] = [
   }
 ]
 
-export class CardImageService implements CardImageManagement {
-  #storage: CardImageStorage
-  #source: CardImageSource
+export class CardImageService implements CardImageManagementPort {
+  #storage: CardImageStoragePort
+  #source: CardImageSourcePort
   #random: () => number
 
   constructor(
-    storage: CardImageStorage,
-    source: CardImageSource,
+    storage: CardImageStoragePort,
+    source: CardImageSourcePort,
     random: () => number
   ) {
     this.#storage = storage
@@ -80,7 +81,6 @@ export class CardImageService implements CardImageManagement {
     return images.map(({ name, mimeType }) => ({ name, mimeType }))
   }
 
-  /* a named image, or else the only one, or else one at random */
   async choose(requested: string | null): Promise<CardImage | null> {
     const images = await this.list()
 

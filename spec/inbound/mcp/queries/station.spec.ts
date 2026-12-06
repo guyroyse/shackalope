@@ -8,7 +8,7 @@ import { Station } from '@domain/station'
 import { registerStationQuery } from '@inbound/mcp/queries/station'
 import { STATION_URI } from '@views/uris'
 
-import type { StationManagement } from '@services/station/station-service'
+import type { StationManagementPort } from '@services/station/station-service'
 
 const SERVER_INFO = { name: 'station-query-spec', version: '1.0.0' }
 const CLIENT_INFO = { name: 'station-query-spec-host', version: '1.0.0' }
@@ -78,7 +78,7 @@ const A_LINK_TO_THE_STATION_RESOURCE = {
   mimeType: 'application/json'
 }
 
-class FakeStationManagement implements StationManagement {
+class FakeStationManagement implements StationManagementPort {
   gets = 0
   #station: Station
 

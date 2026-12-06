@@ -1,12 +1,12 @@
 import { XMLParser } from 'fast-xml-parser'
 
-import type { BandConditionsSource } from '@services/band-conditions/band-conditions-service'
+import type { BandConditionsSourcePort } from '@services/band-conditions/band-conditions-service'
 import type {
   BandConditions,
   BandRating,
   HF_BandCondition,
   VHF_Condition
-} from '@services/band-conditions/model'
+} from '@domain/band-conditions'
 
 type RawElement = {
   name?: string
@@ -74,7 +74,7 @@ const parser = new XMLParser({
   isArray: name => name === 'band' || name === 'phenomenon'
 })
 
-export class HamQSL_Source implements BandConditionsSource {
+export class HamQSL_Source implements BandConditionsSourcePort {
   async fetchBandConditions(): Promise<BandConditions> {
     const response = await fetch(HAMQSL_URL, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)

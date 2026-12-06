@@ -6,8 +6,8 @@ import { registerSolarImageQuery } from '@inbound/mcp/queries/solar-image'
 import { SOLAR_IMAGE_TEMPLATE } from '@views/uris'
 import { SOLAR_IMAGES } from '@services/solar-images/solar-image-service'
 
-import type { SolarImage } from '@services/solar-images/model'
-import type { SolarImageLibrary } from '@services/solar-images/solar-image-service'
+import type { SolarImage } from '@domain/solar-image'
+import type { SolarImageLibraryPort } from '@services/solar-images/solar-image-service'
 
 type Downloads = Record<string, Buffer | Error>
 
@@ -78,7 +78,7 @@ const THE_SOLAR_IMAGE_RESOURCES = [
 
 const NO_COMPLETIONS = { values: [], total: 0, hasMore: false }
 
-class FakeSolarImageLibrary implements SolarImageLibrary {
+class FakeSolarImageLibrary implements SolarImageLibraryPort {
   readonly requestedFetches: string[] = []
   #downloads: Downloads
 

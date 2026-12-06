@@ -1,7 +1,6 @@
 import { Callsign } from '@domain/callsign'
-
-import { bandForFrequency } from './bands'
-import type { Contact, ContactDetails } from './model'
+import type { Contact, ContactDetails } from '@domain/qsl-card'
+import { bandFor } from '@services/band-plan/band-plan'
 
 const PHONE_MODES = ['SSB', 'USB', 'LSB', 'AM', 'FM']
 const TONE_MODES = ['CW', 'RTTY']
@@ -17,7 +16,7 @@ export function buildContact(details: ContactDetails, now: Date): Contact {
     date: details.date ?? timestamp.slice(0, 10),
     time: details.time ?? timestamp.slice(11, 16),
     frequency,
-    band: details.band ?? (frequency ? bandForFrequency(frequency) : null),
+    band: details.band ?? (frequency ? bandFor(frequency) : null),
     mode,
     rst: details.rst ?? defaultReport(mode)
   }

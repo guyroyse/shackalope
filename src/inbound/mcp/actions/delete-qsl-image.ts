@@ -2,11 +2,11 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
 import { toImageName } from '@services/qsl-card/card-image-service'
-import type { CardImageManagement } from '@services/qsl-card/card-image-service'
+import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
 
 export function registerDeleteQSL_ImageAction(
   server: McpServer,
-  cardImages: CardImageManagement
+  cardImages: CardImageManagementPort
 ) {
   server.registerTool(
     'delete_qsl_image',

@@ -1,6 +1,6 @@
 import { summarizeBandActivity } from '@inbound/mcp/band-activity-summary'
 import { summarizeBandConditions } from '@inbound/mcp/band-conditions-summary'
-import type { Propagation } from '@services/propagation/model'
+import type { Propagation } from '@domain/propagation'
 
 export function summarizePropagation({
   conditions,

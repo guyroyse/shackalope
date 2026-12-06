@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { bandForFrequency } from '@services/qsl-card/bands'
+import { bandFor } from '@services/band-plan/band-plan'
 
 const BAND_EDGES = [
   { band: '160m', low: 1.8, high: 2.0, below: 1.7999, above: 2.0001 },
@@ -21,10 +21,10 @@ const BAND_EDGES = [
   { band: '23cm', low: 1240, high: 1300, below: 1239.9999, above: 1300.0001 }
 ]
 
-describe('bandForFrequency (characterization)', () => {
+describe('bandFor', () => {
   describe('with a frequency at the lower edge of a band', () => {
     it.each(BAND_EDGES)('returns $band for $low MHz', ({ band, low }) => {
-      const name = bandForFrequency(low)
+      const name = bandFor(low)
 
       expect(name).toBe(band)
     })
@@ -32,7 +32,7 @@ describe('bandForFrequency (characterization)', () => {
 
   describe('with a frequency at the upper edge of a band', () => {
     it.each(BAND_EDGES)('returns $band for $high MHz', ({ band, high }) => {
-      const name = bandForFrequency(high)
+      const name = bandFor(high)
 
       expect(name).toBe(band)
     })
@@ -40,7 +40,7 @@ describe('bandForFrequency (characterization)', () => {
 
   describe('with a frequency just below a band', () => {
     it.each(BAND_EDGES)('returns null for $below MHz', ({ below }) => {
-      const name = bandForFrequency(below)
+      const name = bandFor(below)
 
       expect(name).toBeNull()
     })
@@ -48,7 +48,7 @@ describe('bandForFrequency (characterization)', () => {
 
   describe('with a frequency just above a band', () => {
     it.each(BAND_EDGES)('returns null for $above MHz', ({ above }) => {
-      const name = bandForFrequency(above)
+      const name = bandFor(above)
 
       expect(name).toBeNull()
     })
@@ -59,7 +59,7 @@ describe('bandForFrequency (characterization)', () => {
       { megahertz: 14.074, band: '20m' },
       { megahertz: 1296, band: '23cm' }
     ])('returns $band for $megahertz MHz', ({ megahertz, band }) => {
-      const name = bandForFrequency(megahertz)
+      const name = bandFor(megahertz)
 
       expect(name).toBe(band)
     })
@@ -74,7 +74,7 @@ describe('bandForFrequency (characterization)', () => {
       { megahertz: Infinity },
       { megahertz: -Infinity }
     ])('returns null for $megahertz MHz', ({ megahertz }) => {
-      const name = bandForFrequency(megahertz)
+      const name = bandFor(megahertz)
 
       expect(name).toBeNull()
     })

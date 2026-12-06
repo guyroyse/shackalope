@@ -8,9 +8,9 @@ import { paragraph } from '@inbound/mcp/paragraph'
 import { summarizePropagation } from '@inbound/mcp/propagation-summary'
 import { registerViewResource } from '@inbound/mcp/views/view-resource'
 import { PROPAGATION_VIEW_URI } from '@views/uris'
-import type { BandActivityMonitoring } from '@services/band-activity/band-activity-service'
-import type { BandConditionsReporting } from '@services/band-conditions/band-conditions-service'
-import type { Propagation } from '@services/propagation/model'
+import type { BandActivityMonitoringPort } from '@services/band-activity/band-activity-service'
+import type { BandConditionsReportingPort } from '@services/band-conditions/band-conditions-service'
+import type { Propagation } from '@domain/propagation'
 
 const DESCRIPTION = paragraph`Shows the user a compact propagation panel: the
 key solar-terrestrial readouts, highlighted when they're disruptive, the HF band
@@ -27,8 +27,8 @@ const PROPAGATION_SCHEMA = z.object({
 
 export function registerPropagationView(
   server: McpServer,
-  bandConditions: BandConditionsReporting,
-  bandActivity: BandActivityMonitoring
+  bandConditions: BandConditionsReportingPort,
+  bandActivity: BandActivityMonitoringPort
 ) {
   registerAppTool(
     server,

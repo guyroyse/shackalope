@@ -2,7 +2,12 @@
 export default {
   testRunner: 'vitest',
   vitest: { configFile: 'vitest.config.ts' },
-  mutate: ['src/**/*.ts', '!src/views/**/app/**'],
+  mutate: [
+    'src/core/**/*.ts',
+    'src/inbound/**/*.ts',
+    'src/outbound/**/*.ts',
+    'src/views/uris.ts'
+  ],
   reporters: ['clear-text', 'progress'],
   thresholds: { high: 100, low: 100, break: 100 },
   tempDirName: '.stryker-tmp',

@@ -1,4 +1,4 @@
-import type { ActivityCell, BandActivity } from '@services/band-activity/model'
+import type { ActivityCell, BandActivity } from '@domain/band-activity'
 
 const NO_GRID = `No band activity: the station has no Maidenhead grid, so \
 there's nowhere to listen from. Set one with set_station.`

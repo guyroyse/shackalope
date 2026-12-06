@@ -105,3 +105,10 @@ function readGrid(value: unknown): GridSquare | null {
 function trimmedText(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
+
+export type StationChanges = {
+  callsign?: string
+  operatorName?: string
+  qth?: string
+  grid?: string
+}

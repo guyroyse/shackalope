@@ -1,30 +1,22 @@
 import { Callsign } from '@domain/callsign'
 import { GridSquare } from '@domain/grid-square'
 import { Station } from '@domain/station'
+import type { StationChanges } from '@domain/station'
 
-/* what the station offers the inbound side: a driving port */
-export interface StationManagement {
+export interface StationManagementPort {
   get(): Promise<Station>
   update(changes: StationChanges): Promise<Station>
 }
 
-/* what StationService needs from storage: a driven port */
-export interface StationStorage {
+export interface StationStoragePort {
   loadStation(): Promise<Station>
   saveStation(station: Station): Promise<void>
 }
 
-export type StationChanges = {
-  callsign?: string
-  operatorName?: string
-  qth?: string
-  grid?: string
-}
+export class StationService implements StationManagementPort {
+  #store: StationStoragePort
 
-export class StationService implements StationManagement {
-  #store: StationStorage
-
-  constructor(store: StationStorage) {
+  constructor(store: StationStoragePort) {
     this.#store = store
   }
 

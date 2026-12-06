@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { summarizePropagation } from '@inbound/mcp/propagation-summary'
 
-import type { BandActivity } from '@services/band-activity/model'
-import type { BandConditions } from '@services/band-conditions/model'
+import type { BandActivity } from '@domain/band-activity'
+import type { BandConditions } from '@domain/band-conditions'
 
 const SOME_BAND_CONDITIONS: BandConditions = {
   source: 'HamQSL',

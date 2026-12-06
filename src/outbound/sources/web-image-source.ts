@@ -1,10 +1,10 @@
-import type { CardImageSource } from '@services/qsl-card/card-image-service'
+import type { CardImageSourcePort } from '@services/qsl-card/card-image-service'
 
 const FETCH_TIMEOUT_MS = 15_000
 
 const HTTP_URL = /^https?:\/\//i
 
-export class WebImageSource implements CardImageSource {
+export class WebImageSource implements CardImageSourcePort {
   async downloadImage(url: string, maxBytes: number): Promise<Buffer> {
     if (!HTTP_URL.test(url))
       throw new Error('only http and https URLs are supported')

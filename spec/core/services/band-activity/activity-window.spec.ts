@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import type { Band } from '@domain/band'
 import { ActivityWindow } from '@services/band-activity/activity-window'
 
 import type { WindowTally } from '@services/band-activity/activity-window'
-import type { ActivityCell, Reception } from '@services/band-activity/model'
+import type { ActivityCell, Reception } from '@domain/band-activity'
 
 const FIFTEEN_MINUTES = 15 * 60_000
 const NOW = Date.parse('2026-12-04T12:00:00.000Z')
@@ -96,7 +97,7 @@ describe('ActivityWindow (characterization)', () => {
   })
 
   describe('with a reception on each known band', () => {
-    it.each([
+    it.each<Band>([
       '160m',
       '80m',
       '60m',
@@ -117,8 +118,8 @@ describe('ActivityWindow (characterization)', () => {
     })
   })
 
-  describe('with a reception on a band it does not know', () => {
-    it.each(['2m', '70cm', '20M', '', '11m'])('ignores %j', band => {
+  describe('with a reception on a band above 6m', () => {
+    it.each<Band>(['2m', '70cm', '23cm'])('ignores %j', band => {
       const window = windowWith({ ...A_RECEPTION, band })
 
       const tally = window.tally(NOW)

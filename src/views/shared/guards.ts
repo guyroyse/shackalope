@@ -1,5 +1,5 @@
-import type { BandActivity } from '@services/band-activity/model'
-import type { BandConditions } from '@services/band-conditions/model'
+import type { BandActivity } from '@domain/band-activity'
+import type { BandConditions } from '@domain/band-conditions'
 
 /* data reaches a view as untyped JSON, from a tool result or a resource
    read, so check its shape before rendering it */

@@ -5,12 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Callsign } from '@domain/callsign'
 import { GridSquare } from '@domain/grid-square'
 import { Station } from '@domain/station'
+import type { StationChanges } from '@domain/station'
 import { registerSetStationAction } from '@inbound/mcp/actions/set-station'
-
-import type {
-  StationChanges,
-  StationManagement
-} from '@services/station/station-service'
+import type { StationManagementPort } from '@services/station/station-service'
 
 const SERVER_INFO = { name: 'set-station-action-spec', version: '1.0.0' }
 const CLIENT_INFO = { name: 'set-station-action-spec-host', version: '1.0.0' }
@@ -89,7 +86,7 @@ const A_LINK_TO_THE_STATION_RESOURCE = {
   mimeType: 'application/json'
 }
 
-class FakeStationManagement implements StationManagement {
+class FakeStationManagement implements StationManagementPort {
   readonly received: StationChanges[] = []
   #outcome: Station | Error
 

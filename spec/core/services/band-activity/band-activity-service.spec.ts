@@ -6,10 +6,10 @@ import { Station } from '@domain/station'
 import { BandActivityService } from '@services/band-activity/band-activity-service'
 
 import type {
-  ReceptionFeed,
+  ReceptionFeedPort,
   StationLookup
 } from '@services/band-activity/band-activity-service'
-import type { FeedState, Reception } from '@services/band-activity/model'
+import type { FeedState, Reception } from '@domain/band-activity'
 
 type ReceptionListener = (reception: Reception) => void
 
@@ -199,7 +199,7 @@ class FakeClock {
 
 /* behaves as PSKReporterFeed does: open from connect until close, with a
    state only while open */
-class FakeFeed implements ReceptionFeed {
+class FakeFeed implements ReceptionFeedPort {
   connections: Connection[] = []
   closes = 0
   reportedState: FeedState = 'connecting'

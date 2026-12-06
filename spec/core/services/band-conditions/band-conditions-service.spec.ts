@@ -2,11 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { BandConditionsService } from '@services/band-conditions/band-conditions-service'
 
-import type { BandConditionsSource } from '@services/band-conditions/band-conditions-service'
-import type {
-  BandConditions,
-  SolarIndices
-} from '@services/band-conditions/model'
+import type { BandConditionsSourcePort } from '@services/band-conditions/band-conditions-service'
+import type { BandConditions, SolarIndices } from '@domain/band-conditions'
 
 const NO_SOLAR_INDICES: SolarIndices = {
   solarFlux: null,
@@ -57,7 +54,7 @@ class FakeClock {
 
 /* gives one outcome per fetch, in order, and can move the clock while a
    fetch is under way, as a slow response would */
-class FakeBandConditionsSource implements BandConditionsSource {
+class FakeBandConditionsSource implements BandConditionsSourcePort {
   fetches = 0
   #outcomes: Outcome[]
   #duringFetch: () => void

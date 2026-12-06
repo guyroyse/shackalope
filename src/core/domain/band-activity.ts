@@ -1,10 +1,11 @@
-export type Continent = 'NA' | 'SA' | 'EU' | 'AF' | 'AS' | 'OC'
+import type { Band } from './band'
+import type { Continent } from './continent'
 
 export type FeedState = 'connecting' | 'connected' | 'reconnecting'
 
 /* one reception report: a receiver near us heard a sender somewhere */
 export type Reception = {
-  band: string
+  band: Band
   mode: string
   snr: number
   heardAt: number
@@ -22,7 +23,7 @@ export type StrongestSignal = {
 }
 
 export type ActivityCell = {
-  band: string
+  band: Band
   continent: Continent
   reports: number
   stations: number
@@ -45,12 +46,12 @@ export type BandActivity = {
   feed: FeedState | null
   listeningSince: string | null
   receivers: number
-  bands: string[]
+  bands: Band[]
   continents: Continent[]
   cells: ActivityCell[]
 }
 
-export const BANDS = [
+export const ACTIVITY_BANDS: Band[] = [
   '160m',
   '80m',
   '60m',
@@ -63,14 +64,3 @@ export const BANDS = [
   '10m',
   '6m'
 ]
-
-export const CONTINENTS: Continent[] = ['NA', 'SA', 'EU', 'AF', 'AS', 'OC']
-
-export const CONTINENT_NAMES: Record<Continent, string> = {
-  NA: 'North America',
-  SA: 'South America',
-  EU: 'Europe',
-  AF: 'Africa',
-  AS: 'Asia',
-  OC: 'Oceania'
-}

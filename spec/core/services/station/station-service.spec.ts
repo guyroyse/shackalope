@@ -4,7 +4,7 @@ import { Station } from '@domain/station'
 import { StationService } from '@services/station/station-service'
 
 import type { StationJSON } from '@domain/station'
-import type { StationStorage } from '@services/station/station-service'
+import type { StationStoragePort } from '@services/station/station-service'
 
 const THE_DEFAULT_STATION_RECORD: StationJSON = {
   callsign: 'N0CALL',
@@ -26,7 +26,7 @@ const A_STATION = Station.fromJSON(A_STATION_RECORD)
 const A_LOAD_ERROR = new SyntaxError('Unexpected end of JSON input')
 const A_SAVE_ERROR = new Error('EACCES: permission denied')
 
-class FakeStationStorage implements StationStorage {
+class FakeStationStorage implements StationStoragePort {
   saves: Station[] = []
   #station: Station
   #loadError: Error | null

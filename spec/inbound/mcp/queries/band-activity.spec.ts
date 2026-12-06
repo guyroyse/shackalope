@@ -2,17 +2,19 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
 import { McpServer } from '@modelcontextprotocol/server'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { BANDS } from '@domain/band'
+import type { Band } from '@domain/band'
 import { registerBandActivityQuery } from '@inbound/mcp/queries/band-activity'
 
-import type { BandActivityMonitoring } from '@services/band-activity/band-activity-service'
-import type { ActivityCell, BandActivity } from '@services/band-activity/model'
+import type { BandActivityMonitoringPort } from '@services/band-activity/band-activity-service'
+import type { ActivityCell, BandActivity } from '@domain/band-activity'
 
 const SERVER_INFO = { name: 'band-activity-query-spec', version: '1.0.0' }
 const CLIENT_INFO = { name: 'band-activity-query-spec-host', version: '1.0.0' }
 
 const THE_SOURCE = 'PSKReporter (pskreporter.info), via its MQTT feed'
 
-const ALL_BANDS = [
+const ALL_BANDS: Band[] = [
   '160m',
   '80m',
   '60m',
@@ -117,6 +119,7 @@ const THE_BAND_ACTIVITY_RESOURCE = {
 
 const A_NUMBER = { type: 'number' }
 const A_STRING = { type: 'string' }
+const A_BAND = { type: 'string', enum: [...BANDS] }
 const NULLABLE_STRING = { type: ['string', 'null'] }
 
 const A_CONTINENT = {
@@ -150,14 +153,14 @@ const THE_BAND_ACTIVITY_JSON_SCHEMA = {
     },
     listeningSince: NULLABLE_STRING,
     receivers: A_NUMBER,
-    bands: { type: 'array', items: A_STRING },
+    bands: { type: 'array', items: A_BAND },
     continents: { type: 'array', items: A_CONTINENT },
     cells: {
       type: 'array',
       items: {
         type: 'object',
         properties: {
-          band: A_STRING,
+          band: A_BAND,
           continent: A_CONTINENT,
           reports: A_NUMBER,
           stations: A_NUMBER,
@@ -337,7 +340,7 @@ const A_LINK_TO_THE_BAND_ACTIVITY_RESOURCE = {
   mimeType: 'application/json'
 }
 
-class FakeBandActivityMonitoring implements BandActivityMonitoring {
+class FakeBandActivityMonitoring implements BandActivityMonitoringPort {
   snapshots = 0
   #outcome: BandActivity | Error
 

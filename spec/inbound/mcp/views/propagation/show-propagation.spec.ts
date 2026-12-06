@@ -2,12 +2,14 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
 import { McpServer } from '@modelcontextprotocol/server'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { BANDS } from '@domain/band'
+import type { Band } from '@domain/band'
 import { registerPropagationView } from '@inbound/mcp/views/propagation/show-propagation'
 
-import type { BandActivityMonitoring } from '@services/band-activity/band-activity-service'
-import type { ActivityCell, BandActivity } from '@services/band-activity/model'
-import type { BandConditionsReporting } from '@services/band-conditions/band-conditions-service'
-import type { BandConditions } from '@services/band-conditions/model'
+import type { BandActivityMonitoringPort } from '@services/band-activity/band-activity-service'
+import type { ActivityCell, BandActivity } from '@domain/band-activity'
+import type { BandConditionsReportingPort } from '@services/band-conditions/band-conditions-service'
+import type { BandConditions } from '@domain/band-conditions'
 
 const SERVER_INFO = { name: 'propagation-view-spec', version: '1.0.0' }
 const CLIENT_INFO = { name: 'propagation-view-spec-host', version: '1.0.0' }
@@ -73,7 +75,7 @@ const A_FETCH_ERROR = new Error('HamQSL responded 503 Service Unavailable')
 
 const THE_SOURCE = 'PSKReporter (pskreporter.info), via its MQTT feed'
 
-const ALL_BANDS = [
+const ALL_BANDS: Band[] = [
   '160m',
   '80m',
   '60m',
@@ -182,6 +184,7 @@ const THE_PROPAGATION_VIEW_RESOURCE = {
 const NULLABLE_NUMBER = { type: ['number', 'null'] }
 const NULLABLE_STRING = { type: ['string', 'null'] }
 const A_STRING = { type: 'string' }
+const A_BAND = { type: 'string', enum: [...BANDS] }
 
 const A_BAND_RATING = {
   type: 'string',
@@ -294,14 +297,14 @@ const THE_BAND_ACTIVITY_OBJECT_SCHEMA = {
     },
     listeningSince: NULLABLE_STRING,
     receivers: A_NUMBER,
-    bands: { type: 'array', items: A_STRING },
+    bands: { type: 'array', items: A_BAND },
     continents: { type: 'array', items: A_CONTINENT },
     cells: {
       type: 'array',
       items: {
         type: 'object',
         properties: {
-          band: A_STRING,
+          band: A_BAND,
           continent: A_CONTINENT,
           reports: A_NUMBER,
           stations: A_NUMBER,
@@ -559,7 +562,7 @@ const THE_EMPTY_PROPAGATION_JSON = {
   activity: THE_ACTIVITY_WITHOUT_A_GRID_JSON
 }
 
-class FakeBandConditionsReporting implements BandConditionsReporting {
+class FakeBandConditionsReporting implements BandConditionsReportingPort {
   gets = 0
   #outcome: BandConditions | Error
 
@@ -574,7 +577,7 @@ class FakeBandConditionsReporting implements BandConditionsReporting {
   }
 }
 
-class FakeBandActivityMonitoring implements BandActivityMonitoring {
+class FakeBandActivityMonitoring implements BandActivityMonitoringPort {
   snapshots = 0
   #outcome: BandActivity | Error
 

@@ -1,7 +1,10 @@
-import type { BandConditions } from './model'
+import type { BandConditions } from '@domain/band-conditions'
 
-/* what BandConditionsService needs from a source of conditions */
-export interface BandConditionsSource {
+export interface BandConditionsReportingPort {
+  get(): Promise<BandConditions>
+}
+
+export interface BandConditionsSourcePort {
   fetchBandConditions(): Promise<BandConditions>
 }
 
@@ -11,17 +14,12 @@ type CacheEntry = { conditions: BandConditions; fetchedAt: number }
    volunteer-run site */
 const CACHE_TTL_MS = 15 * 60 * 1000
 
-/* what band conditions offer the inbound side: a driving port */
-export interface BandConditionsReporting {
-  get(): Promise<BandConditions>
-}
-
-export class BandConditionsService implements BandConditionsReporting {
-  #source: BandConditionsSource
+export class BandConditionsService implements BandConditionsReportingPort {
+  #source: BandConditionsSourcePort
   #now: () => number
   #cache: CacheEntry | null = null
 
-  constructor(source: BandConditionsSource, now: () => number) {
+  constructor(source: BandConditionsSourcePort, now: () => number) {
     this.#source = source
     this.#now = now
   }

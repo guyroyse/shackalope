@@ -4,11 +4,11 @@ import { z } from 'zod'
 
 import { CARD_IMAGE_SCHEMA } from '@inbound/mcp/card-image-schema'
 import { QSL_IMAGE_TEMPLATE, qslImageURI } from '@views/uris'
-import type { CardImageManagement } from '@services/qsl-card/card-image-service'
+import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
 
 export function registerQSL_ImageQuery(
   server: McpServer,
-  cardImages: CardImageManagement
+  cardImages: CardImageManagementPort
 ) {
   const template = new ResourceTemplate(QSL_IMAGE_TEMPLATE, {
     list: async () => {

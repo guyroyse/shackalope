@@ -1,3 +1,11 @@
+import { ACTIVITY_BANDS } from '@domain/band-activity'
+import type {
+  BandActivity,
+  FeedState,
+  ReceiverArea,
+  Reception
+} from '@domain/band-activity'
+import { CONTINENTS } from '@domain/continent'
 import type { Coordinates } from '@domain/coordinates'
 import type { GridSquare } from '@domain/grid-square'
 import type { Station } from '@domain/station'
@@ -5,16 +13,16 @@ import type { Station } from '@domain/station'
 import { ActivityWindow } from './activity-window'
 import { squaresWithin } from './grid-squares'
 import { distanceKm, gridCenter, locatorCenter } from './maidenhead'
-import { BANDS, CONTINENTS } from './model'
-import type { BandActivity, FeedState, ReceiverArea, Reception } from './model'
 
-/* what BandActivityService needs to learn where the station is */
+export interface BandActivityMonitoringPort {
+  snapshot(): Promise<BandActivity>
+}
+
 export interface StationLookup {
   get(): Promise<Station>
 }
 
-/* what BandActivityService needs from a feed of reception reports */
-export interface ReceptionFeed {
+export interface ReceptionFeedPort {
   readonly open: boolean
   readonly state: FeedState | null
   connect(squares: string[], onReception: (reception: Reception) => void): void
@@ -36,16 +44,9 @@ const RADIUS_KM = RADIUS_MILES * KM_PER_MILE
 const IDLE_TIMEOUT_MS = 10 * 60 * 1000
 const IDLE_CHECK_MS = 60 * 1000
 
-/* listens to PSKReporter only while someone wants band activity: the
-   first snapshot opens the feed, and going unasked-for closes it */
-/* what band activity offers the inbound side: a driving port */
-export interface BandActivityMonitoring {
-  snapshot(): Promise<BandActivity>
-}
-
-export class BandActivityService implements BandActivityMonitoring {
+export class BandActivityService implements BandActivityMonitoringPort {
   #station: StationLookup
-  #feed: ReceptionFeed
+  #feed: ReceptionFeedPort
   #now: () => number
   #window = new ActivityWindow(WINDOW_MS)
   #area: ReceiverArea | null = null
@@ -53,7 +54,11 @@ export class BandActivityService implements BandActivityMonitoring {
   #listeningSince: number | null = null
   #lastAsked = 0
 
-  constructor(station: StationLookup, feed: ReceptionFeed, now: () => number) {
+  constructor(
+    station: StationLookup,
+    feed: ReceptionFeedPort,
+    now: () => number
+  ) {
     this.#station = station
     this.#feed = feed
     this.#now = now
@@ -83,7 +88,7 @@ export class BandActivityService implements BandActivityMonitoring {
       feed: this.#feed.state,
       listeningSince: toISO(this.#listeningSince),
       receivers,
-      bands: BANDS,
+      bands: ACTIVITY_BANDS,
       continents: CONTINENTS,
       cells
     }

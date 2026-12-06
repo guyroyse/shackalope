@@ -1,4 +1,4 @@
-import type { Continent } from './model'
+import type { Continent } from '@domain/continent'
 
 /* DXCC entity numbers by continent, generated from cty.csv in AD1C's
    country files (country-files.com), version 20261114; PSKReporter

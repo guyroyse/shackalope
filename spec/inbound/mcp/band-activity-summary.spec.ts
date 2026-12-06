@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { summarizeBandActivity } from '@inbound/mcp/band-activity-summary'
 
-import type { ActivityCell, BandActivity } from '@services/band-activity/model'
+import type { ActivityCell, BandActivity } from '@domain/band-activity'
 
 const A_CELL: ActivityCell = {
   band: '20m',
@@ -59,7 +59,7 @@ const SOME_ACTIVITY: BandActivity = {
 describe('summarizeBandActivity (characterization)', () => {
   describe('without an area', () => {
     it('says the station has no grid', () => {
-      const activity = { ...SOME_ACTIVITY, area: null }
+      const activity: BandActivity = { ...SOME_ACTIVITY, area: null }
 
       const summary = summarizeBandActivity(activity)
 
@@ -84,7 +84,10 @@ describe('summarizeBandActivity (characterization)', () => {
 
   describe('with a feed that is connecting', () => {
     it('says it is connecting', () => {
-      const activity = { ...SOME_ACTIVITY, feed: 'connecting' as const }
+      const activity: BandActivity = {
+        ...SOME_ACTIVITY,
+        feed: 'connecting' as const
+      }
 
       const summary = summarizeBandActivity(activity)
 
@@ -96,7 +99,10 @@ describe('summarizeBandActivity (characterization)', () => {
 
   describe('with a feed that is reconnecting', () => {
     it('says it is reconnecting', () => {
-      const activity = { ...SOME_ACTIVITY, feed: 'reconnecting' as const }
+      const activity: BandActivity = {
+        ...SOME_ACTIVITY,
+        feed: 'reconnecting' as const
+      }
 
       const summary = summarizeBandActivity(activity)
 
@@ -108,7 +114,7 @@ describe('summarizeBandActivity (characterization)', () => {
 
   describe('without a feed', () => {
     it('says how long it has listened', () => {
-      const activity = { ...SOME_ACTIVITY, feed: null }
+      const activity: BandActivity = { ...SOME_ACTIVITY, feed: null }
 
       const summary = summarizeBandActivity(activity)
 
@@ -118,7 +124,7 @@ describe('summarizeBandActivity (characterization)', () => {
 
   describe('with a connected feed but no listening start', () => {
     it('leaves out the listening line', () => {
-      const activity = { ...SOME_ACTIVITY, listeningSince: null }
+      const activity: BandActivity = { ...SOME_ACTIVITY, listeningSince: null }
 
       const summary = summarizeBandActivity(activity)
 
@@ -170,7 +176,7 @@ describe('summarizeBandActivity (characterization)', () => {
         expected: 'Listening since 23:05 UTC.'
       }
     ])('describes listening since $since', ({ since, expected }) => {
-      const activity = { ...SOME_ACTIVITY, listeningSince: since }
+      const activity: BandActivity = { ...SOME_ACTIVITY, listeningSince: since }
 
       const summary = summarizeBandActivity(activity)
 
@@ -181,7 +187,7 @@ describe('summarizeBandActivity (characterization)', () => {
   /* suspected bug: a start after the update gives a negative duration */
   describe('with a listening start after the update', () => {
     it('describes a negative listening time', () => {
-      const activity = {
+      const activity: BandActivity = {
         ...SOME_ACTIVITY,
         listeningSince: '2026-12-04T12:01:00.000Z'
       }
@@ -197,7 +203,10 @@ describe('summarizeBandActivity (characterization)', () => {
   /* suspected bug: an unparseable start reads as NaN minutes */
   describe('with a listening start that is not a date', () => {
     it('describes the listening time as NaN', () => {
-      const activity = { ...SOME_ACTIVITY, listeningSince: 'soon' }
+      const activity: BandActivity = {
+        ...SOME_ACTIVITY,
+        listeningSince: 'soon'
+      }
 
       const summary = summarizeBandActivity(activity)
 
@@ -210,7 +219,7 @@ describe('summarizeBandActivity (characterization)', () => {
   /* suspected bug: the time is sliced from an assumed ISO string */
   describe('with a listening start in another format', () => {
     it('shows characters 11 to 16 of it as the time', () => {
-      const activity = {
+      const activity: BandActivity = {
         ...SOME_ACTIVITY,
         listeningSince: 'Fri, 04 Dec 2026 11:30:00 GMT'
       }
@@ -223,7 +232,7 @@ describe('summarizeBandActivity (characterization)', () => {
 
   describe('with no bands', () => {
     it('ends after the listening line', () => {
-      const activity = { ...SOME_ACTIVITY, bands: [] }
+      const activity: BandActivity = { ...SOME_ACTIVITY, bands: [] }
 
       const summary = summarizeBandActivity(activity)
 
@@ -236,7 +245,7 @@ describe('summarizeBandActivity (characterization)', () => {
 
   describe('with three bands and nothing heard', () => {
     it('lists them all as quiet', () => {
-      const activity = {
+      const activity: BandActivity = {
         ...SOME_ACTIVITY,
         bands: ['80m', '40m', '20m'],
         cells: []
@@ -252,7 +261,7 @@ describe('summarizeBandActivity (characterization)', () => {
 
   describe('with three cells on one band', () => {
     it('lists them by station count, most first', () => {
-      const activity = {
+      const activity: BandActivity = {
         ...SOME_ACTIVITY,
         bands: ['20m'],
         cells: [A_THIRD_CELL, A_CELL, ANOTHER_CELL]
@@ -268,7 +277,7 @@ describe('summarizeBandActivity (characterization)', () => {
 
   describe('with two cells of equal station count', () => {
     it('keeps them in the order given', () => {
-      const activity = {
+      const activity: BandActivity = {
         ...SOME_ACTIVITY,
         bands: ['20m'],
         cells: [A_CELL, { ...ANOTHER_CELL, stations: A_CELL.stations }]
@@ -284,7 +293,7 @@ describe('summarizeBandActivity (characterization)', () => {
 
   describe('with cells on several bands', () => {
     it('lists the bands in the order given', () => {
-      const activity = {
+      const activity: BandActivity = {
         ...SOME_ACTIVITY,
         bands: ['20m', '80m', '40m'],
         cells: [A_40M_CELL, A_CELL]
@@ -302,7 +311,11 @@ describe('summarizeBandActivity (characterization)', () => {
 
   describe('with a cell on a band not in the list', () => {
     it('leaves it out', () => {
-      const activity = { ...SOME_ACTIVITY, bands: ['40m'], cells: [A_CELL] }
+      const activity: BandActivity = {
+        ...SOME_ACTIVITY,
+        bands: ['40m'],
+        cells: [A_CELL]
+      }
 
       const summary = summarizeBandActivity(activity)
 
@@ -322,7 +335,11 @@ describe('summarizeBandActivity (characterization)', () => {
       { snr: 0.5, line: '20m: EU 5 stations (strongest DL1ABC +0.5 dB)' }
     ])('shows an SNR of $snr with its sign', ({ snr, line }) => {
       const cell = { ...A_CELL, strongest: { ...A_CELL.strongest, snr } }
-      const activity = { ...SOME_ACTIVITY, bands: ['20m'], cells: [cell] }
+      const activity: BandActivity = {
+        ...SOME_ACTIVITY,
+        bands: ['20m'],
+        cells: [cell]
+      }
 
       const summary = summarizeBandActivity(activity)
 
@@ -337,7 +354,7 @@ describe('summarizeBandActivity (characterization)', () => {
       { stations: 2, line: '20m: EU 2 stations (strongest DL1ABC -7 dB)' },
       { stations: 3, line: '20m: EU 3 stations (strongest DL1ABC -7 dB)' }
     ])('counts $stations, singular only for 1', ({ stations, line }) => {
-      const activity = {
+      const activity: BandActivity = {
         ...SOME_ACTIVITY,
         bands: ['20m'],
         cells: [{ ...A_CELL, stations }]
@@ -351,7 +368,7 @@ describe('summarizeBandActivity (characterization)', () => {
 
   describe('with zero receivers and an empty grid', () => {
     it('shows them in the heading', () => {
-      const activity = {
+      const activity: BandActivity = {
         ...SOME_ACTIVITY,
         receivers: 0,
         area: { grid: '', radiusMiles: 0 },
