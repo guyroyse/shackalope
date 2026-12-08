@@ -1,6 +1,6 @@
 import './styles.css'
 
-import { summarizePropagation } from '@inbound/mcp/propagation-summary'
+import { summarizePropagation } from '@inbound/mcp/views/propagation/propagation-summary'
 import { BAND_ACTIVITY_URI, BAND_CONDITIONS_URI } from '@views/uris'
 import { isBandActivity, isBandConditions } from '@views/shared/guards'
 import { connectViewApp, createViewApp } from '@views/shared/view-app'

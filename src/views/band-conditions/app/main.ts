@@ -1,6 +1,6 @@
 import './styles.css'
 
-import { summarizeBandConditions } from '@inbound/mcp/band-conditions-summary'
+import { summarizeBandConditions } from '@inbound/mcp/band-conditions/band-conditions-summary'
 import { BAND_CONDITIONS_URI, SOLAR_IMAGE_PREFIX } from '@views/uris'
 import { isBandConditions } from '@views/shared/guards'
 import { connectViewApp, createViewApp } from '@views/shared/view-app'

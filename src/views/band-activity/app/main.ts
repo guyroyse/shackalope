@@ -1,6 +1,6 @@
 import './styles.css'
 
-import { summarizeBandActivity } from '@inbound/mcp/band-activity-summary'
+import { summarizeBandActivity } from '@inbound/mcp/band-activity/band-activity-summary'
 import { BAND_ACTIVITY_URI } from '@views/uris'
 import { isBandActivity } from '@views/shared/guards'
 import { connectViewApp, createViewApp } from '@views/shared/view-app'
