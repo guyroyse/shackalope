@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
-import { paragraph } from '@inbound/mcp/paragraph'
+import { nodent } from '@inbound/mcp/nodent'
 import { BAND_CONDITIONS_URI } from '@views/uris'
 import { BAND_CONDITIONS_SCHEMA } from './band-conditions-schema'
 import { summarizeBandConditions } from './band-conditions-summary'
@@ -9,12 +9,13 @@ import type { BandConditionsReportingPort } from '@services/band-conditions/band
 
 const MIME_TYPE = 'application/json'
 
-const DESCRIPTION = paragraph`Gets current HF and VHF propagation conditions
-and solar-terrestrial data (solar flux, sunspots, A and K indices, solar wind,
-noise) from N0NBH's HamQSL feed, without showing anything to the user. HF
-ratings are Good, Fair, or Poor for day and night across band pairs. Data
-updates about hourly. To show the conditions to the user, use
-show_band_conditions instead.`
+const DESCRIPTION = nodent`
+  Gets current HF and VHF propagation conditions and solar-terrestrial data
+  (solar flux, sunspots, A and K indices, solar wind, noise) from N0NBH's HamQSL
+  feed, without showing anything to the user. HF ratings are Good, Fair, or Poor
+  for day and night across band pairs. Data updates about hourly. To show the
+  conditions to the user, use show_band_conditions instead.
+`
 
 export function registerGetBandConditionsTool(
   server: McpServer,

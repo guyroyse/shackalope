@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
-import { paragraph } from '@inbound/mcp/paragraph'
+import { nodent } from '@inbound/mcp/nodent'
 import { BAND_ACTIVITY_URI } from '@views/uris'
 import { BAND_ACTIVITY_SCHEMA } from './band-activity-schema'
 import { summarizeBandActivity } from './band-activity-summary'
@@ -9,15 +9,17 @@ import type { BandActivityMonitoringPort } from '@services/band-activity/band-ac
 
 const MIME_TYPE = 'application/json'
 
-const DESCRIPTION = paragraph`Gets live band activity near this station,
-without showing anything to the user: which bands are carrying signals from
-which continents right now, as heard by PSKReporter receivers within 250 miles
-of the station's grid over the last 15 minutes. Counts stations per band and
-continent, with the strongest signal in each. This is observed propagation,
-mostly FT8 and other digital modes, so a quiet band may be closed or just
-unused. The first call starts listening, and the picture fills in over the next
-15 minutes. Needs the station's grid (see set_station). To show the activity to
-the user, use show_band_activity instead.`
+const DESCRIPTION = nodent`
+  Gets live band activity near this station, without showing anything to the
+  user: which bands are carrying signals from which continents right now, as
+  heard by PSKReporter receivers within 250 miles of the station's grid over the
+  last 15 minutes. Counts stations per band and continent, with the strongest
+  signal in each. This is observed propagation, mostly FT8 and other digital
+  modes, so a quiet band may be closed or just unused. The first call starts
+  listening, and the picture fills in over the next 15 minutes. Needs the
+  station's grid (see set_station). To show the activity to the user, use
+  show_band_activity instead.
+`
 
 export function registerGetBandActivityTool(
   server: McpServer,

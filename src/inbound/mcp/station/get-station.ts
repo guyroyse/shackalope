@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
-import { paragraph } from '@inbound/mcp/paragraph'
+import { nodent } from '@inbound/mcp/nodent'
 import { STATION_URI } from '@views/uris'
 import { describeStation } from './station-description'
 import { STATION_SCHEMA } from './station-schema'
@@ -9,8 +9,10 @@ import type { StationManagementPort } from '@services/station/station-service'
 
 const MIME_TYPE = 'application/json'
 
-const DESCRIPTION = paragraph`Gets this station's details: the operator's
-callsign, name, QTH, and Maidenhead grid. These appear on QSL cards.`
+const DESCRIPTION = nodent`
+  Gets this station's details: the operator's callsign, name, QTH, and
+  Maidenhead grid. These appear on QSL cards.
+`
 
 export function registerGetStationTool(
   server: McpServer,

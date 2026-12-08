@@ -4,15 +4,17 @@ import { z } from 'zod'
 
 import { BAND_CONDITIONS_SCHEMA } from '@inbound/mcp/band-conditions/band-conditions-schema'
 import { summarizeBandConditions } from '@inbound/mcp/band-conditions/band-conditions-summary'
-import { paragraph } from '@inbound/mcp/paragraph'
+import { nodent } from '@inbound/mcp/nodent'
 import { registerViewResource } from '@inbound/mcp/views/view-resource'
 import { BAND_CONDITIONS_VIEW_URI } from '@views/uris'
 import type { BandConditionsReportingPort } from '@services/band-conditions/band-conditions-service'
 
-const DESCRIPTION = paragraph`Shows the user current HF and VHF band conditions,
-solar-terrestrial data, and a live image of the sun, from N0NBH's HamQSL feed
-and NASA's Solar Dynamics Observatory. Also returns the data, so you can
-discuss it. Use get_band_conditions if you only need the data.`
+const DESCRIPTION = nodent`
+  Shows the user current HF and VHF band conditions, solar-terrestrial data, and
+  a live image of the sun, from N0NBH's HamQSL feed and NASA's Solar Dynamics
+  Observatory. Also returns the data, so you can discuss it. Use
+  get_band_conditions if you only need the data.
+`
 
 export function registerBandConditionsView(
   server: McpServer,

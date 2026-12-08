@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import { BAND_SCHEMA } from '@inbound/mcp/band-schema'
 import { CARD_IMAGE_SCHEMA } from '@inbound/mcp/qsl-images/card-image-schema'
-import { paragraph } from '@inbound/mcp/paragraph'
+import { nodent } from '@inbound/mcp/nodent'
 import { STATION_SCHEMA } from '@inbound/mcp/station/station-schema'
 import { registerViewResource } from '@inbound/mcp/views/view-resource'
 import { QSL_CARD_VIEW_URI, qslImageURI } from '@views/uris'
@@ -17,10 +17,12 @@ import type { StationManagementPort } from '@services/station/station-service'
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const UTC_TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 
-const DESCRIPTION = paragraph`Shows the user a QSL card from this station to
-another station, confirming a contact (QSO). The sending station's details
-come from get_station / set_station. Uses a saved background image: the one
-named, or the only one saved, or a random one if several are saved.`
+const DESCRIPTION = nodent`
+  Shows the user a QSL card from this station to another station, confirming a
+  contact (QSO). The sending station's details come from get_station /
+  set_station. Uses a saved background image: the one named, or the only one
+  saved, or a random one if several are saved.
+`
 
 const CONTACT_SCHEMA = z.object({
   callsign: z.string(),

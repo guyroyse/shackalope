@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { paragraph } from '@inbound/mcp/paragraph'
+import { nodent } from '@inbound/mcp/nodent'
 
 const A_SENTENCE = 'Reads the station.'
 const A_WORD = 'station'
@@ -10,11 +10,11 @@ function templateOf(text: string): TemplateStringsArray {
   return Object.assign([text], { raw: [text] })
 }
 
-describe('paragraph', () => {
+describe('nodent', () => {
   describe('with no interpolations', () => {
     describe('with an empty template', () => {
       it('returns an empty string', () => {
-        const text = paragraph``
+        const text = nodent``
 
         expect(text).toBe('')
       })
@@ -28,13 +28,13 @@ describe('paragraph', () => {
         { template: '\n', why: 'a newline' },
         { template: '\n    \t \n  ', why: 'mixed whitespace' }
       ])('returns an empty string for $why', ({ template }) => {
-        const text = paragraph(templateOf(template))
+        const text = nodent(templateOf(template))
 
         expect(text).toBe('')
       })
 
       it('returns an empty string for an indented, multi-line template', () => {
-        const text = paragraph`
+        const text = nodent`
         `
 
         expect(text).toBe('')
@@ -43,7 +43,7 @@ describe('paragraph', () => {
 
     describe('with one line', () => {
       it('returns it unchanged', () => {
-        const text = paragraph`Reads the station.`
+        const text = nodent`Reads the station.`
 
         expect(text).toBe(A_SENTENCE)
       })
@@ -54,7 +54,7 @@ describe('paragraph', () => {
         { template: '\tReads the station.\t', why: 'tabs at both ends' },
         { template: '\nReads the station.\n', why: 'newlines at both ends' }
       ])('removes $why', ({ template }) => {
-        const text = paragraph(templateOf(template))
+        const text = nodent(templateOf(template))
 
         expect(text).toBe(A_SENTENCE)
       })
@@ -70,13 +70,13 @@ describe('paragraph', () => {
         { template: 'Reads\n\n\nthe station.', why: 'three newlines' },
         { template: 'Reads\n    the station.', why: 'a newline and indent' }
       ])('turns $why between words into one space', ({ template }) => {
-        const text = paragraph(templateOf(template))
+        const text = nodent(templateOf(template))
 
         expect(text).toBe(A_SENTENCE)
       })
 
       it('interprets escape sequences before collapsing whitespace', () => {
-        const text = paragraph`Reads\n\tthe  station.`
+        const text = nodent`Reads\n\tthe  station.`
 
         expect(text).toBe(A_SENTENCE)
       })
@@ -84,7 +84,7 @@ describe('paragraph', () => {
 
     describe('with three lines', () => {
       it('joins them into one line with single spaces', () => {
-        const text = paragraph`
+        const text = nodent`
           Reads the station: its callsign,
           operator, location and grid square,
           as plain text.
@@ -96,7 +96,7 @@ describe('paragraph', () => {
       })
 
       it('joins them when indented with tabs', () => {
-        const text = paragraph`
+        const text = nodent`
 \t\tReads the station:
 \t\t\tits callsign
 \t\tand grid square.
@@ -106,7 +106,7 @@ describe('paragraph', () => {
       })
 
       it('joins them when separated by blank lines', () => {
-        const text = paragraph`Reads the station.
+        const text = nodent`Reads the station.
 
           Returns its callsign.
 
@@ -140,19 +140,19 @@ describe('paragraph', () => {
       },
       { value: A_SYMBOL, expected: 'Symbol(a symbol)', why: 'a symbol' }
     ])('inserts $why as String would give it', ({ value, expected }) => {
-      const text = paragraph`Reads ${value} now.`
+      const text = nodent`Reads ${value} now.`
 
       expect(text).toBe(`Reads ${expected} now.`)
     })
 
     it('adds no whitespace around the value', () => {
-      const text = paragraph`K${1}ABC`
+      const text = nodent`K${1}ABC`
 
       expect(text).toBe('K1ABC')
     })
 
     it('returns the value alone when it is the whole template', () => {
-      const text = paragraph`${A_WORD}`
+      const text = nodent`${A_WORD}`
 
       expect(text).toBe(A_WORD)
     })
@@ -164,43 +164,43 @@ describe('paragraph', () => {
       { value: 'the\n    station', why: 'a newline and indent' },
       { value: 'the \t\n station', why: 'mixed whitespace' }
     ])('collapses $why inside the value', ({ value }) => {
-      const text = paragraph`Reads ${value}.`
+      const text = nodent`Reads ${value}.`
 
       expect(text).toBe(A_SENTENCE)
     })
 
     it('collapses whitespace that spans the edges of the value', () => {
-      const text = paragraph`Reads ${'  the  '}  station.`
+      const text = nodent`Reads ${'  the  '}  station.`
 
       expect(text).toBe(A_SENTENCE)
     })
 
     it('collapses the spaces on either side of an empty value', () => {
-      const text = paragraph`Reads ${''} the station.`
+      const text = nodent`Reads ${''} the station.`
 
       expect(text).toBe(A_SENTENCE)
     })
 
     it('removes leading whitespace that comes from the value', () => {
-      const text = paragraph`${'\n  Reads'} the station.`
+      const text = nodent`${'\n  Reads'} the station.`
 
       expect(text).toBe(A_SENTENCE)
     })
 
     it('removes trailing whitespace that comes from the value', () => {
-      const text = paragraph`Reads the ${'station.\n  '}`
+      const text = nodent`Reads the ${'station.\n  '}`
 
       expect(text).toBe(A_SENTENCE)
     })
 
     it('returns an empty string when the value is only whitespace', () => {
-      const text = paragraph`  ${' \t\n '}  `
+      const text = nodent`  ${' \t\n '}  `
 
       expect(text).toBe('')
     })
 
     it('returns an empty string when the value is empty', () => {
-      const text = paragraph`${''}`
+      const text = nodent`${''}`
 
       expect(text).toBe('')
     })
@@ -208,13 +208,13 @@ describe('paragraph', () => {
 
   describe('with three interpolations', () => {
     it('inserts each value in order', () => {
-      const text = paragraph`${'K1ABC'} on ${14.074} MHz in ${'FN31'}`
+      const text = nodent`${'K1ABC'} on ${14.074} MHz in ${'FN31'}`
 
       expect(text).toBe('K1ABC on 14.074 MHz in FN31')
     })
 
     it('inserts each value in order across three lines', () => {
-      const text = paragraph`
+      const text = nodent`
         Sets the station's callsign (${'K1ABC'}),
         operator name (${'Hiram'}),
         and grid square (${'FN31'}).
@@ -226,13 +226,13 @@ describe('paragraph', () => {
     })
 
     it('collapses whitespace across adjacent values into one space', () => {
-      const text = paragraph`Reads${' '}${'\n  the  '}${'\t'}station.`
+      const text = nodent`Reads${' '}${'\n  the  '}${'\t'}station.`
 
       expect(text).toBe(A_SENTENCE)
     })
 
     it('inserts adjacent values with nothing between them', () => {
-      const text = paragraph`${'K'}${1}${'ABC'}`
+      const text = nodent`${'K'}${1}${'ABC'}`
 
       expect(text).toBe('K1ABC')
     })
