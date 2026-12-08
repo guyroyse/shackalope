@@ -172,6 +172,20 @@ const A_THIRD_NEARBY_RECEPTION: Reception = {
   receiverGrid: 'FN20'
 }
 
+/* FN34 and FN35 lie due north of FN31, three and four squares up: about
+   207 and 276 miles away, so they bracket the radius in either unit */
+const A_RECEPTION_207_MILES_AWAY: Reception = {
+  ...A_RECEPTION,
+  receiver: 'W1NNY',
+  receiverGrid: 'FN34'
+}
+
+const A_RECEPTION_276_MILES_AWAY: Reception = {
+  ...A_RECEPTION,
+  receiver: 'VE2QC',
+  receiverGrid: 'FN35'
+}
+
 const A_DISTANT_RECEPTION: Reception = {
   ...A_RECEPTION,
   receiver: 'W9XYZ',
@@ -542,6 +556,26 @@ describe('BandActivityService', () => {
       const { feed, service } = serviceAt(A_GRID)
       await service.snapshot()
       feed.hear(A_DISTANT_RECEPTION)
+
+      const activity = await service.snapshot()
+
+      expect(activity.receivers).toBe(0)
+    })
+
+    it('tallies a receiver beyond 250 kilometers but within 250 miles', async () => {
+      const { feed, service } = serviceAt(A_GRID)
+      await service.snapshot()
+      feed.hear(A_RECEPTION_207_MILES_AWAY)
+
+      const activity = await service.snapshot()
+
+      expect(activity.receivers).toBe(1)
+    })
+
+    it('ignores a receiver beyond 250 miles in a square it listens to', async () => {
+      const { feed, service } = serviceAt(A_GRID)
+      await service.snapshot()
+      feed.hear(A_RECEPTION_276_MILES_AWAY)
 
       const activity = await service.snapshot()
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Coordinates } from '@domain/coordinates'
 import { GridSquare } from '@domain/grid-square'
 import {
-  distanceKm,
+  distanceBetween,
   gridCenter,
   locatorCenter
 } from '@services/band-activity/maidenhead'
@@ -259,15 +259,15 @@ describe('locatorCenter', () => {
   })
 })
 
-describe('distanceKm', () => {
+describe('distanceBetween', () => {
   describe('between a point and itself', () => {
     it.each([
       { name: 'the origin', point: THE_ORIGIN },
       { name: 'Hartford', point: HARTFORD }
-    ])('returns exactly 0 for $name', ({ point }) => {
-      const distance = distanceKm(point, point)
+    ])('returns a distance of exactly 0 km for $name', ({ point }) => {
+      const distance = distanceBetween(point, point)
 
-      expect(distance).toBe(0)
+      expect(distance.km).toBe(0)
     })
   })
 
@@ -327,10 +327,10 @@ describe('distanceKm', () => {
         route: '170° east to 170° west, across the antimeridian',
         km: 2223.898532891174
       }
-    ])('returns $km km from $route', ({ from, to, km }) => {
-      const distance = distanceKm(from, to)
+    ])('returns a distance of $km km from $route', ({ from, to, km }) => {
+      const distance = distanceBetween(from, to)
 
-      expect(distance).toBeCloseTo(km, KM_PRECISION)
+      expect(distance.km).toBeCloseTo(km, KM_PRECISION)
     })
   })
 })

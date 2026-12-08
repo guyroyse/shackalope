@@ -1,6 +1,7 @@
 import { Coordinates } from '@domain/coordinates'
+import type { Distance } from '@domain/distance'
 
-import { distanceKm } from './maidenhead'
+import { distanceBetween } from './maidenhead'
 
 const LETTER_A = 'A'.charCodeAt(0)
 
@@ -13,12 +14,13 @@ const SQUARE_HEIGHT = 1
 /* every 4-character square with any part inside the circle; the broker
    filters by square, so this is the rough cut, and distances from each
    receiver's own locator make the exact one */
-export function squaresWithin(center: Coordinates, radiusKm: number): string[] {
+export function squaresWithin(center: Coordinates, radius: Distance): string[] {
   const squares: string[] = []
 
   for (let column = 0; column < SQUARES_ACROSS; column++) {
     for (let row = 0; row < SQUARES_DOWN; row++) {
-      if (distanceKm(center, nearestPoint(center, column, row)) <= radiusKm)
+      const nearest = nearestPoint(center, column, row)
+      if (distanceBetween(center, nearest).isAtMost(radius))
         squares.push(squareName(column, row))
     }
   }

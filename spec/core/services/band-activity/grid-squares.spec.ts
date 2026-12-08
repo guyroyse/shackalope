@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { Coordinates } from '@domain/coordinates'
+import { Distance } from '@domain/distance'
 import { squaresWithin } from '@services/band-activity/grid-squares'
 
 const MID_FN31 = Coordinates.of(41.5, -73)
@@ -16,7 +17,7 @@ const NEAR_THE_ANTIMERIDIAN = Coordinates.of(0, 179.5)
 const THE_ORIGIN = Coordinates.of(0, 0)
 
 /* the distances from MID_JJ00 to its square's north and east edges, as
-   distanceKm computes them */
+   distanceBetween computes them */
 const HALF_A_DEGREE_KM = 55.59746332227937
 const ONE_DEGREE_KM = 111.19492664455873
 
@@ -55,25 +56,9 @@ describe('squaresWithin (characterization)', () => {
         touching: ['AI09', 'AJ00']
       }
     ])('returns $touching for $place', ({ center, touching }) => {
-      const squares = squaresWithin(center, 0)
+      const squares = squaresWithin(center, Distance.km(0))
 
       expect(squares).toStrictEqual(touching)
-    })
-  })
-
-  describe('with a negative radius', () => {
-    it('returns no squares', () => {
-      const squares = squaresWithin(MID_FN31, -1)
-
-      expect(squares).toStrictEqual([])
-    })
-  })
-
-  describe('with a radius that is not a number', () => {
-    it('returns no squares', () => {
-      const squares = squaresWithin(MID_FN31, NaN)
-
-      expect(squares).toStrictEqual([])
     })
   })
 
@@ -107,7 +92,7 @@ describe('squaresWithin (characterization)', () => {
     ])(
       'returns the squares within $radiusKm km, column by column',
       ({ radiusKm, within }) => {
-        const squares = squaresWithin(MID_FN31, radiusKm)
+        const squares = squaresWithin(MID_FN31, Distance.km(radiusKm))
 
         expect(squares).toStrictEqual(within)
       }
@@ -132,7 +117,7 @@ describe('squaresWithin (characterization)', () => {
         within: ['IJ90', 'JI09', 'JJ00', 'JJ01', 'JJ10']
       }
     ])('returns $within for $edge', ({ radiusKm, within }) => {
-      const squares = squaresWithin(MID_JJ00, radiusKm)
+      const squares = squaresWithin(MID_JJ00, Distance.km(radiusKm))
 
       expect(squares).toStrictEqual(within)
     })
@@ -142,7 +127,7 @@ describe('squaresWithin (characterization)', () => {
      antimeridian (AI, AJ) are left out */
   describe('with a circle that crosses the antimeridian', () => {
     it('returns the squares on its own side only', () => {
-      const squares = squaresWithin(NEAR_THE_ANTIMERIDIAN, 200)
+      const squares = squaresWithin(NEAR_THE_ANTIMERIDIAN, Distance.km(200))
 
       expect(squares).toStrictEqual([
         'RI89',
@@ -157,7 +142,7 @@ describe('squaresWithin (characterization)', () => {
 
   describe('with a radius that covers the globe', () => {
     it('returns every square', () => {
-      const squares = squaresWithin(THE_ORIGIN, 20100)
+      const squares = squaresWithin(THE_ORIGIN, Distance.km(20100))
 
       expect(squares).toHaveLength(32400)
     })

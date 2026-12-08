@@ -7,12 +7,13 @@ import type {
 } from '@domain/band-activity'
 import { CONTINENTS } from '@domain/continent'
 import type { Coordinates } from '@domain/coordinates'
+import { Distance } from '@domain/distance'
 import type { GridSquare } from '@domain/grid-square'
 import type { Station } from '@domain/station'
 
 import { ActivityWindow } from './activity-window'
 import { squaresWithin } from './grid-squares'
-import { distanceKm, gridCenter, locatorCenter } from './maidenhead'
+import { distanceBetween, gridCenter, locatorCenter } from './maidenhead'
 
 export interface BandActivityMonitoringPort {
   snapshot(): Promise<BandActivity>
@@ -35,9 +36,7 @@ const WINDOW_MS = WINDOW_MINUTES * 60 * 1000
 
 /* near enough that receivers share our propagation, far enough for plenty
    of them; a fixed radius until views get settings of their own */
-const RADIUS_MILES = 250
-const KM_PER_MILE = 1.609344
-const RADIUS_KM = RADIUS_MILES * KM_PER_MILE
+const RADIUS = Distance.miles(250)
 
 /* with no one asking for a while, stop listening; a view polls far more
    often than this, so an open view keeps the feed alive */
@@ -103,11 +102,11 @@ export class BandActivityService implements BandActivityMonitoringPort {
     const center = gridCenter(grid)
 
     this.#window.clear()
-    this.#feed.connect(squaresWithin(center, RADIUS_KM), reception =>
+    this.#feed.connect(squaresWithin(center, RADIUS), reception =>
       this.#hear(reception)
     )
 
-    this.#area = { grid: name, radiusMiles: RADIUS_MILES }
+    this.#area = { grid: name, radiusMiles: RADIUS.miles }
     this.#center = center
     this.#listeningSince = now
   }
@@ -117,7 +116,7 @@ export class BandActivityService implements BandActivityMonitoringPort {
     const receiver = locatorCenter(reception.receiverGrid)
     if (receiver === null || this.#center === null) return
 
-    if (distanceKm(this.#center, receiver) <= RADIUS_KM)
+    if (distanceBetween(this.#center, receiver).isAtMost(RADIUS))
       this.#window.add(reception)
   }
 

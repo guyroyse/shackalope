@@ -1,6 +1,7 @@
 import type { GridSquare } from '@domain/grid-square'
 
 import { Coordinates } from '@domain/coordinates'
+import { Distance } from '@domain/distance'
 
 /* pairs alternate letters and digits: field (A–R), square (0–9), subsquare
    (a–x), extended square (0–9), and so on; 4 to 10 characters in practice */
@@ -22,7 +23,7 @@ export function locatorCenter(locator: string): Coordinates | null {
 }
 
 /* great-circle distance, by the haversine formula */
-export function distanceKm(from: Coordinates, to: Coordinates): number {
+export function distanceBetween(from: Coordinates, to: Coordinates): Distance {
   const latitudeChange = radians(to.latitude - from.latitude)
   const longitudeChange = radians(to.longitude - from.longitude)
 
@@ -32,7 +33,7 @@ export function distanceKm(from: Coordinates, to: Coordinates): number {
       Math.cos(radians(to.latitude)) *
       Math.sin(longitudeChange / 2) ** 2
 
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(haversine))
+  return Distance.km(2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(haversine)))
 }
 
 function centerOf(locator: string): Coordinates {
