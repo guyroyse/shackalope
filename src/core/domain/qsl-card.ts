@@ -12,17 +12,6 @@ export type Contact = {
   rst: string | null
 }
 
-export type ContactDetails = {
-  callsign: string
-  operatorName?: string
-  date?: string
-  time?: string
-  frequency?: number
-  band?: Band
-  mode: string
-  rst?: string
-}
-
 export type QSL_Card = {
   station: StationJSON
   contact: Contact

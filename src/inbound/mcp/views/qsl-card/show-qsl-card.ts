@@ -9,8 +9,8 @@ import { paragraph } from '@inbound/mcp/paragraph'
 import { STATION_SCHEMA } from '@inbound/mcp/station-schema'
 import { registerViewResource } from '@inbound/mcp/views/view-resource'
 import { QSL_CARD_VIEW_URI, qslImageURI } from '@views/uris'
-import { buildContact } from '@services/qsl-card/contact'
-import type { QSL_Card } from '@domain/qsl-card'
+import { Callsign } from '@domain/callsign'
+import type { Contact, QSL_Card } from '@domain/qsl-card'
 import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
 import type { StationManagementPort } from '@services/station/station-service'
 
@@ -40,6 +40,45 @@ const CARD_SCHEMA = z.object({
   image: CARD_IMAGE_SCHEMA.nullable()
 })
 
+const INPUT_SCHEMA = z.strictObject({
+  callsign: z.string().describe('Callsign of the station worked'),
+  operatorName: z
+    .string()
+    .optional()
+    .describe("The other operator's name, if known"),
+  date: z
+    .string()
+    .regex(ISO_DATE)
+    .optional()
+    .describe('UTC date of the contact, YYYY-MM-DD. Defaults to today.'),
+  time: z
+    .string()
+    .regex(UTC_TIME)
+    .optional()
+    .describe('UTC time of the contact, HH:MM. Defaults to now.'),
+  frequency: z
+    .number()
+    .positive()
+    .optional()
+    .describe('Frequency in MHz, e.g. 14.074'),
+  band: BAND_SCHEMA.optional().describe('Band, e.g. 20m'),
+  mode: z.string().describe('Mode, e.g. SSB, CW, FT8, FM'),
+  rst: z
+    .string()
+    .optional()
+    .describe('Signal report sent, e.g. 59 for phone or 599 for CW'),
+  remarks: z
+    .string()
+    .optional()
+    .describe('A short note for the card, e.g. "Tnx for the POTA QSO!"'),
+  image: z
+    .string()
+    .optional()
+    .describe('Name of a saved background image. Omit to pick automatically.')
+})
+
+type ContactArguments = Omit<z.infer<typeof INPUT_SCHEMA>, 'remarks' | 'image'>
+
 export function registerQSL_CardView(
   server: McpServer,
   cardImages: CardImageManagementPort,
@@ -51,55 +90,16 @@ export function registerQSL_CardView(
     {
       title: 'Show QSL Card',
       description: DESCRIPTION,
-      inputSchema: z.strictObject({
-        callsign: z.string().describe('Callsign of the station worked'),
-        operatorName: z
-          .string()
-          .optional()
-          .describe("The other operator's name, if known"),
-        date: z
-          .string()
-          .regex(ISO_DATE)
-          .optional()
-          .describe('UTC date of the contact, YYYY-MM-DD. Defaults to today.'),
-        time: z
-          .string()
-          .regex(UTC_TIME)
-          .optional()
-          .describe('UTC time of the contact, HH:MM. Defaults to now.'),
-        frequency: z
-          .number()
-          .positive()
-          .optional()
-          .describe('Frequency in MHz, e.g. 14.074'),
-        band: BAND_SCHEMA.optional().describe(
-          'Band, e.g. 20m. Worked out from frequency if omitted.'
-        ),
-        mode: z.string().describe('Mode, e.g. SSB, CW, FT8, FM'),
-        rst: z
-          .string()
-          .optional()
-          .describe('Signal report sent. Defaults to 59 (phone) or 599 (CW).'),
-        remarks: z
-          .string()
-          .optional()
-          .describe('A short note for the card, e.g. "Tnx for the POTA QSO!"'),
-        image: z
-          .string()
-          .optional()
-          .describe(
-            'Name of a saved background image. Omit to pick automatically.'
-          )
-      }),
+      inputSchema: INPUT_SCHEMA,
       outputSchema: CARD_SCHEMA,
       _meta: { ui: { resourceUri: QSL_CARD_VIEW_URI } }
     },
-    async ({ remarks, image, ...details }) => {
+    async ({ remarks, image, ...given }) => {
       const cardImage = await cardImages.choose(image ?? null)
 
       const card: QSL_Card = {
         station: (await station.get()).toJSON(),
-        contact: buildContact(details, new Date()),
+        contact: toContact(given, new Date()),
         remarks: remarks ?? null,
         image: cardImage && {
           name: cardImage.name,
@@ -120,4 +120,19 @@ export function registerQSL_CardView(
     title: 'QSL Card View',
     description: 'A QSL card confirming a contact'
   })
+}
+
+function toContact(given: ContactArguments, now: Date): Contact {
+  const timestamp = now.toISOString()
+
+  return {
+    callsign: Callsign.parse(given.callsign).toString(),
+    operatorName: given.operatorName ?? null,
+    date: given.date ?? timestamp.slice(0, 10),
+    time: given.time ?? timestamp.slice(11, 16),
+    frequency: given.frequency ?? null,
+    band: given.band ?? null,
+    mode: given.mode,
+    rst: given.rst ?? null
+  }
 }

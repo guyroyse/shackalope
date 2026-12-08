@@ -17,6 +17,7 @@ const SERVER_INFO = { name: 'qsl-card-view-spec', version: '1.0.0' }
 const CLIENT_INFO = { name: 'qsl-card-view-spec-host', version: '1.0.0' }
 
 const THE_CURRENT_TIME = new Date('2026-12-05T18:42:37.512Z')
+const JUST_BEFORE_MIDNIGHT = new Date('2026-12-31T23:59:59.999Z')
 
 const A_FULL_STATION = Station.of({
   callsign: Callsign.parse('W1AW'),
@@ -49,7 +50,7 @@ const A_FULL_CONTACT = {
   time: '23:59',
   frequency: 14.074,
   band: '20m',
-  mode: ' ft8 ',
+  mode: 'FT8',
   rst: '-10',
   remarks: 'Tnx for the POTA QSO!',
   image: 'Big Tower'
@@ -70,7 +71,7 @@ const THE_MINIMAL_CONTACT_JSON = {
   frequency: null,
   band: null,
   mode: 'SSB',
-  rst: '59'
+  rst: null
 }
 
 const A_MINIMAL_CARD = {
@@ -196,12 +197,12 @@ const THE_SHOW_QSL_CARD_TOOL = {
       },
       band: {
         ...A_BAND,
-        description: 'Band, e.g. 20m. Worked out from frequency if omitted.'
+        description: 'Band, e.g. 20m'
       },
       mode: { type: 'string', description: 'Mode, e.g. SSB, CW, FT8, FM' },
       rst: {
         type: 'string',
-        description: 'Signal report sent. Defaults to 59 (phone) or 599 (CW).'
+        description: 'Signal report sent, e.g. 59 for phone or 599 for CW'
       },
       remarks: {
         type: 'string',
@@ -357,7 +358,7 @@ describe('registerQSL_CardView', () => {
     })
 
     describe('with only a callsign and a phone mode', () => {
-      it('describes a card dated now, with a 59 report and the only image', async () => {
+      it('describes a card dated now, with no report and the only image', async () => {
         const host = await connectWithImages(ONE_IMAGE)
 
         const { content } = await showCard(host, A_MINIMAL_CONTACT)
@@ -365,7 +366,7 @@ describe('registerQSL_CardView', () => {
         expect(content).toEqual([
           {
             type: 'text',
-            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, SSB, RST 59. Card image: antenna.'
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, SSB. Card image: antenna.'
           }
         ])
       })
@@ -470,7 +471,7 @@ describe('registerQSL_CardView', () => {
         expect(content).toEqual([
           {
             type: 'text',
-            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, SSB, RST 59. No card image saved yet; save one with save_qsl_image.'
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, SSB. No card image saved yet; save one with save_qsl_image.'
           }
         ])
       })
@@ -566,21 +567,101 @@ describe('registerQSL_CardView', () => {
       })
     })
 
-    describe('with a CW contact', () => {
-      it('describes it with a 599 report', async () => {
+    describe('with a CW contact and no report', () => {
+      it('describes it without a report', async () => {
         const host = await connectWithImages(ONE_IMAGE)
 
         const { content } = await showCard(host, {
           callsign: 'N0XYZ',
-          mode: 'cw'
+          mode: 'CW'
         })
 
         expect(content).toEqual([
           {
             type: 'text',
-            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, CW, RST 599. Card image: antenna.'
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, CW. Card image: antenna.'
           }
         ])
+      })
+    })
+
+    describe('with a mode that is padded and lowercase', () => {
+      it('returns the card with the mode as given', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { structuredContent } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          mode: ' ft8 '
+        })
+
+        expect(structuredContent).toEqual({
+          ...A_MINIMAL_CARD,
+          contact: { ...THE_MINIMAL_CONTACT_JSON, mode: ' ft8 ' }
+        })
+      })
+    })
+
+    describe('with an empty mode', () => {
+      it('returns the card with the mode empty', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { structuredContent } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          mode: ''
+        })
+
+        expect(structuredContent).toEqual({
+          ...A_MINIMAL_CARD,
+          contact: { ...THE_MINIMAL_CONTACT_JSON, mode: '' }
+        })
+      })
+    })
+
+    describe('with a report that is padded and lowercase', () => {
+      it('returns the card with the report as given', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { structuredContent } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          rst: ' 5nn '
+        })
+
+        expect(structuredContent).toEqual({
+          ...A_MINIMAL_CARD,
+          contact: { ...THE_MINIMAL_CONTACT_JSON, rst: ' 5nn ' }
+        })
+      })
+    })
+
+    describe('with an empty report', () => {
+      it('returns the card with the report empty', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { structuredContent } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          rst: ''
+        })
+
+        expect(structuredContent).toEqual({
+          ...A_MINIMAL_CARD,
+          contact: { ...THE_MINIMAL_CONTACT_JSON, rst: '' }
+        })
+      })
+    })
+
+    describe('with an empty operator name', () => {
+      it('returns the card with the operator name empty', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { structuredContent } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          operatorName: ''
+        })
+
+        expect(structuredContent).toEqual({
+          ...A_MINIMAL_CARD,
+          contact: { ...THE_MINIMAL_CONTACT_JSON, operatorName: '' }
+        })
       })
     })
 
@@ -602,8 +683,8 @@ describe('registerQSL_CardView', () => {
       })
     })
 
-    describe('with a frequency and no band', () => {
-      it('describes it with the band worked out from the frequency', async () => {
+    describe('with a frequency in a band and no band', () => {
+      it('describes it with the frequency alone', async () => {
         const host = await connectWithImages(ONE_IMAGE)
 
         const { content } = await showCard(host, {
@@ -614,27 +695,44 @@ describe('registerQSL_CardView', () => {
         expect(content).toEqual([
           {
             type: 'text',
-            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, 7.2 MHz (40m), SSB, RST 59. Card image: antenna.'
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, 7.2 MHz, SSB. Card image: antenna.'
           }
         ])
       })
-    })
 
-    describe('with a frequency outside every band', () => {
-      it('describes it with the frequency alone', async () => {
+      it('returns the card with a null band', async () => {
         const host = await connectWithImages(ONE_IMAGE)
 
-        const { content } = await showCard(host, {
+        const { structuredContent } = await showCard(host, {
           ...A_MINIMAL_CONTACT,
-          frequency: 15
+          frequency: 7.2
         })
 
-        expect(content).toEqual([
-          {
-            type: 'text',
-            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, 15 MHz, SSB, RST 59. Card image: antenna.'
+        expect(structuredContent).toEqual({
+          ...A_MINIMAL_CARD,
+          contact: { ...THE_MINIMAL_CONTACT_JSON, frequency: 7.2 }
+        })
+      })
+    })
+
+    describe('with a band and a frequency in another band', () => {
+      it('returns the card with both as given', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { structuredContent } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          frequency: 7.074,
+          band: '20m'
+        })
+
+        expect(structuredContent).toEqual({
+          ...A_MINIMAL_CARD,
+          contact: {
+            ...THE_MINIMAL_CONTACT_JSON,
+            frequency: 7.074,
+            band: '20m'
           }
-        ])
+        })
       })
     })
 
@@ -652,7 +750,7 @@ describe('registerQSL_CardView', () => {
         expect(content).toEqual([
           {
             type: 'text',
-            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, (40m), SSB, RST 59. Card image: antenna.'
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 18:42 UTC, (40m), SSB. Card image: antenna.'
           }
         ])
       })
@@ -738,6 +836,72 @@ describe('registerQSL_CardView', () => {
       })
     })
 
+    describe('with a date and no time', () => {
+      it('returns the card with the given date and the current UTC time', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { structuredContent } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          date: '2026-11-30'
+        })
+
+        expect(structuredContent).toEqual({
+          ...A_MINIMAL_CARD,
+          contact: { ...THE_MINIMAL_CONTACT_JSON, date: '2026-11-30' }
+        })
+      })
+    })
+
+    describe('with a time and no date', () => {
+      it('returns the card with the current UTC date and the given time', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { structuredContent } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          time: '07:15'
+        })
+
+        expect(structuredContent).toEqual({
+          ...A_MINIMAL_CARD,
+          contact: { ...THE_MINIMAL_CONTACT_JSON, time: '07:15' }
+        })
+      })
+    })
+
+    describe('with the clock just before midnight UTC', () => {
+      it('dates the card from the clock in UTC, cut to the minute, not rounded', async () => {
+        vi.setSystemTime(JUST_BEFORE_MIDNIGHT)
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { structuredContent } = await showCard(host, A_MINIMAL_CONTACT)
+
+        expect(structuredContent).toEqual({
+          ...A_MINIMAL_CARD,
+          contact: {
+            ...THE_MINIMAL_CONTACT_JSON,
+            date: '2026-12-31',
+            time: '23:59'
+          }
+        })
+      })
+    })
+
+    describe('with a callsign that is padded and lowercase', () => {
+      it('returns the card with the callsign normalized', async () => {
+        const host = await connectWithImages(ONE_IMAGE)
+
+        const { structuredContent } = await showCard(host, {
+          ...A_MINIMAL_CONTACT,
+          callsign: ' ve3/n0xyz/p '
+        })
+
+        expect(structuredContent).toEqual({
+          ...A_MINIMAL_CARD,
+          contact: { ...THE_MINIMAL_CONTACT_JSON, callsign: 'VE3/N0XYZ/P' }
+        })
+      })
+    })
+
     describe('with the last minute of the day', () => {
       it('accepts it', async () => {
         const host = await connectWithImages(ONE_IMAGE)
@@ -750,7 +914,7 @@ describe('registerQSL_CardView', () => {
         expect(content).toEqual([
           {
             type: 'text',
-            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 23:59 UTC, SSB, RST 59. Card image: antenna.'
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 23:59 UTC, SSB. Card image: antenna.'
           }
         ])
       })
@@ -768,7 +932,7 @@ describe('registerQSL_CardView', () => {
         expect(content).toEqual([
           {
             type: 'text',
-            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 00:00 UTC, SSB, RST 59. Card image: antenna.'
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 00:00 UTC, SSB. Card image: antenna.'
           }
         ])
       })
@@ -786,7 +950,7 @@ describe('registerQSL_CardView', () => {
         expect(content).toEqual([
           {
             type: 'text',
-            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 19:30 UTC, SSB, RST 59. Card image: antenna.'
+            text: 'QSL card from W1AW to N0XYZ: 2026-12-05 19:30 UTC, SSB. Card image: antenna.'
           }
         ])
       })
