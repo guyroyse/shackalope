@@ -1,7 +1,10 @@
+import { nodent } from '@inbound/mcp/nodent'
 import type { ActivityCell, BandActivity } from '@domain/band-activity'
 
-const NO_GRID = `No band activity: the station has no Maidenhead grid, so \
-there's nowhere to listen from. Set one with set_station.`
+const NO_GRID = nodent`
+  No band activity: the station has no Maidenhead grid, so there's nowhere to
+  listen from. Set one with set_station.
+`
 
 export function summarizeBandActivity(activity: BandActivity): string {
   const { area, windowMinutes, receivers, bands, cells } = activity
