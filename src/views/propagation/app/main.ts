@@ -6,7 +6,7 @@ import { isBandActivity, isBandConditions } from '@views/shared/guards'
 import { connectViewApp, createViewApp } from '@views/shared/view-app'
 import type { BandActivity } from '@domain/band-activity'
 import type { BandConditions } from '@domain/band-conditions'
-import type { Propagation } from '@domain/propagation'
+import type { Propagation } from '@inbound/mcp/views/propagation/propagation-schema'
 
 import {
   activitySignature,
@@ -106,7 +106,7 @@ async function tellModel() {
   toldModel = { at: Date.now(), signature: activitySignature(activity) }
   await app.updateModelContext({
     content: [
-      { type: 'text', text: summarizePropagation({ conditions, activity }) }
+      { type: 'text', text: summarizePropagation(conditions, activity) }
     ]
   })
 }

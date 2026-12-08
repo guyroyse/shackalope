@@ -58,12 +58,10 @@ const BAND_ACTIVITY_WITHOUT_A_GRID: BandActivity = {
 describe('summarizePropagation (characterization)', () => {
   describe('with band conditions and band activity', () => {
     it('gives the conditions, a blank line, then the activity', () => {
-      const propagation = {
-        conditions: SOME_BAND_CONDITIONS,
-        activity: SOME_BAND_ACTIVITY
-      }
-
-      const summary = summarizePropagation(propagation)
+      const summary = summarizePropagation(
+        SOME_BAND_CONDITIONS,
+        SOME_BAND_ACTIVITY
+      )
 
       expect(summary.split('\n')).toStrictEqual([
         'Band conditions from HamQSL, updated 04 Dec 2026 1200 GMT',
@@ -86,12 +84,10 @@ describe('summarizePropagation (characterization)', () => {
 
   describe('with band activity that has no grid', () => {
     it('ends with the note that there is no grid', () => {
-      const propagation = {
-        conditions: SOME_BAND_CONDITIONS,
-        activity: BAND_ACTIVITY_WITHOUT_A_GRID
-      }
-
-      const summary = summarizePropagation(propagation)
+      const summary = summarizePropagation(
+        SOME_BAND_CONDITIONS,
+        BAND_ACTIVITY_WITHOUT_A_GRID
+      )
 
       expect(summary.split('\n').slice(9)).toStrictEqual([
         '',

@@ -2,15 +2,13 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 import { z } from 'zod'
 
-import { BandActivitySchema } from '@inbound/mcp/band-activity/band-activity-schema'
-import { BandConditionsSchema } from '@inbound/mcp/band-conditions/band-conditions-schema'
 import { nodent } from '@inbound/mcp/nodent'
 import { registerViewResource } from '@inbound/mcp/views/view-resource'
 import { PROPAGATION_VIEW_URI } from '@views/uris'
+import { PropagationSchema } from './propagation-schema'
 import { summarizePropagation } from './propagation-summary'
 import type { BandActivityMonitoringPort } from '@services/band-activity/band-activity-service'
 import type { BandConditionsReportingPort } from '@services/band-conditions/band-conditions-service'
-import type { Propagation } from '@domain/propagation'
 
 const DESCRIPTION = nodent`
   Shows the user a compact propagation panel: the key solar-terrestrial
@@ -21,11 +19,6 @@ const DESCRIPTION = nodent`
   discuss it. For the full detail, use show_band_conditions or
   show_band_activity instead.
 `
-
-const PropagationSchema = z.object({
-  conditions: BandConditionsSchema,
-  activity: BandActivitySchema
-})
 
 export function registerPropagationView(
   server: McpServer,
@@ -48,11 +41,11 @@ export function registerPropagationView(
         bandConditions.get(),
         bandActivity.snapshot()
       ])
-      const propagation: Propagation = { conditions, activity }
-
       return {
-        content: [{ type: 'text', text: summarizePropagation(propagation) }],
-        structuredContent: propagation
+        content: [
+          { type: 'text', text: summarizePropagation(conditions, activity) }
+        ],
+        structuredContent: { conditions, activity }
       }
     }
   )
