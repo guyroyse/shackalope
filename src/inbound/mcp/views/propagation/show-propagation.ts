@@ -2,8 +2,8 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 import { z } from 'zod'
 
-import { BAND_ACTIVITY_SCHEMA } from '@inbound/mcp/band-activity/band-activity-schema'
-import { BAND_CONDITIONS_SCHEMA } from '@inbound/mcp/band-conditions/band-conditions-schema'
+import { BandActivitySchema } from '@inbound/mcp/band-activity/band-activity-schema'
+import { BandConditionsSchema } from '@inbound/mcp/band-conditions/band-conditions-schema'
 import { nodent } from '@inbound/mcp/nodent'
 import { registerViewResource } from '@inbound/mcp/views/view-resource'
 import { PROPAGATION_VIEW_URI } from '@views/uris'
@@ -22,9 +22,9 @@ const DESCRIPTION = nodent`
   show_band_activity instead.
 `
 
-const PROPAGATION_SCHEMA = z.object({
-  conditions: BAND_CONDITIONS_SCHEMA,
-  activity: BAND_ACTIVITY_SCHEMA
+const PropagationSchema = z.object({
+  conditions: BandConditionsSchema,
+  activity: BandActivitySchema
 })
 
 export function registerPropagationView(
@@ -39,7 +39,7 @@ export function registerPropagationView(
       title: 'Show Propagation',
       description: DESCRIPTION,
       inputSchema: z.strictObject({}),
-      outputSchema: PROPAGATION_SCHEMA,
+      outputSchema: PropagationSchema,
       annotations: { readOnlyHint: true, openWorldHint: true },
       _meta: { ui: { resourceUri: PROPAGATION_VIEW_URI } }
     },

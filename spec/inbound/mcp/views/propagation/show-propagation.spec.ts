@@ -182,7 +182,6 @@ const THE_PROPAGATION_VIEW_RESOURCE = {
 }
 
 const NULLABLE_NUMBER = { type: ['number', 'null'] }
-const NULLABLE_STRING = { type: ['string', 'null'] }
 const A_STRING = { type: 'string' }
 const A_BAND = { type: 'string', enum: [...BANDS] }
 
@@ -195,17 +194,41 @@ const THE_BAND_CONDITIONS_OBJECT_SCHEMA = {
   type: 'object',
   properties: {
     source: A_STRING,
-    updated: NULLABLE_STRING,
+    updated: {
+      type: ['string', 'null'],
+      description: 'When HamQSL last updated the data, as an ISO 8601 time'
+    },
     solar: {
       type: 'object',
       properties: {
-        solarFlux: NULLABLE_NUMBER,
-        sunspots: NULLABLE_NUMBER,
-        aIndex: NULLABLE_NUMBER,
-        kIndex: NULLABLE_NUMBER,
-        xray: NULLABLE_STRING,
-        solarWind: NULLABLE_NUMBER,
-        magneticField: NULLABLE_NUMBER,
+        solarFlux: {
+          type: ['number', 'null'],
+          description:
+            'Solar flux index (SFI); higher favors the upper HF bands'
+        },
+        sunspots: { type: ['number', 'null'], description: 'Sunspot number' },
+        aIndex: {
+          type: ['number', 'null'],
+          description: "Planetary A index, the day's geomagnetic activity"
+        },
+        kIndex: {
+          type: ['number', 'null'],
+          description:
+            'Planetary K index, 0 to 9; 5 or more is a geomagnetic storm'
+        },
+        xray: {
+          type: ['string', 'null'],
+          description: 'X-ray flux class, e.g. C1.4; M and X mean flares'
+        },
+        solarWind: {
+          type: ['number', 'null'],
+          description: 'Solar wind speed in km/s'
+        },
+        magneticField: {
+          type: ['number', 'null'],
+          description:
+            'Bz in nT; negative (southward) favors geomagnetic storms'
+        },
         protonFlux: NULLABLE_NUMBER,
         electronFlux: NULLABLE_NUMBER,
         aurora: NULLABLE_NUMBER
@@ -224,14 +247,24 @@ const THE_BAND_CONDITIONS_OBJECT_SCHEMA = {
       ],
       additionalProperties: false
     },
-    geomagneticField: NULLABLE_STRING,
-    signalNoise: NULLABLE_STRING,
+    geomagneticField: {
+      type: ['string', 'null'],
+      description:
+        'From Very quiet through Unsettled and Active to Severe storm'
+    },
+    signalNoise: {
+      type: ['string', 'null'],
+      description: 'Expected band noise as S-meter units, e.g. S1-S2'
+    },
     hf: {
       type: 'array',
       items: {
         type: 'object',
         properties: {
-          bands: A_STRING,
+          bands: {
+            type: 'string',
+            description: 'A pair of HF bands rated together, e.g. 80m-40m'
+          },
           day: A_BAND_RATING,
           night: A_BAND_RATING
         },
@@ -244,9 +277,18 @@ const THE_BAND_CONDITIONS_OBJECT_SCHEMA = {
       items: {
         type: 'object',
         properties: {
-          phenomenon: A_STRING,
-          location: A_STRING,
-          status: A_STRING
+          phenomenon: {
+            type: 'string',
+            description: 'A VHF propagation mode, e.g. E-skip'
+          },
+          location: {
+            type: 'string',
+            description: 'Where it applies, e.g. Europe'
+          },
+          status: {
+            type: 'string',
+            description: 'What it is doing now, e.g. Band Closed'
+          }
         },
         required: ['phenomenon', 'location', 'status'],
         additionalProperties: false
@@ -276,45 +318,89 @@ const THE_BAND_ACTIVITY_OBJECT_SCHEMA = {
   type: 'object',
   properties: {
     source: A_STRING,
-    updated: A_STRING,
-    windowMinutes: A_NUMBER,
+    updated: {
+      type: 'string',
+      description: 'When this was taken, as an ISO 8601 time'
+    },
+    windowMinutes: {
+      type: 'number',
+      description: 'Minutes of reports the counts cover'
+    },
     area: {
       anyOf: [
         {
           type: 'object',
-          properties: { grid: A_STRING, radiusMiles: A_NUMBER },
+          properties: {
+            grid: {
+              type: 'string',
+              description: "The station's grid, the center of the area"
+            },
+            radiusMiles: A_NUMBER
+          },
           required: ['grid', 'radiusMiles'],
           additionalProperties: false
         },
         { type: 'null' }
-      ]
+      ],
+      description:
+        'Where receivers count as near; null until the station has a grid'
     },
     feed: {
       anyOf: [
         { type: 'string', enum: ['connecting', 'connected', 'reconnecting'] },
         { type: 'null' }
-      ]
+      ],
+      description: 'The PSKReporter connection; null when not listening'
     },
-    listeningSince: NULLABLE_STRING,
-    receivers: A_NUMBER,
-    bands: { type: 'array', items: A_BAND },
+    listeningSince: {
+      type: ['string', 'null'],
+      description:
+        'When listening began, as an ISO 8601 time; null when not listening'
+    },
+    receivers: {
+      type: 'number',
+      description: 'Receivers in the area that reported in the window'
+    },
+    bands: {
+      type: 'array',
+      items: A_BAND,
+      description: 'Every band watched, quiet ones too'
+    },
     continents: { type: 'array', items: A_CONTINENT },
     cells: {
       type: 'array',
+      description: 'One per band and continent heard; a missing pair was quiet',
       items: {
         type: 'object',
         properties: {
           band: A_BAND,
-          continent: A_CONTINENT,
-          reports: A_NUMBER,
-          stations: A_NUMBER,
+          continent: { ...A_CONTINENT, description: "The sender's continent" },
+          reports: {
+            type: 'number',
+            description: 'Reception reports in the window'
+          },
+          stations: { type: 'number', description: 'Distinct senders heard' },
           strongest: {
             type: 'object',
-            properties: { callsign: A_STRING, grid: A_STRING, snr: A_NUMBER },
+            properties: {
+              callsign: A_STRING,
+              grid: {
+                type: 'string',
+                description: "The sender's Maidenhead grid"
+              },
+              snr: {
+                type: 'number',
+                description: 'Signal-to-noise ratio in dB'
+              }
+            },
             required: ['callsign', 'grid', 'snr'],
-            additionalProperties: false
+            additionalProperties: false,
+            description: 'The best-heard sender'
           },
-          lastHeard: A_STRING
+          lastHeard: {
+            type: 'string',
+            description: 'When the last report came in, as an ISO 8601 time'
+          }
         },
         required: [
           'band',

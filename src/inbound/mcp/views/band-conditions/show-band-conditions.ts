@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 import { z } from 'zod'
 
-import { BAND_CONDITIONS_SCHEMA } from '@inbound/mcp/band-conditions/band-conditions-schema'
+import { BandConditionsSchema } from '@inbound/mcp/band-conditions/band-conditions-schema'
 import { summarizeBandConditions } from '@inbound/mcp/band-conditions/band-conditions-summary'
 import { nodent } from '@inbound/mcp/nodent'
 import { registerViewResource } from '@inbound/mcp/views/view-resource'
@@ -27,7 +27,7 @@ export function registerBandConditionsView(
       title: 'Show Band Conditions',
       description: DESCRIPTION,
       inputSchema: z.strictObject({}),
-      outputSchema: BAND_CONDITIONS_SCHEMA,
+      outputSchema: BandConditionsSchema,
       annotations: { readOnlyHint: true, openWorldHint: true },
       _meta: { ui: { resourceUri: BAND_CONDITIONS_VIEW_URI } }
     },

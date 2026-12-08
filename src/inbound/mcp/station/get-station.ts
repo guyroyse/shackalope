@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { nodent } from '@inbound/mcp/nodent'
 import { STATION_URI } from '@views/uris'
 import { describeStation } from './station-description'
-import { STATION_SCHEMA } from './station-schema'
+import { StationSchema } from './station-schema'
 import type { StationManagementPort } from '@services/station/station-service'
 
 const MIME_TYPE = 'application/json'
@@ -24,7 +24,7 @@ export function registerGetStationTool(
       title: 'Get Station',
       description: DESCRIPTION,
       inputSchema: z.strictObject({}),
-      outputSchema: STATION_SCHEMA,
+      outputSchema: StationSchema,
       annotations: { readOnlyHint: true }
     },
     async () => {

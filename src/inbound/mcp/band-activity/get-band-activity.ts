@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { nodent } from '@inbound/mcp/nodent'
 import { BAND_ACTIVITY_URI } from '@views/uris'
-import { BAND_ACTIVITY_SCHEMA } from './band-activity-schema'
+import { BandActivitySchema } from './band-activity-schema'
 import { summarizeBandActivity } from './band-activity-summary'
 import type { BandActivityMonitoringPort } from '@services/band-activity/band-activity-service'
 
@@ -31,7 +31,7 @@ export function registerGetBandActivityTool(
       title: 'Get Band Activity',
       description: DESCRIPTION,
       inputSchema: z.strictObject({}),
-      outputSchema: BAND_ACTIVITY_SCHEMA,
+      outputSchema: BandActivitySchema,
       annotations: { readOnlyHint: true, openWorldHint: true }
     },
     async () => {

@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { nodent } from '@inbound/mcp/nodent'
 import { STATION_URI } from '@views/uris'
 import { describeStation } from './station-description'
-import { STATION_SCHEMA } from './station-schema'
+import { StationSchema } from './station-schema'
 import type { StationManagementPort } from '@services/station/station-service'
 
 const MIME_TYPE = 'application/json'
@@ -35,7 +35,7 @@ export function registerSetStationTool(
           .optional()
           .describe('Maidenhead grid locator, e.g. EN80 or EN80ab')
       }),
-      outputSchema: STATION_SCHEMA,
+      outputSchema: StationSchema,
       annotations: { idempotentHint: true }
     },
     async update => {

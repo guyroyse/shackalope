@@ -104,7 +104,16 @@ const THE_SAVE_QSL_IMAGE_TOOL = {
   outputSchema: {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     type: 'object',
-    properties: { name: { type: 'string' }, uri: { type: 'string' } },
+    properties: {
+      name: {
+        type: 'string',
+        description: "What to pass as show_qsl_card's image argument"
+      },
+      uri: {
+        type: 'string',
+        description: 'The qsl-image resource holding the image'
+      }
+    },
     required: ['name', 'uri'],
     additionalProperties: false
   }

@@ -73,7 +73,6 @@ const SOME_EMPTY_BAND_CONDITIONS: BandConditions = {
 const A_FETCH_ERROR = new Error('HamQSL responded 503 Service Unavailable')
 
 const NULLABLE_NUMBER = { type: ['number', 'null'] }
-const NULLABLE_STRING = { type: ['string', 'null'] }
 const A_STRING = { type: 'string' }
 
 const A_BAND_RATING = {
@@ -86,17 +85,41 @@ const THE_BAND_CONDITIONS_JSON_SCHEMA = {
   type: 'object',
   properties: {
     source: A_STRING,
-    updated: NULLABLE_STRING,
+    updated: {
+      type: ['string', 'null'],
+      description: 'When HamQSL last updated the data, as an ISO 8601 time'
+    },
     solar: {
       type: 'object',
       properties: {
-        solarFlux: NULLABLE_NUMBER,
-        sunspots: NULLABLE_NUMBER,
-        aIndex: NULLABLE_NUMBER,
-        kIndex: NULLABLE_NUMBER,
-        xray: NULLABLE_STRING,
-        solarWind: NULLABLE_NUMBER,
-        magneticField: NULLABLE_NUMBER,
+        solarFlux: {
+          type: ['number', 'null'],
+          description:
+            'Solar flux index (SFI); higher favors the upper HF bands'
+        },
+        sunspots: { type: ['number', 'null'], description: 'Sunspot number' },
+        aIndex: {
+          type: ['number', 'null'],
+          description: "Planetary A index, the day's geomagnetic activity"
+        },
+        kIndex: {
+          type: ['number', 'null'],
+          description:
+            'Planetary K index, 0 to 9; 5 or more is a geomagnetic storm'
+        },
+        xray: {
+          type: ['string', 'null'],
+          description: 'X-ray flux class, e.g. C1.4; M and X mean flares'
+        },
+        solarWind: {
+          type: ['number', 'null'],
+          description: 'Solar wind speed in km/s'
+        },
+        magneticField: {
+          type: ['number', 'null'],
+          description:
+            'Bz in nT; negative (southward) favors geomagnetic storms'
+        },
         protonFlux: NULLABLE_NUMBER,
         electronFlux: NULLABLE_NUMBER,
         aurora: NULLABLE_NUMBER
@@ -115,14 +138,24 @@ const THE_BAND_CONDITIONS_JSON_SCHEMA = {
       ],
       additionalProperties: false
     },
-    geomagneticField: NULLABLE_STRING,
-    signalNoise: NULLABLE_STRING,
+    geomagneticField: {
+      type: ['string', 'null'],
+      description:
+        'From Very quiet through Unsettled and Active to Severe storm'
+    },
+    signalNoise: {
+      type: ['string', 'null'],
+      description: 'Expected band noise as S-meter units, e.g. S1-S2'
+    },
     hf: {
       type: 'array',
       items: {
         type: 'object',
         properties: {
-          bands: A_STRING,
+          bands: {
+            type: 'string',
+            description: 'A pair of HF bands rated together, e.g. 80m-40m'
+          },
           day: A_BAND_RATING,
           night: A_BAND_RATING
         },
@@ -135,9 +168,18 @@ const THE_BAND_CONDITIONS_JSON_SCHEMA = {
       items: {
         type: 'object',
         properties: {
-          phenomenon: A_STRING,
-          location: A_STRING,
-          status: A_STRING
+          phenomenon: {
+            type: 'string',
+            description: 'A VHF propagation mode, e.g. E-skip'
+          },
+          location: {
+            type: 'string',
+            description: 'Where it applies, e.g. Europe'
+          },
+          status: {
+            type: 'string',
+            description: 'What it is doing now, e.g. Band Closed'
+          }
         },
         required: ['phenomenon', 'location', 'status'],
         additionalProperties: false

@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { nodent } from '@inbound/mcp/nodent'
 import { qslImageURI } from '@views/uris'
-import { CARD_IMAGE_SCHEMA } from './card-image-schema'
+import { CardImageSchema } from './card-image-schema'
 import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
 
 const DESCRIPTION = nodent`
@@ -33,7 +33,7 @@ export function registerSaveQSL_ImageTool(
             message: 'provide exactly one of url or data'
           }
         ),
-      outputSchema: CARD_IMAGE_SCHEMA
+      outputSchema: CardImageSchema
     },
     async ({ name, url, data }) => {
       const source = url !== undefined ? { url } : { data: data! }

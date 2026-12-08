@@ -116,8 +116,14 @@ const THE_CARD_JSON_SCHEMA = {
       properties: {
         callsign: { type: 'string' },
         operatorName: NULLABLE_STRING,
-        qth: NULLABLE_STRING,
-        grid: NULLABLE_STRING
+        qth: {
+          type: ['string', 'null'],
+          description: "The station's location, e.g. a town"
+        },
+        grid: {
+          type: ['string', 'null'],
+          description: 'Maidenhead grid locator, e.g. FN31pr'
+        }
       },
       required: ['callsign', 'operatorName', 'qth', 'grid'],
       additionalProperties: false
@@ -151,7 +157,16 @@ const THE_CARD_JSON_SCHEMA = {
       anyOf: [
         {
           type: 'object',
-          properties: { name: { type: 'string' }, uri: { type: 'string' } },
+          properties: {
+            name: {
+              type: 'string',
+              description: "What to pass as show_qsl_card's image argument"
+            },
+            uri: {
+              type: 'string',
+              description: 'The qsl-image resource holding the image'
+            }
+          },
           required: ['name', 'uri'],
           additionalProperties: false
         },

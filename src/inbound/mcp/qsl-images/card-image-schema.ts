@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const CARD_IMAGE_SCHEMA = z.object({
-  name: z.string(),
-  uri: z.string()
+export const CardImageSchema = z.object({
+  name: z.string().describe("What to pass as show_qsl_card's image argument"),
+  uri: z.string().describe('The qsl-image resource holding the image')
 })

@@ -2,10 +2,10 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 import { z } from 'zod'
 
-import { BAND_SCHEMA } from '@inbound/mcp/band-schema'
-import { CARD_IMAGE_SCHEMA } from '@inbound/mcp/qsl-images/card-image-schema'
+import { BandSchema } from '@inbound/mcp/band-schema'
+import { CardImageSchema } from '@inbound/mcp/qsl-images/card-image-schema'
 import { nodent } from '@inbound/mcp/nodent'
-import { STATION_SCHEMA } from '@inbound/mcp/station/station-schema'
+import { StationSchema } from '@inbound/mcp/station/station-schema'
 import { registerViewResource } from '@inbound/mcp/views/view-resource'
 import { QSL_CARD_VIEW_URI, qslImageURI } from '@views/uris'
 import { Callsign } from '@domain/callsign'
@@ -24,25 +24,25 @@ const DESCRIPTION = nodent`
   saved, or a random one if several are saved.
 `
 
-const CONTACT_SCHEMA = z.object({
+const ContactSchema = z.object({
   callsign: z.string(),
   operatorName: z.string().nullable(),
   date: z.string(),
   time: z.string(),
   frequency: z.number().nullable(),
-  band: BAND_SCHEMA.nullable(),
+  band: BandSchema.nullable(),
   mode: z.string(),
   rst: z.string().nullable()
 })
 
-const CARD_SCHEMA = z.object({
-  station: STATION_SCHEMA,
-  contact: CONTACT_SCHEMA,
+const CardSchema = z.object({
+  station: StationSchema,
+  contact: ContactSchema,
   remarks: z.string().nullable(),
-  image: CARD_IMAGE_SCHEMA.nullable()
+  image: CardImageSchema.nullable()
 })
 
-const INPUT_SCHEMA = z.strictObject({
+const InputSchema = z.strictObject({
   callsign: z.string().describe('Callsign of the station worked'),
   operatorName: z
     .string()
@@ -63,7 +63,7 @@ const INPUT_SCHEMA = z.strictObject({
     .positive()
     .optional()
     .describe('Frequency in MHz, e.g. 14.074'),
-  band: BAND_SCHEMA.optional().describe('Band, e.g. 20m'),
+  band: BandSchema.optional().describe('Band, e.g. 20m'),
   mode: z.string().describe('Mode, e.g. SSB, CW, FT8, FM'),
   rst: z
     .string()
@@ -79,7 +79,7 @@ const INPUT_SCHEMA = z.strictObject({
     .describe('Name of a saved background image. Omit to pick automatically.')
 })
 
-type ContactArguments = Omit<z.infer<typeof INPUT_SCHEMA>, 'remarks' | 'image'>
+type ContactArguments = Omit<z.infer<typeof InputSchema>, 'remarks' | 'image'>
 
 export function registerQSL_CardView(
   server: McpServer,
@@ -92,8 +92,8 @@ export function registerQSL_CardView(
     {
       title: 'Show QSL Card',
       description: DESCRIPTION,
-      inputSchema: INPUT_SCHEMA,
-      outputSchema: CARD_SCHEMA,
+      inputSchema: InputSchema,
+      outputSchema: CardSchema,
       _meta: { ui: { resourceUri: QSL_CARD_VIEW_URI } }
     },
     async ({ remarks, image, ...given }) => {

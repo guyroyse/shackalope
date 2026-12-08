@@ -123,7 +123,6 @@ const THE_BAND_ACTIVITY_VIEW_RESOURCE = {
 const A_NUMBER = { type: 'number' }
 const A_STRING = { type: 'string' }
 const A_BAND = { type: 'string', enum: [...BANDS] }
-const NULLABLE_STRING = { type: ['string', 'null'] }
 
 const A_CONTINENT = {
   type: 'string',
@@ -135,45 +134,89 @@ const THE_BAND_ACTIVITY_JSON_SCHEMA = {
   type: 'object',
   properties: {
     source: A_STRING,
-    updated: A_STRING,
-    windowMinutes: A_NUMBER,
+    updated: {
+      type: 'string',
+      description: 'When this was taken, as an ISO 8601 time'
+    },
+    windowMinutes: {
+      type: 'number',
+      description: 'Minutes of reports the counts cover'
+    },
     area: {
       anyOf: [
         {
           type: 'object',
-          properties: { grid: A_STRING, radiusMiles: A_NUMBER },
+          properties: {
+            grid: {
+              type: 'string',
+              description: "The station's grid, the center of the area"
+            },
+            radiusMiles: A_NUMBER
+          },
           required: ['grid', 'radiusMiles'],
           additionalProperties: false
         },
         { type: 'null' }
-      ]
+      ],
+      description:
+        'Where receivers count as near; null until the station has a grid'
     },
     feed: {
       anyOf: [
         { type: 'string', enum: ['connecting', 'connected', 'reconnecting'] },
         { type: 'null' }
-      ]
+      ],
+      description: 'The PSKReporter connection; null when not listening'
     },
-    listeningSince: NULLABLE_STRING,
-    receivers: A_NUMBER,
-    bands: { type: 'array', items: A_BAND },
+    listeningSince: {
+      type: ['string', 'null'],
+      description:
+        'When listening began, as an ISO 8601 time; null when not listening'
+    },
+    receivers: {
+      type: 'number',
+      description: 'Receivers in the area that reported in the window'
+    },
+    bands: {
+      type: 'array',
+      items: A_BAND,
+      description: 'Every band watched, quiet ones too'
+    },
     continents: { type: 'array', items: A_CONTINENT },
     cells: {
       type: 'array',
+      description: 'One per band and continent heard; a missing pair was quiet',
       items: {
         type: 'object',
         properties: {
           band: A_BAND,
-          continent: A_CONTINENT,
-          reports: A_NUMBER,
-          stations: A_NUMBER,
+          continent: { ...A_CONTINENT, description: "The sender's continent" },
+          reports: {
+            type: 'number',
+            description: 'Reception reports in the window'
+          },
+          stations: { type: 'number', description: 'Distinct senders heard' },
           strongest: {
             type: 'object',
-            properties: { callsign: A_STRING, grid: A_STRING, snr: A_NUMBER },
+            properties: {
+              callsign: A_STRING,
+              grid: {
+                type: 'string',
+                description: "The sender's Maidenhead grid"
+              },
+              snr: {
+                type: 'number',
+                description: 'Signal-to-noise ratio in dB'
+              }
+            },
             required: ['callsign', 'grid', 'snr'],
-            additionalProperties: false
+            additionalProperties: false,
+            description: 'The best-heard sender'
           },
-          lastHeard: A_STRING
+          lastHeard: {
+            type: 'string',
+            description: 'When the last report came in, as an ISO 8601 time'
+          }
         },
         required: [
           'band',

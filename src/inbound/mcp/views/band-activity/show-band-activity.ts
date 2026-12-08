@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 import { z } from 'zod'
 
-import { BAND_ACTIVITY_SCHEMA } from '@inbound/mcp/band-activity/band-activity-schema'
+import { BandActivitySchema } from '@inbound/mcp/band-activity/band-activity-schema'
 import { summarizeBandActivity } from '@inbound/mcp/band-activity/band-activity-summary'
 import { nodent } from '@inbound/mcp/nodent'
 import { registerViewResource } from '@inbound/mcp/views/view-resource'
@@ -29,7 +29,7 @@ export function registerBandActivityView(
       title: 'Show Band Activity',
       description: DESCRIPTION,
       inputSchema: z.strictObject({}),
-      outputSchema: BAND_ACTIVITY_SCHEMA,
+      outputSchema: BandActivitySchema,
       annotations: { readOnlyHint: true, openWorldHint: true },
       _meta: { ui: { resourceUri: BAND_ACTIVITY_VIEW_URI } }
     },

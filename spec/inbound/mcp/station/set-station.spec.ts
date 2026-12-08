@@ -70,8 +70,14 @@ const THE_SET_STATION_TOOL = {
     properties: {
       callsign: { type: 'string' },
       operatorName: { type: ['string', 'null'] },
-      qth: { type: ['string', 'null'] },
-      grid: { type: ['string', 'null'] }
+      qth: {
+        type: ['string', 'null'],
+        description: "The station's location, e.g. a town"
+      },
+      grid: {
+        type: ['string', 'null'],
+        description: 'Maidenhead grid locator, e.g. FN31pr'
+      }
     },
     required: ['callsign', 'operatorName', 'qth', 'grid'],
     additionalProperties: false

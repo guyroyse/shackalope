@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { nodent } from '@inbound/mcp/nodent'
 import { BAND_CONDITIONS_URI } from '@views/uris'
-import { BAND_CONDITIONS_SCHEMA } from './band-conditions-schema'
+import { BandConditionsSchema } from './band-conditions-schema'
 import { summarizeBandConditions } from './band-conditions-summary'
 import type { BandConditionsReportingPort } from '@services/band-conditions/band-conditions-service'
 
@@ -27,7 +27,7 @@ export function registerGetBandConditionsTool(
       title: 'Get Band Conditions',
       description: DESCRIPTION,
       inputSchema: z.strictObject({}),
-      outputSchema: BAND_CONDITIONS_SCHEMA,
+      outputSchema: BandConditionsSchema,
       annotations: { readOnlyHint: true, openWorldHint: true }
     },
     async () => {

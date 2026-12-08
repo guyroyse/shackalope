@@ -1,8 +1,8 @@
 import { z } from 'zod'
 
-export const STATION_SCHEMA = z.object({
+export const StationSchema = z.object({
   callsign: z.string(),
   operatorName: z.string().nullable(),
-  qth: z.string().nullable(),
-  grid: z.string().nullable()
+  qth: z.string().nullable().describe("The station's location, e.g. a town"),
+  grid: z.string().nullable().describe('Maidenhead grid locator, e.g. FN31pr')
 })
