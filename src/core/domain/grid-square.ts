@@ -1,4 +1,5 @@
-const GRID_SQUARE = /^([A-Ra-r]{2})([0-9]{2})([A-Xa-x]{2})?$/
+const GRID_SQUARE =
+  /^([A-Ra-r]{2})([0-9]{2}(?:[A-Xa-x]{2}(?:[0-9]{2}(?:[A-Xa-x]{2})?)?)?)$/
 const FIELD_LENGTH = 2
 const SQUARE_LENGTH = 4
 const SUBSQUARE_LENGTH = 6
@@ -17,10 +18,8 @@ export class GridSquare {
     const match = GRID_SQUARE.exec(trimmed)
     if (!match) throw new Error(`"${trimmed}" doesn't look like a grid square`)
 
-    const [, field, square, subsquare = ''] = match
-    return new GridSquare(
-      `${field.toUpperCase()}${square}${subsquare.toLowerCase()}`
-    )
+    const [, field, rest] = match
+    return new GridSquare(`${field.toUpperCase()}${rest.toLowerCase()}`)
   }
 
   get field(): string {
@@ -32,7 +31,9 @@ export class GridSquare {
   }
 
   get subsquare(): GridSquare | null {
-    return this.#text.length === SUBSQUARE_LENGTH ? this : null
+    return this.#text.length < SUBSQUARE_LENGTH
+      ? null
+      : new GridSquare(this.#text.slice(0, SUBSQUARE_LENGTH))
   }
 
   toString(): string {

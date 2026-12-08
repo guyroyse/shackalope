@@ -12,6 +12,7 @@ const AN_OPERATOR_NAME = 'Hiram Percy Maxim'
 const A_QTH = 'Newington, CT'
 const A_GRID = 'FN31pr'
 const A_SQUARE = 'FN31'
+const A_TEN_CHARACTER_LOCATOR = 'EN80ab12cd'
 
 const A_STATION_RECORD: StationJSON = {
   callsign: A_CALLSIGN,
@@ -107,6 +108,15 @@ function aPortableStationOnASquare(): Station {
     operatorName: null,
     qth: A_QTH,
     grid: GridSquare.parse(A_SQUARE)
+  })
+}
+
+function aStationOnATenCharacterLocator(): Station {
+  return Station.of({
+    callsign: Callsign.parse(A_CALLSIGN),
+    operatorName: null,
+    qth: null,
+    grid: GridSquare.parse(A_TEN_CHARACTER_LOCATOR)
   })
 }
 
@@ -648,16 +658,20 @@ describe('Station', () => {
 
     describe('with an 8- or 10-character Maidenhead locator', () => {
       it.each([
-        { text: 'EN80ab12', expected: 'EN80ab', why: 'an extended square' },
-        { text: 'en80AB12', expected: 'EN80ab', why: 'mixed case' },
-        { text: '  EN80ab12  ', expected: 'EN80ab', why: 'spaces around it' },
-        { text: 'AA00aa00', expected: 'AA00aa', why: 'the lowest letters' },
-        { text: 'RR99xx99', expected: 'RR99xx', why: 'the highest letters' },
-        { text: 'EN80ab12cd', expected: 'EN80ab', why: 'ten characters' },
-        { text: ' en80AB12cd ', expected: 'EN80ab', why: 'ten, mixed case' },
-        { text: 'EN80AB12CD', expected: 'EN80ab', why: 'ten, uppercase' },
-        { text: 'AA00aa00aa', expected: 'AA00aa', why: 'ten, lowest' },
-        { text: 'rr99XX99xx', expected: 'RR99xx', why: 'ten, highest' }
+        { text: 'EN80ab12', expected: 'EN80ab12', why: 'an extended square' },
+        { text: 'en80AB12', expected: 'EN80ab12', why: 'mixed case' },
+        { text: '  EN80ab12  ', expected: 'EN80ab12', why: 'spaces around it' },
+        { text: 'AA00aa00', expected: 'AA00aa00', why: 'the lowest letters' },
+        { text: 'RR99xx99', expected: 'RR99xx99', why: 'the highest letters' },
+        { text: 'EN80ab12cd', expected: 'EN80ab12cd', why: 'ten characters' },
+        {
+          text: ' en80AB12cd ',
+          expected: 'EN80ab12cd',
+          why: 'ten, mixed case'
+        },
+        { text: 'EN80AB12CD', expected: 'EN80ab12cd', why: 'ten, uppercase' },
+        { text: 'AA00aa00aa', expected: 'AA00aa00aa', why: 'ten, lowest' },
+        { text: 'rr99XX99xx', expected: 'RR99xx99xx', why: 'ten, highest' }
       ])('reads $text as $expected, for $why', ({ text, expected }) => {
         const station = Station.fromJSON(recordWith({ grid: text }))
 
@@ -781,6 +795,10 @@ describe('Station', () => {
         {
           makeStation: aPortableStationOnASquare,
           why: 'a portable callsign and a square'
+        },
+        {
+          makeStation: aStationOnATenCharacterLocator,
+          why: 'a 10-character locator'
         }
       ])('round trips a station with $why', ({ makeStation }) => {
         const original = makeStation().toJSON()

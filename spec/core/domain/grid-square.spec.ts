@@ -6,6 +6,20 @@ const BLANK_MESSAGE = "a grid square can't be blank"
 
 const SQUARES = ['EN80', 'AA00', 'RR99', 'JO01', 'FN31']
 const SUBSQUARES = ['EN80ab', 'AA00aa', 'RR99xx', 'JO01xa', 'FN31pr']
+const EXTENDED_SQUARES = [
+  'EN80ab12',
+  'AA00aa00',
+  'RR99xx99',
+  'JO01xa90',
+  'FN31pr45'
+]
+const EXTENDED_SUBSQUARES = [
+  'EN80ab12cd',
+  'AA00aa00aa',
+  'RR99xx99xx',
+  'JO01xa90xa',
+  'FN31pr45ab'
+]
 
 function invalidMessageFor(text: string): Error {
   return new Error(`"${text}" doesn't look like a grid square`)
@@ -23,6 +37,22 @@ describe('GridSquare', () => {
 
     describe('with a field, a square and a subsquare', () => {
       it.each(SUBSQUARES)('reads %s', text => {
+        const grid = GridSquare.parse(text)
+
+        expect(grid.toString()).toBe(text)
+      })
+    })
+
+    describe('with a field, a square, a subsquare and an extended square', () => {
+      it.each(EXTENDED_SQUARES)('reads %s', text => {
+        const grid = GridSquare.parse(text)
+
+        expect(grid.toString()).toBe(text)
+      })
+    })
+
+    describe('with a field, a square, a subsquare and both extended pairs', () => {
+      it.each(EXTENDED_SUBSQUARES)('reads %s', text => {
         const grid = GridSquare.parse(text)
 
         expect(grid.toString()).toBe(text)
@@ -63,6 +93,30 @@ describe('GridSquare', () => {
       })
     })
 
+    describe('with extended square digits at the ends of 0 to 9', () => {
+      it.each(['EN80ab09', 'EN80ab90', 'EN80ab09cd', 'EN80ab90cd'])(
+        'reads %s',
+        text => {
+          const grid = GridSquare.parse(text)
+
+          expect(grid.toString()).toBe(text)
+        }
+      )
+    })
+
+    describe('with extended subsquare letters at the ends of a to x', () => {
+      it.each([
+        { text: 'EN80ab12ax', expected: 'EN80ab12ax' },
+        { text: 'EN80ab12xa', expected: 'EN80ab12xa' },
+        { text: 'EN80ab12AX', expected: 'EN80ab12ax' },
+        { text: 'EN80ab12XA', expected: 'EN80ab12xa' }
+      ])('reads $text', ({ text, expected }) => {
+        const grid = GridSquare.parse(text)
+
+        expect(grid.toString()).toBe(expected)
+      })
+    })
+
     describe('with a field letter beyond R', () => {
       it.each([
         { text: 'SN80', why: 'a first letter of S' },
@@ -70,7 +124,15 @@ describe('GridSquare', () => {
         { text: 'sn80', why: 'a lowercase first letter of s' },
         { text: 'es80', why: 'a lowercase second letter of s' },
         { text: 'ZN80', why: 'a first letter of Z' },
-        { text: 'SN80ab', why: 'a first letter of S with a subsquare' }
+        { text: 'SN80ab', why: 'a first letter of S with a subsquare' },
+        {
+          text: 'SN80ab12',
+          why: 'a first letter of S with an extended square'
+        },
+        {
+          text: 'SN80ab12cd',
+          why: 'a first letter of S with an extended subsquare'
+        }
       ])('throws for $why ($text)', ({ text }) => {
         const parse = () => GridSquare.parse(text)
 
@@ -84,7 +146,23 @@ describe('GridSquare', () => {
         { text: 'EN80ya', why: 'a first letter of y' },
         { text: 'EN80za', why: 'a first letter of z' },
         { text: 'EN80AY', why: 'an uppercase second letter of Y' },
-        { text: 'EN80YA', why: 'an uppercase first letter of Y' }
+        { text: 'EN80YA', why: 'an uppercase first letter of Y' },
+        { text: 'EN80ay12', why: 'a second letter of y before more pairs' },
+        { text: 'EN80ya12cd', why: 'a first letter of y before more pairs' }
+      ])('throws for $why ($text)', ({ text }) => {
+        const parse = () => GridSquare.parse(text)
+
+        expect(parse).toThrow(invalidMessageFor(text))
+      })
+    })
+
+    describe('with an extended subsquare letter beyond X', () => {
+      it.each([
+        { text: 'EN80ab12ay', why: 'a second letter of y' },
+        { text: 'EN80ab12ya', why: 'a first letter of y' },
+        { text: 'EN80ab12za', why: 'a first letter of z' },
+        { text: 'EN80ab12AY', why: 'an uppercase second letter of Y' },
+        { text: 'EN80ab12YA', why: 'an uppercase first letter of Y' }
       ])('throws for $why ($text)', ({ text }) => {
         const parse = () => GridSquare.parse(text)
 
@@ -103,7 +181,31 @@ describe('GridSquare', () => {
         { text: 'EN80`b', why: 'the character before a in the subsquare' },
         { text: 'EN80a{', why: 'the character after z in the subsquare' },
         { text: 'EN80@b', why: 'the character before A in the subsquare' },
-        { text: 'EN80A[', why: 'the character after Z in the subsquare' }
+        { text: 'EN80A[', why: 'the character after Z in the subsquare' },
+        {
+          text: 'EN80ab/0',
+          why: 'the character before 0 in the extended square'
+        },
+        {
+          text: 'EN80ab1:',
+          why: 'the character after 9 in the extended square'
+        },
+        {
+          text: 'EN80ab12`d',
+          why: 'the character before a in the extended subsquare'
+        },
+        {
+          text: 'EN80ab12c{',
+          why: 'the character after z in the extended subsquare'
+        },
+        {
+          text: 'EN80ab12@d',
+          why: 'the character before A in the extended subsquare'
+        },
+        {
+          text: 'EN80ab12C[',
+          why: 'the character after Z in the extended subsquare'
+        }
       ])('throws for $why ($text)', ({ text }) => {
         const parse = () => GridSquare.parse(text)
 
@@ -119,6 +221,28 @@ describe('GridSquare', () => {
         { text: 'EN8A', why: 'a letter second in the square' },
         { text: 'EN801b', why: 'a digit first in the subsquare' },
         { text: 'EN80a1', why: 'a digit second in the subsquare' },
+        { text: 'EN80abc2', why: 'a letter first in the extended square' },
+        { text: 'EN80ab1c', why: 'a letter second in the extended square' },
+        {
+          text: 'EN80ab123d',
+          why: 'a digit first in the extended subsquare'
+        },
+        {
+          text: 'EN80ab12c4',
+          why: 'a digit second in the extended subsquare'
+        },
+        {
+          text: 'EN801234',
+          why: 'an extended square in place of the subsquare'
+        },
+        {
+          text: 'EN8012cd',
+          why: 'an extended square with no subsquare before it'
+        },
+        {
+          text: 'EN80abcd',
+          why: 'an extended subsquare with no extended square before it'
+        },
         { text: '80EN', why: 'the square before the field' },
         {
           text: 'xy80',
@@ -131,15 +255,17 @@ describe('GridSquare', () => {
       })
     })
 
-    describe('with a length other than 4 or 6', () => {
+    describe('with a length other than 4, 6, 8 or 10', () => {
       it.each([
         { text: 'E', length: 1 },
         { text: 'EN', length: 2 },
         { text: 'EN8', length: 3 },
         { text: 'EN80a', length: 5 },
         { text: 'EN80ab1', length: 7 },
-        { text: 'EN80ab12', length: 8 },
-        { text: 'EN80ab12cd', length: 10 }
+        { text: 'EN80ab12c', length: 9 },
+        { text: 'EN80ab12cd3', length: 11 },
+        { text: 'EN80ab12cd34', length: 12 },
+        { text: 'EN80ab12cdef', length: 12 }
       ])('throws for $length characters ($text)', ({ text }) => {
         const parse = () => GridSquare.parse(text)
 
@@ -157,7 +283,21 @@ describe('GridSquare', () => {
         { text: 'ıN80', why: 'a dotless i, which uppercases to I' },
         { text: 'EN80Ka', why: 'a Kelvin sign, which lowercases to k' },
         { text: 'ＥN80', why: 'a fullwidth letter' },
-        { text: 'EN٨0', why: 'a non-ASCII digit' }
+        { text: 'EN٨0', why: 'a non-ASCII digit' },
+        {
+          text: 'EN80ab 12',
+          why: 'inner whitespace before the extended square'
+        },
+        {
+          text: 'EN80ab12 cd',
+          why: 'inner whitespace before the extended subsquare'
+        },
+        { text: 'EN80ab٨0', why: 'a non-ASCII extended square digit' },
+        { text: 'EN80ab12äd', why: 'a non-ASCII extended subsquare letter' },
+        {
+          text: 'EN80ab12Ka',
+          why: 'a Kelvin sign in the extended subsquare, which lowercases to k'
+        }
       ])('throws for $why ($text)', ({ text }) => {
         const parse = () => GridSquare.parse(text)
 
@@ -186,7 +326,9 @@ describe('GridSquare', () => {
     describe('with surrounding whitespace', () => {
       it.each([
         { text: ' \t EN80 \n', expected: 'EN80' },
-        { text: ' \t EN80ab \n', expected: 'EN80ab' }
+        { text: ' \t EN80ab \n', expected: 'EN80ab' },
+        { text: ' \t EN80ab12 \n', expected: 'EN80ab12' },
+        { text: ' \t EN80ab12cd \n', expected: 'EN80ab12cd' }
       ])('trims it from $expected', ({ text, expected }) => {
         const grid = GridSquare.parse(text)
 
@@ -199,7 +341,9 @@ describe('GridSquare', () => {
         { text: 'en80', expected: 'EN80' },
         { text: 'eN80', expected: 'EN80' },
         { text: 'En80', expected: 'EN80' },
-        { text: 'en80ab', expected: 'EN80ab' }
+        { text: 'en80ab', expected: 'EN80ab' },
+        { text: 'en80ab12', expected: 'EN80ab12' },
+        { text: 'en80ab12cd', expected: 'EN80ab12cd' }
       ])('uppercases $text', ({ text, expected }) => {
         const grid = GridSquare.parse(text)
 
@@ -211,7 +355,21 @@ describe('GridSquare', () => {
       it.each([
         { text: 'EN80AB', expected: 'EN80ab' },
         { text: 'EN80Ab', expected: 'EN80ab' },
-        { text: 'EN80aB', expected: 'EN80ab' }
+        { text: 'EN80aB', expected: 'EN80ab' },
+        { text: 'EN80AB12', expected: 'EN80ab12' },
+        { text: 'EN80AB12cd', expected: 'EN80ab12cd' }
+      ])('lowercases $text', ({ text, expected }) => {
+        const grid = GridSquare.parse(text)
+
+        expect(grid.toString()).toBe(expected)
+      })
+    })
+
+    describe('with an uppercase extended subsquare', () => {
+      it.each([
+        { text: 'EN80ab12CD', expected: 'EN80ab12cd' },
+        { text: 'EN80ab12Cd', expected: 'EN80ab12cd' },
+        { text: 'EN80ab12cD', expected: 'EN80ab12cd' }
       ])('lowercases $text', ({ text, expected }) => {
         const grid = GridSquare.parse(text)
 
@@ -225,6 +383,12 @@ describe('GridSquare', () => {
 
         expect(grid.toString()).toBe('EN80ab')
       })
+
+      it('normalizes them all with an extended subsquare', () => {
+        const grid = GridSquare.parse('  en80AB12CD ')
+
+        expect(grid.toString()).toBe('EN80ab12cd')
+      })
     })
   })
 
@@ -235,6 +399,14 @@ describe('GridSquare', () => {
       const text = grid.toString()
 
       expect(text).toBe('EN80ab')
+    })
+
+    it('returns the whole normalized locator with an extended subsquare', () => {
+      const grid = GridSquare.parse(' en80AB12CD ')
+
+      const text = grid.toString()
+
+      expect(text).toBe('EN80ab12cd')
     })
   })
 
@@ -253,6 +425,22 @@ describe('GridSquare', () => {
       const json = JSON.stringify({ grid })
 
       expect(json).toBe('{"grid":"EN80ab"}')
+    })
+
+    it('returns the whole normalized locator with an extended square', () => {
+      const grid = GridSquare.parse(' en80AB12 ')
+
+      const json = grid.toJSON()
+
+      expect(json).toBe('EN80ab12')
+    })
+
+    it('returns the whole normalized locator with an extended subsquare', () => {
+      const grid = GridSquare.parse(' en80AB12CD ')
+
+      const json = grid.toJSON()
+
+      expect(json).toBe('EN80ab12cd')
     })
   })
 
@@ -276,6 +464,35 @@ describe('GridSquare', () => {
         { text: 'EN80ab', expected: 'EN' },
         { text: 'AA00aa', expected: 'AA' },
         { text: 'RR99xx', expected: 'RR' }
+      ])('returns $expected for $text', ({ text, expected }) => {
+        const grid = GridSquare.parse(text)
+
+        const field = grid.field
+
+        expect(field).toBe(expected)
+      })
+    })
+
+    describe('with an extended square', () => {
+      it.each([
+        { text: 'EN80ab12', expected: 'EN' },
+        { text: 'AA00aa00', expected: 'AA' },
+        { text: 'RR99xx99', expected: 'RR' }
+      ])('returns $expected for $text', ({ text, expected }) => {
+        const grid = GridSquare.parse(text)
+
+        const field = grid.field
+
+        expect(field).toBe(expected)
+      })
+    })
+
+    describe('with an extended subsquare', () => {
+      it.each([
+        { text: 'EN80ab12cd', expected: 'EN' },
+        { text: 'AA00aa00aa', expected: 'AA' },
+        { text: 'RR99xx99xx', expected: 'RR' },
+        { text: 'en80AB12CD', expected: 'EN' }
       ])('returns $expected for $text', ({ text, expected }) => {
         const grid = GridSquare.parse(text)
 
@@ -351,6 +568,63 @@ describe('GridSquare', () => {
       })
     })
 
+    describe('with an extended square', () => {
+      it.each([
+        { text: 'EN80ab12', expected: 'EN80' },
+        { text: 'AA00aa00', expected: 'AA00' },
+        { text: 'RR99xx99', expected: 'RR99' },
+        { text: 'JO01xa90', expected: 'JO01' },
+        { text: 'FN31pr45', expected: 'FN31' }
+      ])('returns $expected for $text', ({ text, expected }) => {
+        const grid = GridSquare.parse(text)
+
+        const square = grid.square
+
+        expect(square.toString()).toBe(expected)
+      })
+
+      it('returns a grid square without a subsquare', () => {
+        const grid = GridSquare.parse('EN80ab12')
+
+        const square = grid.square
+
+        expect(square.subsquare).toBeNull()
+      })
+    })
+
+    describe('with an extended subsquare', () => {
+      it.each([
+        { text: 'EN80ab12cd', expected: 'EN80' },
+        { text: 'AA00aa00aa', expected: 'AA00' },
+        { text: 'RR99xx99xx', expected: 'RR99' },
+        { text: 'JO01xa90xa', expected: 'JO01' },
+        { text: 'FN31pr45ab', expected: 'FN31' },
+        { text: ' en80AB12CD ', expected: 'EN80' }
+      ])('returns $expected for "$text"', ({ text, expected }) => {
+        const grid = GridSquare.parse(text)
+
+        const square = grid.square
+
+        expect(square.toString()).toBe(expected)
+      })
+
+      it('returns a GridSquare', () => {
+        const grid = GridSquare.parse('EN80ab12cd')
+
+        const square = grid.square
+
+        expect(square).toBeInstanceOf(GridSquare)
+      })
+
+      it('returns a grid square without a subsquare', () => {
+        const grid = GridSquare.parse('EN80ab12cd')
+
+        const square = grid.square
+
+        expect(square.subsquare).toBeNull()
+      })
+    })
+
     describe('with mixed-case input', () => {
       it.each([
         { text: 'en80', expected: 'EN80' },
@@ -392,6 +666,63 @@ describe('GridSquare', () => {
         const subsquare = grid.subsquare
 
         expect(subsquare).toBeInstanceOf(GridSquare)
+      })
+    })
+
+    describe('with an extended square', () => {
+      it.each([
+        { text: 'EN80ab12', expected: 'EN80ab' },
+        { text: 'AA00aa00', expected: 'AA00aa' },
+        { text: 'RR99xx99', expected: 'RR99xx' },
+        { text: 'JO01xa90', expected: 'JO01xa' },
+        { text: 'FN31pr45', expected: 'FN31pr' }
+      ])('returns $expected for $text', ({ text, expected }) => {
+        const grid = GridSquare.parse(text)
+
+        const subsquare = grid.subsquare
+
+        expect(subsquare?.toString()).toBe(expected)
+      })
+
+      it('returns a GridSquare', () => {
+        const grid = GridSquare.parse('EN80ab12')
+
+        const subsquare = grid.subsquare
+
+        expect(subsquare).toBeInstanceOf(GridSquare)
+      })
+    })
+
+    describe('with an extended subsquare', () => {
+      it.each([
+        { text: 'EN80ab12cd', expected: 'EN80ab' },
+        { text: 'AA00aa00aa', expected: 'AA00aa' },
+        { text: 'RR99xx99xx', expected: 'RR99xx' },
+        { text: 'JO01xa90xa', expected: 'JO01xa' },
+        { text: 'FN31pr45ab', expected: 'FN31pr' },
+        { text: ' en80AB12CD ', expected: 'EN80ab' }
+      ])('returns $expected for "$text"', ({ text, expected }) => {
+        const grid = GridSquare.parse(text)
+
+        const subsquare = grid.subsquare
+
+        expect(subsquare?.toString()).toBe(expected)
+      })
+
+      it('returns a GridSquare', () => {
+        const grid = GridSquare.parse('EN80ab12cd')
+
+        const subsquare = grid.subsquare
+
+        expect(subsquare).toBeInstanceOf(GridSquare)
+      })
+
+      it('returns a subsquare whose own subsquare is itself', () => {
+        const grid = GridSquare.parse('EN80ab12cd')
+
+        const subsquare = grid.subsquare
+
+        expect(subsquare?.subsquare?.toString()).toBe('EN80ab')
       })
     })
 

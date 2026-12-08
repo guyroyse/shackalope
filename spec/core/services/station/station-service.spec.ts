@@ -338,7 +338,13 @@ describe('StationService', () => {
         { grid: 'FN42AB', stored: 'FN42ab', why: 'an uppercase subsquare' },
         { grid: '  FN42ab  ', stored: 'FN42ab', why: 'padded with spaces' },
         { grid: 'AA00aa', stored: 'AA00aa', why: 'the lowest letters' },
-        { grid: 'RR99XX', stored: 'RR99xx', why: 'the highest letters' }
+        { grid: 'RR99XX', stored: 'RR99xx', why: 'the highest letters' },
+        { grid: 'FN42ab12', stored: 'FN42ab12', why: 'an extended square' },
+        {
+          grid: ' fn42AB12CD ',
+          stored: 'FN42ab12cd',
+          why: 'a padded extended subsquare in the wrong case'
+        }
       ])('stores it as $stored when it is $why', async ({ grid, stored }) => {
         const { service } = serviceLoading(A_STATION)
 
@@ -364,8 +370,8 @@ describe('StationService', () => {
         { grid: 'FN4', why: 'a partial square' },
         { grid: 'FN42a', why: 'a partial subsquare' },
         { grid: 'FN42ab1', why: 'a partial extended square' },
-        { grid: 'FN42ab12', why: 'an extended square' },
-        { grid: 'FN42ab12cd', why: 'too many pairs' },
+        { grid: 'FN42ab12c', why: 'a partial extended subsquare' },
+        { grid: 'FN42ab12cd34', why: 'too many pairs' },
         { grid: 'SN42', why: 'a field letter past R' },
         { grid: 'FN42ay', why: 'a subsquare letter past X' },
         { grid: '42FN', why: 'its pairs swapped' },

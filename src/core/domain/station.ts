@@ -15,8 +15,6 @@ type StationFields = {
   grid: GridSquare | null
 }
 
-const EXTENDED_LOCATOR = /^(\S{6})\d{2}(?:[A-X]{2})?$/i
-
 export class Station {
   #callsign: Callsign
   #operatorName: string | null
@@ -90,13 +88,9 @@ function readText(value: unknown): string | null {
   return trimmedText(value) || null
 }
 
-/* GridSquare.parse validates the first six characters, so the locator
-   pattern only has to check the extended square and subsquare after them */
 function readGrid(value: unknown): GridSquare | null {
-  const text = trimmedText(value)
-  const locator = EXTENDED_LOCATOR.exec(text)
   try {
-    return GridSquare.parse(locator ? locator[1] : text)
+    return GridSquare.parse(trimmedText(value))
   } catch {
     return null
   }

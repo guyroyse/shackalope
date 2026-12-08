@@ -49,7 +49,10 @@ const A_RECORD_WITH_AN_INVALID_CALLSIGN = {
 
 const A_RECORD_WITH_AN_INVALID_GRID = { ...A_STATION_RECORD, grid: 'SN42' }
 
-const A_RECORD_WITH_A_LEGACY_GRID = { ...A_STATION_RECORD, grid: 'FN31pr45' }
+const A_RECORD_WITH_AN_8_CHARACTER_GRID = {
+  ...A_STATION_RECORD,
+  grid: 'FN31pr45'
+}
 
 const A_STATION = Station.fromJSON(A_STATION_RECORD)
 
@@ -221,12 +224,12 @@ describe('StationFileStore', () => {
     })
 
     describe('when the file holds a record with an 8-character grid', () => {
-      it('resolves to its 6-character grid square', async () => {
-        const { store } = storeReading(A_RECORD_WITH_A_LEGACY_GRID)
+      it('resolves to its whole 8-character grid square', async () => {
+        const { store } = storeReading(A_RECORD_WITH_AN_8_CHARACTER_GRID)
 
         const station = await store.loadStation()
 
-        expect(station.toJSON()).toEqual(A_STATION_RECORD)
+        expect(station.toJSON()).toEqual(A_RECORD_WITH_AN_8_CHARACTER_GRID)
       })
     })
 
