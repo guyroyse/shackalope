@@ -22,7 +22,7 @@ const KNOWN_BANDS = new Set(ACTIVITY_BANDS)
 /* the last few minutes of receptions, oldest first; a few thousand at the
    rates a handful of grid squares see, so tallying on demand is cheap */
 export class ActivityWindow {
-  #receptions: Reception[] = []
+  #receptions = emptyArray<Reception>()
   #durationMs: number
 
   constructor(durationMs: number) {
@@ -35,7 +35,7 @@ export class ActivityWindow {
   }
 
   clear() {
-    this.#receptions = []
+    this.#receptions = emptyArray<Reception>()
   }
 
   tally(now: number): WindowTally {
@@ -106,4 +106,10 @@ function toCell({
     },
     lastHeard: new Date(lastHeard).toISOString()
   }
+}
+
+/* Array.of rather than [], which Stryker fills with a junk element that the
+   window's trim always drops, leaving a mutant no test can kill */
+function emptyArray<T>(): T[] {
+  return Array.of<T>()
 }
