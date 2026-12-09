@@ -6,6 +6,7 @@ import { BANDS } from '@domain/band'
 import type { Band } from '@domain/band'
 import type { FeedState, Reception } from '@domain/band-activity'
 import { Callsign } from '@domain/callsign'
+import { DXCC_EntityCode } from '@domain/dxcc-entity-code'
 import { GridSquare } from '@domain/grid-square'
 
 type ReceptionListener = (reception: Reception) => void
@@ -111,9 +112,10 @@ function toReception(report: RawReport): Reception | null {
   const sender = parsedOrNull(sc, Callsign.parse)
   const receiver = parsedOrNull(rc, Callsign.parse)
   const receiverGrid = parsedOrNull(rl, GridSquare.parse)
+  const senderEntity = parsedOrNull(sa, DXCC_EntityCode.parse)
 
   if (band === undefined || sender === null || receiver === null) return null
-  if (receiverGrid === null || typeof sa !== 'number') return null
+  if (receiverGrid === null || senderEntity === null) return null
   if (typeof rp !== 'number' || typeof t !== 'number') return null
 
   return {
@@ -123,7 +125,7 @@ function toReception(report: RawReport): Reception | null {
     heardAt: t * 1000,
     sender,
     senderGrid: parsedOrNull(sl, GridSquare.parse),
-    senderEntity: sa,
+    senderEntity,
     receiver,
     receiverGrid
   }

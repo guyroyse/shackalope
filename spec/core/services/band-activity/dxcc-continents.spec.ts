@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { DXCC_EntityCode } from '@domain/dxcc-entity-code'
 import { continentOf } from '@services/band-activity/dxcc-continents'
 
 const NORTH_AMERICAN_ENTITIES = [
@@ -45,12 +46,10 @@ const OCEANIAN_ENTITIES = [
 
 const UNLISTED_ENTITIES = [0, 2, 8, 19, 101, 300, 399, 500, 523, 999]
 
-const NOT_ENTITY_NUMBERS = [-1, 1.5, NaN, Infinity, -Infinity]
-
-describe('continentOf (characterization)', () => {
+describe('continentOf', () => {
   describe('with a North American entity', () => {
     it.each(NORTH_AMERICAN_ENTITIES)('returns NA for %d', entity => {
-      const continent = continentOf(entity)
+      const continent = continentOf(DXCC_EntityCode.parse(entity))
 
       expect(continent).toBe('NA')
     })
@@ -58,7 +57,7 @@ describe('continentOf (characterization)', () => {
 
   describe('with a South American entity', () => {
     it.each(SOUTH_AMERICAN_ENTITIES)('returns SA for %d', entity => {
-      const continent = continentOf(entity)
+      const continent = continentOf(DXCC_EntityCode.parse(entity))
 
       expect(continent).toBe('SA')
     })
@@ -66,7 +65,7 @@ describe('continentOf (characterization)', () => {
 
   describe('with a European entity', () => {
     it.each(EUROPEAN_ENTITIES)('returns EU for %d', entity => {
-      const continent = continentOf(entity)
+      const continent = continentOf(DXCC_EntityCode.parse(entity))
 
       expect(continent).toBe('EU')
     })
@@ -74,7 +73,7 @@ describe('continentOf (characterization)', () => {
 
   describe('with an African entity', () => {
     it.each(AFRICAN_ENTITIES)('returns AF for %d', entity => {
-      const continent = continentOf(entity)
+      const continent = continentOf(DXCC_EntityCode.parse(entity))
 
       expect(continent).toBe('AF')
     })
@@ -82,7 +81,7 @@ describe('continentOf (characterization)', () => {
 
   describe('with an Asian entity', () => {
     it.each(ASIAN_ENTITIES)('returns AS for %d', entity => {
-      const continent = continentOf(entity)
+      const continent = continentOf(DXCC_EntityCode.parse(entity))
 
       expect(continent).toBe('AS')
     })
@@ -90,23 +89,15 @@ describe('continentOf (characterization)', () => {
 
   describe('with an Oceanian entity', () => {
     it.each(OCEANIAN_ENTITIES)('returns OC for %d', entity => {
-      const continent = continentOf(entity)
+      const continent = continentOf(DXCC_EntityCode.parse(entity))
 
       expect(continent).toBe('OC')
     })
   })
 
-  describe('with an entity number in no list', () => {
+  describe('with an entity code in no list', () => {
     it.each(UNLISTED_ENTITIES)('returns null for %d', entity => {
-      const continent = continentOf(entity)
-
-      expect(continent).toBeNull()
-    })
-  })
-
-  describe('with a number that is no entity number', () => {
-    it.each(NOT_ENTITY_NUMBERS)('returns null for %d', entity => {
-      const continent = continentOf(entity)
+      const continent = continentOf(DXCC_EntityCode.parse(entity))
 
       expect(continent).toBeNull()
     })

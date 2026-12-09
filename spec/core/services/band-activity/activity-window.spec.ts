@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Band } from '@domain/band'
 import { Callsign } from '@domain/callsign'
+import { DXCC_EntityCode } from '@domain/dxcc-entity-code'
 import { GridSquare } from '@domain/grid-square'
 import { ActivityWindow } from '@services/band-activity/activity-window'
 
@@ -16,8 +17,8 @@ const FIFTEEN_MINUTES = 15 * 60_000
 const NOW = Date.parse('2026-12-04T12:00:00.000Z')
 const THE_CUTOFF = NOW - FIFTEEN_MINUTES
 
-const GERMANY = 230
-const JAPAN = 339
+const GERMANY = DXCC_EntityCode.parse(230)
+const JAPAN = DXCC_EntityCode.parse(339)
 
 const A_RECEPTION: Reception = {
   band: '20m',

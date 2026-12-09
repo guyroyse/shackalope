@@ -1,4 +1,5 @@
 import type { Continent } from '@domain/continent'
+import type { DXCC_EntityCode } from '@domain/dxcc-entity-code'
 
 /* DXCC entity numbers by continent, generated from cty.csv in AD1C's
    country files (country-files.com), version 20261114; PSKReporter
@@ -48,6 +49,6 @@ const CONTINENT_BY_ENTITY = new Map(
   )
 )
 
-export function continentOf(entity: number): Continent | null {
-  return CONTINENT_BY_ENTITY.get(entity) ?? null
+export function continentOf(entity: DXCC_EntityCode): Continent | null {
+  return CONTINENT_BY_ENTITY.get(entity.number) ?? null
 }

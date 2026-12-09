@@ -3,6 +3,7 @@ import type { MqttClient } from 'mqtt'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Callsign } from '@domain/callsign'
+import { DXCC_EntityCode } from '@domain/dxcc-entity-code'
 import { GridSquare } from '@domain/grid-square'
 import { PSKReporterFeed } from '@sources/pskreporter-feed'
 
@@ -12,13 +13,14 @@ vi.mock('mqtt')
 
 type Handler = (...args: unknown[]) => void
 
-/* a reception as plain data, its value objects given as their text */
+/* a reception as plain data, its value objects given as their JSON */
 type ReceptionRecord = Omit<
   Reception,
-  'sender' | 'senderGrid' | 'receiver' | 'receiverGrid'
+  'sender' | 'senderGrid' | 'senderEntity' | 'receiver' | 'receiverGrid'
 > & {
   sender: string
   senderGrid: string | null
+  senderEntity: number
   receiver: string
   receiverGrid: string
 }
@@ -32,6 +34,8 @@ const USA = 291
 const GERMANY = 230
 const AUSTRALIA = 150
 const NO_SUCH_ENTITY = 999
+const THE_LARGEST_SAFE_ENTITY = Number.MAX_SAFE_INTEGER
+const A_TOO_LARGE_ENTITY = Number.MAX_SAFE_INTEGER + 1
 
 const A_SQUARE = 'FN31'
 const ANOTHER_SQUARE = 'FN42'
@@ -341,6 +345,12 @@ describe('PSKReporterFeed', () => {
       ])
     })
 
+    it('passes on the sender entity as a value object', () => {
+      hear(report({}))
+
+      expect(receptions[0].senderEntity).toEqual(expect.any(DXCC_EntityCode))
+    })
+
     it('normalizes the callsigns and grids', () => {
       hear(report({ sc: 'dl1abc', sl: 'jo62QM', rc: 'w2xyz', rl: 'fn31PR' }))
 
@@ -381,7 +391,8 @@ describe('PSKReporterFeed', () => {
 
     it.each([
       ['it is one the feed does not know', NO_SUCH_ENTITY],
-      ['it is zero', 0]
+      ['it is zero', 0],
+      ['it is the largest safe integer', THE_LARGEST_SAFE_ENTITY]
     ])('passes on the sender entity when %s', (_case, entity) => {
       hear(report({ sa: entity }))
 
@@ -424,6 +435,9 @@ describe('PSKReporterFeed', () => {
       ['its receiver grid is out of range', report({ rl: 'ZZ99' })],
       ['it has no sender entity', report({ sa: undefined })],
       ['its sender entity is a string', report({ sa: '230' })],
+      ['its sender entity is negative', report({ sa: -1 })],
+      ['its sender entity is fractional', report({ sa: 1.5 })],
+      ['its sender entity is too large', report({ sa: A_TOO_LARGE_ENTITY })],
       ['it has no signal report', report({ rp: undefined })],
       ['its signal report is a string', report({ rp: '-12' })],
       ['it has no time heard', report({ t: undefined })],

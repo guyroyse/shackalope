@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Callsign } from '@domain/callsign'
+import { DXCC_EntityCode } from '@domain/dxcc-entity-code'
 import { GridSquare } from '@domain/grid-square'
 import { Station } from '@domain/station'
 import { BandActivityService } from '@services/band-activity/band-activity-service'
@@ -146,9 +147,9 @@ const THE_SQUARES_NEAR_FN31PR = [
   'FN62'
 ]
 
-const GERMANY = 230
-const AUSTRALIA = 150
-const NO_SUCH_ENTITY = 999
+const GERMANY = DXCC_EntityCode.parse(230)
+const AUSTRALIA = DXCC_EntityCode.parse(150)
+const NO_SUCH_ENTITY = DXCC_EntityCode.parse(999)
 
 const A_RECEPTION: Reception = {
   band: '20m',
