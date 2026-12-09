@@ -78,7 +78,7 @@ function fieldsOf(data: unknown): Record<string, unknown> {
 
 function readCallsign(value: unknown): Callsign {
   try {
-    return Callsign.parse(trimmedText(value))
+    return Callsign.parse(value)
   } catch {
     return Station.DEFAULT_CALLSIGN
   }
@@ -90,7 +90,7 @@ function readText(value: unknown): string | null {
 
 function readGrid(value: unknown): GridSquare | null {
   try {
-    return GridSquare.parse(trimmedText(value))
+    return GridSquare.parse(value)
   } catch {
     return null
   }

@@ -25,6 +25,27 @@ const SIXTY_NORTH = Coordinates.of(60, 0)
 const SIXTY_NORTH_TEN_EAST = Coordinates.of(60, 10)
 
 describe('gridCenter', () => {
+  describe('with a 2-character field', () => {
+    it.each([
+      { grid: 'FN', center: { latitude: 45, longitude: -70 } },
+      { grid: 'fn', center: { latitude: 45, longitude: -70 } },
+      { grid: 'AA', center: { latitude: -85, longitude: -170 } },
+      { grid: 'RR', center: { latitude: 85, longitude: 170 } },
+      { grid: 'JJ', center: { latitude: 5, longitude: 10 } }
+    ])('returns the center of $grid', ({ grid, center }) => {
+      const coordinates = gridCenter(GridSquare.parse(grid))
+
+      expect(coordinates.latitude).toBeCloseTo(
+        center.latitude,
+        DEGREE_PRECISION
+      )
+      expect(coordinates.longitude).toBeCloseTo(
+        center.longitude,
+        DEGREE_PRECISION
+      )
+    })
+  })
+
   describe('with a 4-character square', () => {
     it.each([
       { grid: 'AA00', center: { latitude: -89.5, longitude: -179 } },
@@ -137,6 +158,7 @@ describe('gridCenter', () => {
 
   describe('with any grid square', () => {
     it.each([
+      { grid: 'FN' },
       { grid: 'FN31' },
       { grid: 'FN31pr' },
       { grid: 'FN31pr45' },

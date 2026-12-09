@@ -41,7 +41,10 @@ export class Callsign {
     this.#suffix = suffix
   }
 
-  static parse(text: string): Callsign {
+  static parse(text: unknown): Callsign {
+    if (typeof text !== 'string')
+      throw new Error(`a callsign must be text, not ${describeValue(text)}`)
+
     const trimmed = text.trim()
     if (trimmed === '') throw new Error("a callsign can't be blank")
 
@@ -71,6 +74,12 @@ export class Callsign {
   toJSON(): string {
     return this.toString()
   }
+}
+
+function describeValue(value: unknown): string {
+  if (Array.isArray(value)) return 'an array'
+  if (typeof value === 'object' && value !== null) return 'an object'
+  return String(value)
 }
 
 function readParts(text: string): Parts | undefined {

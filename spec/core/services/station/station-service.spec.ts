@@ -334,6 +334,8 @@ describe('StationService', () => {
 
     describe('with a grid', () => {
       it.each([
+        { grid: 'FN', stored: 'FN', why: 'a field' },
+        { grid: ' fn ', stored: 'FN', why: 'a padded lowercase field' },
         { grid: 'fn42', stored: 'FN42', why: 'a lowercase square' },
         { grid: 'FN42AB', stored: 'FN42ab', why: 'an uppercase subsquare' },
         { grid: '  FN42ab  ', stored: 'FN42ab', why: 'padded with spaces' },
@@ -366,12 +368,13 @@ describe('StationService', () => {
       })
 
       it.each([
-        { grid: 'FN', why: 'only a field' },
+        { grid: 'F', why: 'a partial field' },
         { grid: 'FN4', why: 'a partial square' },
         { grid: 'FN42a', why: 'a partial subsquare' },
         { grid: 'FN42ab1', why: 'a partial extended square' },
         { grid: 'FN42ab12c', why: 'a partial extended subsquare' },
         { grid: 'FN42ab12cd34', why: 'too many pairs' },
+        { grid: 'SN', why: 'only a field past R' },
         { grid: 'SN42', why: 'a field letter past R' },
         { grid: 'FN42ay', why: 'a subsquare letter past X' },
         { grid: '42FN', why: 'its pairs swapped' },

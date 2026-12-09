@@ -297,6 +297,25 @@ describe('Callsign', () => {
       })
     })
 
+    describe('with a value that is not text', () => {
+      it.each([
+        { value: 42, given: '42', what: 'a number' },
+        { value: true, given: 'true', what: 'a boolean' },
+        { value: null, given: 'null', what: 'null' },
+        { value: undefined, given: 'undefined', what: 'undefined' },
+        { value: [], given: 'an array', what: 'an empty array' },
+        { value: ['W1AW'], given: 'an array', what: 'an array of a callsign' },
+        { value: {}, given: 'an object', what: 'an empty object' },
+        { value: { call: 'W1AW' }, given: 'an object', what: 'an object' }
+      ])('throws for $what, saying what was given', ({ value, given }) => {
+        const parse = () => Callsign.parse(value)
+
+        expect(parse).toThrow(
+          new Error(`a callsign must be text, not ${given}`)
+        )
+      })
+    })
+
     describe('with blank text', () => {
       it.each([
         { text: '', what: 'an empty string' },

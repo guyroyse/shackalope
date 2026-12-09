@@ -4,6 +4,7 @@ import { GridSquare } from '@domain/grid-square'
 
 const BLANK_MESSAGE = "a grid square can't be blank"
 
+const FIELDS = ['EN', 'AA', 'RR', 'JO', 'FN']
 const SQUARES = ['EN80', 'AA00', 'RR99', 'JO01', 'FN31']
 const SUBSQUARES = ['EN80ab', 'AA00aa', 'RR99xx', 'JO01xa', 'FN31pr']
 const EXTENDED_SQUARES = [
@@ -25,8 +26,66 @@ function invalidMessageFor(text: string): Error {
   return new Error(`"${text}" doesn't look like a grid square`)
 }
 
+function notTextMessageFor(given: string): Error {
+  return new Error(`a grid square must be text, not ${given}`)
+}
+
 describe('GridSquare', () => {
   describe('parse', () => {
+    describe('with a field alone', () => {
+      it.each(FIELDS)('reads %s', text => {
+        const grid = GridSquare.parse(text)
+
+        expect(grid.toString()).toBe(text)
+      })
+    })
+
+    describe('with a field alone at the ends of A to R', () => {
+      it.each([
+        { text: 'AR', expected: 'AR' },
+        { text: 'RA', expected: 'RA' },
+        { text: 'ar', expected: 'AR' },
+        { text: 'ra', expected: 'RA' }
+      ])('reads $text', ({ text, expected }) => {
+        const grid = GridSquare.parse(text)
+
+        expect(grid.toString()).toBe(expected)
+      })
+    })
+
+    describe('with a field alone that is not a field', () => {
+      it.each([
+        { text: 'SN', why: 'a first letter of S' },
+        { text: 'ES', why: 'a second letter of S' },
+        { text: 'sn', why: 'a lowercase first letter of s' },
+        { text: 'es', why: 'a lowercase second letter of s' },
+        { text: 'ZZ', why: 'letters of Z' },
+        { text: 'xy', why: 'subsquare letters beyond R' },
+        { text: '@N', why: 'the character before A' },
+        { text: 'E[', why: 'the character after Z' },
+        { text: '`n', why: 'the character before a' },
+        { text: 'e{', why: 'the character after z' },
+        { text: '8N', why: 'a digit first' },
+        { text: 'E8', why: 'a digit second' },
+        { text: '80', why: 'a square without a field' },
+        { text: 'E-', why: 'a hyphen' },
+        { text: 'ÉN', why: 'a non-ASCII letter' },
+        { text: 'ıN', why: 'a dotless i, which uppercases to I' },
+        { text: 'ＥN', why: 'a fullwidth letter' },
+        { text: 'E N', why: 'inner whitespace' }
+      ])('throws for $why ($text)', ({ text }) => {
+        const parse = () => GridSquare.parse(text)
+
+        expect(parse).toThrow(invalidMessageFor(text))
+      })
+
+      it('quotes the trimmed text as it was typed', () => {
+        const parse = () => GridSquare.parse('  sn \n')
+
+        expect(parse).toThrow(invalidMessageFor('sn'))
+      })
+    })
+
     describe('with a field and a square', () => {
       it.each(SQUARES)('reads %s', text => {
         const grid = GridSquare.parse(text)
@@ -255,10 +314,9 @@ describe('GridSquare', () => {
       })
     })
 
-    describe('with a length other than 4, 6, 8 or 10', () => {
+    describe('with a length other than 2, 4, 6, 8 or 10', () => {
       it.each([
         { text: 'E', length: 1 },
-        { text: 'EN', length: 2 },
         { text: 'EN8', length: 3 },
         { text: 'EN80a', length: 5 },
         { text: 'EN80ab1', length: 7 },
@@ -311,6 +369,43 @@ describe('GridSquare', () => {
       })
     })
 
+    describe('with a value that is not text', () => {
+      it.each<{ value: unknown; given: string; what: string }>([
+        { value: 42, given: '42', what: 'a number' },
+        { value: 0, given: '0', what: 'zero' },
+        { value: true, given: 'true', what: 'true' },
+        { value: false, given: 'false', what: 'false' },
+        { value: null, given: 'null', what: 'null' },
+        { value: undefined, given: 'undefined', what: 'undefined' },
+        { value: [], given: 'an array', what: 'an empty array' },
+        {
+          value: ['FN31'],
+          given: 'an array',
+          what: 'an array of a grid square'
+        },
+        {
+          value: ['FN', '31', 'pr'],
+          given: 'an array',
+          what: 'an array of three strings'
+        },
+        { value: {}, given: 'an object', what: 'an empty object' },
+        {
+          value: { grid: 'FN31' },
+          given: 'an object',
+          what: 'an object holding a grid square'
+        },
+        {
+          value: { toString: () => 'FN31' },
+          given: 'an object',
+          what: 'an object that converts to a grid square'
+        }
+      ])('throws for $what', ({ value, given }) => {
+        const parse = () => GridSquare.parse(value)
+
+        expect(parse).toThrow(notTextMessageFor(given))
+      })
+    })
+
     describe('with blank text', () => {
       it.each([
         { text: '', what: 'an empty string' },
@@ -325,6 +420,8 @@ describe('GridSquare', () => {
 
     describe('with surrounding whitespace', () => {
       it.each([
+        { text: ' \t EN \n', expected: 'EN' },
+        { text: ' rr ', expected: 'RR' },
         { text: ' \t EN80 \n', expected: 'EN80' },
         { text: ' \t EN80ab \n', expected: 'EN80ab' },
         { text: ' \t EN80ab12 \n', expected: 'EN80ab12' },
@@ -338,6 +435,9 @@ describe('GridSquare', () => {
 
     describe('with a lowercase field', () => {
       it.each([
+        { text: 'fn', expected: 'FN' },
+        { text: 'fN', expected: 'FN' },
+        { text: 'Fn', expected: 'FN' },
         { text: 'en80', expected: 'EN80' },
         { text: 'eN80', expected: 'EN80' },
         { text: 'En80', expected: 'EN80' },
@@ -411,6 +511,14 @@ describe('GridSquare', () => {
   })
 
   describe('toJSON', () => {
+    it('returns the normalized field alone', () => {
+      const grid = GridSquare.parse(' fn ')
+
+      const json = grid.toJSON()
+
+      expect(json).toBe('FN')
+    })
+
     it('returns the normalized text', () => {
       const grid = GridSquare.parse(' en80AB ')
 
@@ -445,6 +553,21 @@ describe('GridSquare', () => {
   })
 
   describe('field', () => {
+    describe('with a field alone', () => {
+      it.each([
+        { text: 'EN', expected: 'EN' },
+        { text: 'AA', expected: 'AA' },
+        { text: 'RR', expected: 'RR' },
+        { text: ' fn ', expected: 'FN' }
+      ])('returns $expected for "$text"', ({ text, expected }) => {
+        const grid = GridSquare.parse(text)
+
+        const field = grid.field
+
+        expect(field).toBe(expected)
+      })
+    })
+
     describe('with a field and a square', () => {
       it.each([
         { text: 'EN80', expected: 'EN' },
@@ -518,13 +641,23 @@ describe('GridSquare', () => {
   })
 
   describe('square', () => {
+    describe('with a field alone', () => {
+      it.each(FIELDS)('returns null for %s', text => {
+        const grid = GridSquare.parse(text)
+
+        const square = grid.square
+
+        expect(square).toBeNull()
+      })
+    })
+
     describe('with a field and a square', () => {
       it.each(SQUARES)('returns a grid square of %s', text => {
         const grid = GridSquare.parse(text)
 
         const square = grid.square
 
-        expect(square.toString()).toBe(text)
+        expect(square?.toString()).toBe(text)
       })
 
       it('returns a GridSquare', () => {
@@ -548,7 +681,7 @@ describe('GridSquare', () => {
 
         const square = grid.square
 
-        expect(square.toString()).toBe(expected)
+        expect(square?.toString()).toBe(expected)
       })
 
       it('returns a GridSquare', () => {
@@ -564,7 +697,7 @@ describe('GridSquare', () => {
 
         const square = grid.square
 
-        expect(square.subsquare).toBeNull()
+        expect(square?.subsquare).toBeNull()
       })
     })
 
@@ -580,7 +713,7 @@ describe('GridSquare', () => {
 
         const square = grid.square
 
-        expect(square.toString()).toBe(expected)
+        expect(square?.toString()).toBe(expected)
       })
 
       it('returns a grid square without a subsquare', () => {
@@ -588,7 +721,7 @@ describe('GridSquare', () => {
 
         const square = grid.square
 
-        expect(square.subsquare).toBeNull()
+        expect(square?.subsquare).toBeNull()
       })
     })
 
@@ -605,7 +738,7 @@ describe('GridSquare', () => {
 
         const square = grid.square
 
-        expect(square.toString()).toBe(expected)
+        expect(square?.toString()).toBe(expected)
       })
 
       it('returns a GridSquare', () => {
@@ -621,7 +754,7 @@ describe('GridSquare', () => {
 
         const square = grid.square
 
-        expect(square.subsquare).toBeNull()
+        expect(square?.subsquare).toBeNull()
       })
     })
 
@@ -635,12 +768,22 @@ describe('GridSquare', () => {
 
         const square = grid.square
 
-        expect(square.toString()).toBe(expected)
+        expect(square?.toString()).toBe(expected)
       })
     })
   })
 
   describe('subsquare', () => {
+    describe('with a field alone', () => {
+      it.each(FIELDS)('returns null for %s', text => {
+        const grid = GridSquare.parse(text)
+
+        const subsquare = grid.subsquare
+
+        expect(subsquare).toBeNull()
+      })
+    })
+
     describe('with a field and a square', () => {
       it.each(SQUARES)('returns null for %s', text => {
         const grid = GridSquare.parse(text)

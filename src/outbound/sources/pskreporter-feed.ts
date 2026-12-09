@@ -133,11 +133,13 @@ function toBand(text: unknown): Band | undefined {
   return BANDS.find(band => band === text)
 }
 
-/* null for anything the parse rejects; that includes anything that isn't
-   a string, which has no trim for the parse to call */
-function parsedOrNull<T>(value: unknown, parse: (text: string) => T): T | null {
+/* null for anything the parse rejects, text or not */
+function parsedOrNull<T>(
+  value: unknown,
+  parse: (text: unknown) => T
+): T | null {
   try {
-    return parse(value as string)
+    return parse(value)
   } catch {
     return null
   }
