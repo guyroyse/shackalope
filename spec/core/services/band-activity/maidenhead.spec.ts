@@ -2,11 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { Coordinates } from '@domain/coordinates'
 import { GridSquare } from '@domain/grid-square'
-import {
-  distanceBetween,
-  gridCenter,
-  locatorCenter
-} from '@services/band-activity/maidenhead'
+import { distanceBetween, gridCenter } from '@services/band-activity/maidenhead'
 
 /* decimal places for toBeCloseTo, where the result is a fraction that
    binary floating point can't hold exactly */
@@ -75,186 +71,80 @@ describe('gridCenter', () => {
     })
   })
 
-  describe('with any grid square', () => {
-    it.each([{ grid: 'FN31' }, { grid: 'FN31pr' }])(
-      'returns Coordinates for $grid',
-      ({ grid }) => {
-        const coordinates = gridCenter(GridSquare.parse(grid))
-
-        expect(coordinates).toBeInstanceOf(Coordinates)
-      }
-    )
-  })
-})
-
-describe('locatorCenter', () => {
-  describe('with a 2-character field', () => {
-    it.each([
-      { locator: 'AA', center: { latitude: -85, longitude: -170 } },
-      { locator: 'RR', center: { latitude: 85, longitude: 170 } },
-      { locator: 'FN', center: { latitude: 45, longitude: -70 } },
-      { locator: 'fn', center: { latitude: 45, longitude: -70 } }
-    ])('returns the exact center of $locator', ({ locator, center }) => {
-      const coordinates = locatorCenter(locator)
-
-      expect(coordinates?.latitude).toBe(center.latitude)
-      expect(coordinates?.longitude).toBe(center.longitude)
-    })
-  })
-
-  describe('with a 4-character square', () => {
-    it.each([
-      { locator: 'AA00', center: { latitude: -89.5, longitude: -179 } },
-      { locator: 'RR99', center: { latitude: 89.5, longitude: 179 } },
-      { locator: 'FN31', center: { latitude: 41.5, longitude: -73 } },
-      { locator: 'fn31', center: { latitude: 41.5, longitude: -73 } }
-    ])('returns the exact center of $locator', ({ locator, center }) => {
-      const coordinates = locatorCenter(locator)
-
-      expect(coordinates?.latitude).toBe(center.latitude)
-      expect(coordinates?.longitude).toBe(center.longitude)
-    })
-  })
-
-  describe('with a 6-character subsquare', () => {
-    it.each([
-      {
-        locator: 'FN31pr',
-        center: { latitude: 41.72916666666667, longitude: -72.70833333333333 }
-      },
-      {
-        locator: 'FN31PR',
-        center: { latitude: 41.72916666666667, longitude: -72.70833333333333 }
-      },
-      {
-        locator: 'fn31pr',
-        center: { latitude: 41.72916666666667, longitude: -72.70833333333333 }
-      },
-      {
-        locator: 'AA00aa',
-        center: { latitude: -89.97916666666667, longitude: -179.95833333333334 }
-      },
-      {
-        locator: 'RR99xx',
-        center: { latitude: 89.97916666666666, longitude: 179.95833333333331 }
-      }
-    ])('returns the center of $locator', ({ locator, center }) => {
-      const coordinates = locatorCenter(locator)
-
-      expect(coordinates?.latitude).toBeCloseTo(
-        center.latitude,
-        DEGREE_PRECISION
-      )
-      expect(coordinates?.longitude).toBeCloseTo(
-        center.longitude,
-        DEGREE_PRECISION
-      )
-    })
-  })
-
   describe('with an 8-character extended square', () => {
     it.each([
       {
-        locator: 'FN31pr00',
+        grid: 'FN31pr00',
         center: { latitude: 41.71041666666667, longitude: -72.74583333333334 }
       },
       {
-        locator: 'FN31pr99',
+        grid: 'FN31pr99',
         center: { latitude: 41.74791666666667, longitude: -72.67083333333333 }
       },
       {
-        locator: 'FN31pr45',
+        grid: 'FN31pr45',
         center: { latitude: 41.73125, longitude: -72.7125 }
       }
-    ])('returns the center of $locator', ({ locator, center }) => {
-      const coordinates = locatorCenter(locator)
+    ])('returns the center of $grid', ({ grid, center }) => {
+      const coordinates = gridCenter(GridSquare.parse(grid))
 
-      expect(coordinates?.latitude).toBeCloseTo(
+      expect(coordinates.latitude).toBeCloseTo(
         center.latitude,
         DEGREE_PRECISION
       )
-      expect(coordinates?.longitude).toBeCloseTo(
+      expect(coordinates.longitude).toBeCloseTo(
         center.longitude,
         DEGREE_PRECISION
       )
     })
   })
 
-  describe('with a 10-character locator', () => {
+  describe('with a 10-character grid square', () => {
     it.each([
       {
-        locator: 'FN31pr45ab',
+        grid: 'FN31pr45ab',
         center: { latitude: 41.729427083333334, longitude: -72.71649305555556 }
       },
       {
-        locator: 'FN31pr45XX',
+        grid: 'FN31pr45XX',
         center: { latitude: 41.73324652777778, longitude: -72.70850694444445 }
       },
       {
-        locator: 'AA00aa00aa',
+        grid: 'AA00aa00aa',
         center: { latitude: -89.99991319444445, longitude: -179.9998263888889 }
       },
       {
-        locator: 'RR99xx99xx',
+        grid: 'RR99xx99xx',
         center: { latitude: 89.99991319444443, longitude: 179.99982638888886 }
       },
       {
-        locator: 'JJ55mm55mm',
+        grid: 'JJ55mm55mm',
         center: { latitude: 5.523003472222221, longitude: 11.046006944444443 }
       }
-    ])('returns the center of $locator', ({ locator, center }) => {
-      const coordinates = locatorCenter(locator)
+    ])('returns the center of $grid', ({ grid, center }) => {
+      const coordinates = gridCenter(GridSquare.parse(grid))
 
-      expect(coordinates?.latitude).toBeCloseTo(
+      expect(coordinates.latitude).toBeCloseTo(
         center.latitude,
         DEGREE_PRECISION
       )
-      expect(coordinates?.longitude).toBeCloseTo(
+      expect(coordinates.longitude).toBeCloseTo(
         center.longitude,
         DEGREE_PRECISION
       )
     })
   })
 
-  describe('with a locator of any length', () => {
+  describe('with any grid square', () => {
     it.each([
-      { locator: 'FN' },
-      { locator: 'FN31' },
-      { locator: 'FN31pr' },
-      { locator: 'FN31pr45' },
-      { locator: 'FN31pr45ab' }
-    ])('returns Coordinates for $locator', ({ locator }) => {
-      const coordinates = locatorCenter(locator)
+      { grid: 'FN31' },
+      { grid: 'FN31pr' },
+      { grid: 'FN31pr45' },
+      { grid: 'FN31pr45ab' }
+    ])('returns Coordinates for $grid', ({ grid }) => {
+      const coordinates = gridCenter(GridSquare.parse(grid))
 
       expect(coordinates).toBeInstanceOf(Coordinates)
-    })
-  })
-
-  describe('with something that is not a locator', () => {
-    it.each([
-      { locator: '' },
-      { locator: 'F' },
-      { locator: 'FN3' },
-      { locator: 'FN31p' },
-      { locator: 'FN31pr4' },
-      { locator: 'FN31pr45a' },
-      { locator: 'FN31pr45abc' },
-      { locator: 'FN31pr45ab00' },
-      { locator: 'S00' },
-      { locator: 'FS31' },
-      { locator: 'AY' },
-      { locator: 'FN31yy' },
-      { locator: 'FNAB' },
-      { locator: 'FN31p1' },
-      { locator: '12AB' },
-      { locator: ' FN31' },
-      { locator: 'FN31 ' },
-      { locator: 'FN 31' },
-      { locator: 'FN31\n' }
-    ])('returns null for $locator', ({ locator }) => {
-      const coordinates = locatorCenter(locator)
-
-      expect(coordinates).toBeNull()
     })
   })
 })

@@ -2,6 +2,8 @@ import { connect } from 'mqtt'
 import type { MqttClient } from 'mqtt'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { Callsign } from '@domain/callsign'
+import { GridSquare } from '@domain/grid-square'
 import { PSKReporterFeed } from '@sources/pskreporter-feed'
 
 import type { Reception } from '@domain/band-activity'
@@ -9,6 +11,17 @@ import type { Reception } from '@domain/band-activity'
 vi.mock('mqtt')
 
 type Handler = (...args: unknown[]) => void
+
+/* a reception as plain data, its value objects given as their text */
+type ReceptionRecord = Omit<
+  Reception,
+  'sender' | 'senderGrid' | 'receiver' | 'receiverGrid'
+> & {
+  sender: string
+  senderGrid: string | null
+  receiver: string
+  receiverGrid: string
+}
 
 const BROKER_URL = 'mqtts://mqtt.pskreporter.info:1884'
 const BROKER_OPTIONS = { reconnectPeriod: 5_000, connectTimeout: 15_000 }
@@ -46,14 +59,14 @@ const A_REPORT = {
   ra: USA
 }
 
-const A_RECEPTION: Reception = {
+const A_RECEPTION: ReceptionRecord = {
   band: '20m',
   mode: 'FT8',
   snr: -12,
   heardAt: 1796385600000,
   sender: 'DL1ABC',
-  senderGrid: 'JO62QM',
-  senderContinent: 'EU',
+  senderGrid: 'JO62qm',
+  senderEntity: GERMANY,
   receiver: 'W2XYZ',
   receiverGrid: 'FN31pr'
 }
@@ -103,6 +116,10 @@ describe('PSKReporterFeed', () => {
 
   function hear(payload: Buffer) {
     client.emit('message', A_TOPIC, payload)
+  }
+
+  function heard(): ReceptionRecord[] {
+    return JSON.parse(JSON.stringify(receptions))
   }
 
   describe('when it has never connected', () => {
@@ -248,7 +265,7 @@ describe('PSKReporterFeed', () => {
     it('passes on the reception', () => {
       hear(report({}))
 
-      expect(receptions).toEqual([A_RECEPTION])
+      expect(heard()).toEqual([A_RECEPTION])
     })
 
     it('passes on each of three receptions in order', () => {
@@ -256,17 +273,17 @@ describe('PSKReporterFeed', () => {
       hear(report({ sc: 'K1ABC', sa: USA }))
       hear(report({ sc: 'VK2XYZ', sa: AUSTRALIA }))
 
-      expect(receptions).toEqual([
+      expect(heard()).toEqual([
         A_RECEPTION,
-        { ...A_RECEPTION, sender: 'K1ABC', senderContinent: 'NA' },
-        { ...A_RECEPTION, sender: 'VK2XYZ', senderContinent: 'OC' }
+        { ...A_RECEPTION, sender: 'K1ABC', senderEntity: USA },
+        { ...A_RECEPTION, sender: 'VK2XYZ', senderEntity: AUSTRALIA }
       ])
     })
 
     it('passes on a reception before the broker connection is made', () => {
       hear(report({}))
 
-      expect(receptions).toEqual([A_RECEPTION])
+      expect(heard()).toEqual([A_RECEPTION])
     })
 
     it('converts the time heard from seconds to milliseconds', () => {
@@ -311,30 +328,70 @@ describe('PSKReporterFeed', () => {
       expect(receptions[0].mode).toBe('')
     })
 
-    it('gives an empty sender grid when the report has none', () => {
-      hear(report({ sl: undefined }))
+    it('passes on the callsigns and grids as value objects', () => {
+      hear(report({}))
 
-      expect(receptions[0].senderGrid).toBe('')
-    })
+      const { sender, receiver, senderGrid, receiverGrid } = receptions[0]
 
-    it('gives an empty sender grid when it is not a string', () => {
-      hear(report({ sl: 42 }))
-
-      expect(receptions[0].senderGrid).toBe('')
-    })
-
-    it('passes on empty strings for the required text fields', () => {
-      hear(report({ sc: '', rc: '', rl: '' }))
-
-      expect(receptions).toEqual([
-        { ...A_RECEPTION, sender: '', receiver: '', receiverGrid: '' }
+      expect([sender, receiver, senderGrid, receiverGrid]).toEqual([
+        expect.any(Callsign),
+        expect.any(Callsign),
+        expect.any(GridSquare),
+        expect.any(GridSquare)
       ])
+    })
+
+    it('normalizes the callsigns and grids', () => {
+      hear(report({ sc: 'dl1abc', sl: 'jo62QM', rc: 'w2xyz', rl: 'fn31PR' }))
+
+      expect(heard()).toEqual([A_RECEPTION])
+    })
+
+    it.each([
+      ['a 4-character', 'fn31', 'FN31'],
+      ['an 8-character', 'fn31PR45', 'FN31pr45'],
+      ['a 10-character', 'fn31PR45AB', 'FN31pr45ab']
+    ])('keeps %s receiver grid whole', (_length, grid, expected) => {
+      hear(report({ rl: grid }))
+
+      expect(heard()[0].receiverGrid).toBe(expected)
+    })
+
+    it.each([
+      ['a 4-character', 'jo62', 'JO62'],
+      ['an 8-character', 'jo62QM12', 'JO62qm12'],
+      ['a 10-character', 'jo62QM12AB', 'JO62qm12ab']
+    ])('keeps %s sender grid whole', (_length, grid, expected) => {
+      hear(report({ sl: grid }))
+
+      expect(heard()[0].senderGrid).toBe(expected)
+    })
+
+    it.each([
+      ['the report has none', undefined],
+      ['it is not a string', 42],
+      ['it is empty', ''],
+      ['it is not a grid square', 'JO6'],
+      ['it is out of range', 'ZZ99']
+    ])('gives no sender grid when %s', (_case, grid) => {
+      hear(report({ sl: grid }))
+
+      expect(receptions[0].senderGrid).toBeNull()
+    })
+
+    it.each([
+      ['it is one the feed does not know', NO_SUCH_ENTITY],
+      ['it is zero', 0]
+    ])('passes on the sender entity when %s', (_case, entity) => {
+      hear(report({ sa: entity }))
+
+      expect(heard()).toEqual([{ ...A_RECEPTION, senderEntity: entity }])
     })
 
     it('ignores the topic', () => {
       client.emit('message', 'not/a/topic', report({}))
 
-      expect(receptions).toEqual([A_RECEPTION])
+      expect(heard()).toEqual([A_RECEPTION])
     })
   })
 
@@ -354,13 +411,19 @@ describe('PSKReporterFeed', () => {
       ['its band is not an amateur band we know', report({ b: '11m' })],
       ['it has no sender', report({ sc: undefined })],
       ['its sender is not a string', report({ sc: 1 })],
+      ['its sender is empty', report({ sc: '' })],
+      ['its sender is not a callsign', report({ sc: 'DL1' })],
       ['it has no receiver', report({ rc: undefined })],
       ['its receiver is not a string', report({ rc: 1 })],
+      ['its receiver is empty', report({ rc: '' })],
+      ['its receiver is not a callsign', report({ rc: 'W2' })],
       ['it has no receiver grid', report({ rl: undefined })],
       ['its receiver grid is not a string', report({ rl: 1 })],
+      ['its receiver grid is empty', report({ rl: '' })],
+      ['its receiver grid is not a grid square', report({ rl: 'FN3' })],
+      ['its receiver grid is out of range', report({ rl: 'ZZ99' })],
       ['it has no sender entity', report({ sa: undefined })],
       ['its sender entity is a string', report({ sa: '230' })],
-      ['its sender entity is unknown', report({ sa: NO_SUCH_ENTITY })],
       ['it has no signal report', report({ rp: undefined })],
       ['its signal report is a string', report({ rp: '-12' })],
       ['it has no time heard', report({ t: undefined })],
@@ -498,7 +561,7 @@ describe('PSKReporterFeed', () => {
     it('passes on reports from the second connection', () => {
       hear(report({}))
 
-      expect(receptions).toEqual([A_RECEPTION])
+      expect(heard()).toEqual([A_RECEPTION])
     })
 
     it('logs errors from the second connection', () => {

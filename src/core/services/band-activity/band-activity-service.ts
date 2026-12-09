@@ -12,8 +12,9 @@ import type { GridSquare } from '@domain/grid-square'
 import type { Station } from '@domain/station'
 
 import { ActivityWindow } from './activity-window'
+import { continentOf } from './dxcc-continents'
 import { squaresWithin } from './grid-squares'
-import { distanceBetween, gridCenter, locatorCenter } from './maidenhead'
+import { distanceBetween, gridCenter } from './maidenhead'
 
 export interface BandActivityMonitoringPort {
   snapshot(): Promise<BandActivity>
@@ -113,11 +114,12 @@ export class BandActivityService implements BandActivityMonitoringPort {
 
   /* the broker sends whole squares, so the circle's edge is cut here */
   #hear(reception: Reception) {
-    const receiver = locatorCenter(reception.receiverGrid)
-    if (receiver === null || this.#center === null) return
+    const continent = continentOf(reception.senderEntity)
+    if (continent === null || this.#center === null) return
 
+    const receiver = gridCenter(reception.receiverGrid)
     if (distanceBetween(this.#center, receiver).isAtMost(RADIUS))
-      this.#window.add(reception)
+      this.#window.add(reception, continent)
   }
 
   #closeIfIdle() {

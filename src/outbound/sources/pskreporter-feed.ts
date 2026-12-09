@@ -2,10 +2,11 @@ import { connect } from 'mqtt'
 import type { MqttClient } from 'mqtt'
 
 import type { ReceptionFeedPort } from '@services/band-activity/band-activity-service'
-import { continentOf } from '@services/band-activity/dxcc-continents'
 import { BANDS } from '@domain/band'
 import type { Band } from '@domain/band'
 import type { FeedState, Reception } from '@domain/band-activity'
+import { Callsign } from '@domain/callsign'
+import { GridSquare } from '@domain/grid-square'
 
 type ReceptionListener = (reception: Reception) => void
 
@@ -100,36 +101,46 @@ function receiverTopic(square: string): string {
 
 function parseReport(payload: Buffer): Reception | null {
   const report = parseJSON(payload)
-  if (report === null) return null
+  return report === null ? null : toReception(report)
+}
 
+function toReception(report: RawReport): Reception | null {
   const { b, md, rp, t, sc, sl, sa, rc, rl } = report
 
   const band = toBand(b)
-  if (band === undefined) return null
+  const sender = parsedOrNull(sc, Callsign.parse)
+  const receiver = parsedOrNull(rc, Callsign.parse)
+  const receiverGrid = parsedOrNull(rl, GridSquare.parse)
 
-  if (typeof sc !== 'string' || typeof rc !== 'string') return null
-  if (typeof rl !== 'string') return null
-  if (typeof sa !== 'number') return null
+  if (band === undefined || sender === null || receiver === null) return null
+  if (receiverGrid === null || typeof sa !== 'number') return null
   if (typeof rp !== 'number' || typeof t !== 'number') return null
-
-  const senderContinent = continentOf(sa)
-  if (senderContinent === null) return null
 
   return {
     band,
     mode: typeof md === 'string' ? md : 'unknown',
     snr: rp,
     heardAt: t * 1000,
-    sender: sc,
-    senderGrid: typeof sl === 'string' ? sl : '',
-    senderContinent,
-    receiver: rc,
-    receiverGrid: rl
+    sender,
+    senderGrid: parsedOrNull(sl, GridSquare.parse),
+    senderEntity: sa,
+    receiver,
+    receiverGrid
   }
 }
 
 function toBand(text: unknown): Band | undefined {
   return BANDS.find(band => band === text)
+}
+
+/* null for anything the parse rejects; that includes anything that isn't
+   a string, which has no trim for the parse to call */
+function parsedOrNull<T>(value: unknown, parse: (text: string) => T): T | null {
+  try {
+    return parse(value as string)
+  } catch {
+    return null
+  }
 }
 
 /* null both for a payload that isn't JSON and for one that's JSON null */

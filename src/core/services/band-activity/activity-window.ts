@@ -8,6 +8,12 @@ export type WindowTally = {
   cells: ActivityCell[]
 }
 
+/* a reception, with the continent its sender is on */
+type Sighting = {
+  reception: Reception
+  continent: Continent
+}
+
 type CellTally = {
   band: Band
   continent: Continent
@@ -22,20 +28,20 @@ const KNOWN_BANDS = new Set(ACTIVITY_BANDS)
 /* the last few minutes of receptions, oldest first; a few thousand at the
    rates a handful of grid squares see, so tallying on demand is cheap */
 export class ActivityWindow {
-  #receptions = emptyArray<Reception>()
+  #sightings = emptyArray<Sighting>()
   #durationMs: number
 
   constructor(durationMs: number) {
     this.#durationMs = durationMs
   }
 
-  add(reception: Reception) {
+  add(reception: Reception, continent: Continent) {
     if (!KNOWN_BANDS.has(reception.band)) return
-    this.#receptions.push(reception)
+    this.#sightings.push({ reception, continent })
   }
 
   clear() {
-    this.#receptions = emptyArray<Reception>()
+    this.#sightings = emptyArray<Sighting>()
   }
 
   tally(now: number): WindowTally {
@@ -45,19 +51,20 @@ export class ActivityWindow {
     const cells = new Map<string, CellTally>()
     const receivers = new Set<string>()
 
-    for (const reception of this.#receptions) {
-      const { band, senderContinent, sender, snr, heardAt } = reception
+    for (const { reception, continent } of this.#sightings) {
+      const { band, snr, heardAt } = reception
       if (heardAt < cutoff) continue
 
-      receivers.add(reception.receiver)
+      receivers.add(reception.receiver.toString())
 
-      const key = `${band} ${senderContinent}`
+      const sender = reception.sender.toString()
+      const key = `${band} ${continent}`
       const cell = cells.get(key)
 
       if (!cell) {
         cells.set(key, {
           band,
-          continent: senderContinent,
+          continent,
           reports: 1,
           senders: new Set([sender]),
           strongest: reception,
@@ -78,11 +85,11 @@ export class ActivityWindow {
   /* receptions can arrive a little out of order, so this trims the front
      only up to the first one still inside the window */
   #dropOlderThan(cutoff: number) {
-    const firstKept = this.#receptions.findIndex(
-      ({ heardAt }) => heardAt >= cutoff
+    const firstKept = this.#sightings.findIndex(
+      ({ reception }) => reception.heardAt >= cutoff
     )
 
-    this.#receptions = firstKept === -1 ? [] : this.#receptions.slice(firstKept)
+    this.#sightings = firstKept === -1 ? [] : this.#sightings.slice(firstKept)
   }
 }
 
@@ -100,8 +107,8 @@ function toCell({
     reports,
     stations: senders.size,
     strongest: {
-      callsign: strongest.sender,
-      grid: strongest.senderGrid,
+      callsign: strongest.sender.toString(),
+      grid: strongest.senderGrid?.toString() ?? '',
       snr: strongest.snr
     },
     lastHeard: new Date(lastHeard).toISOString()

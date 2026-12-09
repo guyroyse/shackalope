@@ -3,23 +3,16 @@ import type { GridSquare } from '@domain/grid-square'
 import { Coordinates } from '@domain/coordinates'
 import { Distance } from '@domain/distance'
 
-/* pairs alternate letters and digits: field (A–R), square (0–9), subsquare
-   (a–x), extended square (0–9), and so on; 4 to 10 characters in practice */
-const LOCATOR = /^[A-R]{2}([0-9]{2}([A-X]{2}([0-9]{2}([A-X]{2})?)?)?)?$/i
 const LETTER_A = 'A'.charCodeAt(0)
 const EARTH_RADIUS_KM = 6371
 
-/* each pair divides the one before: letters by 18 or 24, digits by 10 */
+/* a grid square's pairs alternate letters and digits, and each divides the
+   one before: letters by 18 or 24, digits by 10 */
 const DIVISIONS = [18, 10, 24, 10, 24]
 
 /* the center of the grid square's area */
 export function gridCenter(grid: GridSquare): Coordinates {
   return centerOf(grid.toString())
-}
-
-/* the center of the locator's area, or null if it isn't a locator */
-export function locatorCenter(locator: string): Coordinates | null {
-  return LOCATOR.test(locator) ? centerOf(locator) : null
 }
 
 /* great-circle distance, by the haversine formula */

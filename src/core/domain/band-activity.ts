@@ -1,19 +1,23 @@
 import type { Band } from './band'
+import type { Callsign } from './callsign'
 import type { Continent } from './continent'
+import type { GridSquare } from './grid-square'
 
 export type FeedState = 'connecting' | 'connected' | 'reconnecting'
 
-/* one reception report: a receiver near us heard a sender somewhere */
+/* one reception report: a receiver near us heard a sender somewhere;
+   senderEntity is the sender's DXCC entity number, and senderGrid is null
+   when the source gave none we could read */
 export type Reception = {
   band: Band
   mode: string
   snr: number
   heardAt: number
-  sender: string
-  senderGrid: string
-  senderContinent: Continent
-  receiver: string
-  receiverGrid: string
+  sender: Callsign
+  senderGrid: GridSquare | null
+  senderEntity: number
+  receiver: Callsign
+  receiverGrid: GridSquare
 }
 
 export type StrongestSignal = {

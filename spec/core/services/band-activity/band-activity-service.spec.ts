@@ -146,56 +146,84 @@ const THE_SQUARES_NEAR_FN31PR = [
   'FN62'
 ]
 
+const GERMANY = 230
+const AUSTRALIA = 150
+const NO_SUCH_ENTITY = 999
+
 const A_RECEPTION: Reception = {
   band: '20m',
   mode: 'FT8',
   snr: -12,
   heardAt: START,
-  sender: 'DL1ABC',
-  senderGrid: 'JO62',
-  senderContinent: 'EU',
-  receiver: 'W1AW',
-  receiverGrid: 'FN31pr'
+  sender: Callsign.parse('DL1ABC'),
+  senderGrid: GridSquare.parse('JO62'),
+  senderEntity: GERMANY,
+  receiver: Callsign.parse('W1AW'),
+  receiverGrid: GridSquare.parse('FN31pr')
 }
 
-const A_NEARBY_RECEPTION: Reception = { ...A_RECEPTION, receiverGrid: 'FN42' }
+const A_NEARBY_RECEPTION: Reception = {
+  ...A_RECEPTION,
+  receiverGrid: GridSquare.parse('FN42')
+}
 
 const ANOTHER_NEARBY_RECEPTION: Reception = {
   ...A_RECEPTION,
-  receiver: 'K1TTT',
-  receiverGrid: 'FN32fl'
+  receiver: Callsign.parse('K1TTT'),
+  receiverGrid: GridSquare.parse('FN32fl')
 }
 
 const A_THIRD_NEARBY_RECEPTION: Reception = {
   ...A_RECEPTION,
-  receiver: 'N1MM',
-  receiverGrid: 'FN20'
+  receiver: Callsign.parse('N1MM'),
+  receiverGrid: GridSquare.parse('FN20')
 }
 
 /* FN34 and FN35 lie due north of FN31, three and four squares up: about
    207 and 276 miles away, so they bracket the radius in either unit */
 const A_RECEPTION_207_MILES_AWAY: Reception = {
   ...A_RECEPTION,
-  receiver: 'W1NNY',
-  receiverGrid: 'FN34'
+  receiver: Callsign.parse('W1NNY'),
+  receiverGrid: GridSquare.parse('FN34')
 }
 
 const A_RECEPTION_276_MILES_AWAY: Reception = {
   ...A_RECEPTION,
-  receiver: 'VE2QC',
-  receiverGrid: 'FN35'
+  receiver: Callsign.parse('VE2QC'),
+  receiverGrid: GridSquare.parse('FN35')
 }
 
 const A_DISTANT_RECEPTION: Reception = {
   ...A_RECEPTION,
-  receiver: 'W9XYZ',
-  receiverGrid: 'EN52'
+  receiver: Callsign.parse('W9XYZ'),
+  receiverGrid: GridSquare.parse('EN52')
 }
 
-const A_RECEPTION_WITH_NO_LOCATOR: Reception = {
+const A_RECEPTION_AT_AN_8_CHARACTER_GRID: Reception = {
   ...A_RECEPTION,
-  receiver: 'W0BAD',
-  receiverGrid: 'not a grid'
+  receiverGrid: GridSquare.parse('FN31pr45')
+}
+
+const A_RECEPTION_AT_A_10_CHARACTER_GRID: Reception = {
+  ...A_RECEPTION,
+  receiverGrid: GridSquare.parse('FN31pr45ab')
+}
+
+const A_RECEPTION_FROM_AUSTRALIA: Reception = {
+  ...A_NEARBY_RECEPTION,
+  sender: Callsign.parse('VK2XYZ'),
+  senderGrid: GridSquare.parse('QF56'),
+  senderEntity: AUSTRALIA
+}
+
+const A_RECEPTION_FROM_AN_UNKNOWN_ENTITY: Reception = {
+  ...A_NEARBY_RECEPTION,
+  senderEntity: NO_SUCH_ENTITY
+}
+
+const A_RECEPTION_WITH_NO_SENDER_GRID: Reception = {
+  ...A_NEARBY_RECEPTION,
+  senderGrid: null
 }
 
 /* runs with the fake timers, so the idle checks see it move, but reads
@@ -582,14 +610,63 @@ describe('BandActivityService', () => {
       expect(activity.receivers).toBe(0)
     })
 
-    it('ignores a receiver whose grid is not a locator', async () => {
+    it.each([
+      ['an 8-character', A_RECEPTION_AT_AN_8_CHARACTER_GRID],
+      ['a 10-character', A_RECEPTION_AT_A_10_CHARACTER_GRID]
+    ])(
+      'tallies a receiver within 250 miles at %s grid',
+      async (_length, reception) => {
+        const { feed, service } = serviceAt(A_GRID)
+        await service.snapshot()
+        feed.hear(reception)
+
+        const activity = await service.snapshot()
+
+        expect(activity.receivers).toBe(1)
+      }
+    )
+
+    it("tallies a sender under its entity's continent", async () => {
       const { feed, service } = serviceAt(A_GRID)
       await service.snapshot()
-      feed.hear(A_RECEPTION_WITH_NO_LOCATOR)
+      feed.hear(A_RECEPTION_FROM_AUSTRALIA)
 
       const activity = await service.snapshot()
 
-      expect(activity.receivers).toBe(0)
+      expect(activity.cells).toEqual([
+        {
+          band: '20m',
+          continent: 'OC',
+          reports: 1,
+          stations: 1,
+          strongest: { callsign: 'VK2XYZ', grid: 'QF56', snr: -12 },
+          lastHeard: '2026-12-05T12:00:00.000Z'
+        }
+      ])
+    })
+
+    it('ignores a sender whose entity has no continent', async () => {
+      const { feed, service } = serviceAt(A_GRID)
+      await service.snapshot()
+      feed.hear(A_RECEPTION_FROM_AN_UNKNOWN_ENTITY)
+
+      const activity = await service.snapshot()
+
+      expect([activity.receivers, activity.cells]).toEqual([0, []])
+    })
+
+    it('tallies a sender with no grid, giving its grid as empty', async () => {
+      const { feed, service } = serviceAt(A_GRID)
+      await service.snapshot()
+      feed.hear(A_RECEPTION_WITH_NO_SENDER_GRID)
+
+      const activity = await service.snapshot()
+
+      expect(activity.cells[0].strongest).toEqual({
+        callsign: 'DL1ABC',
+        grid: '',
+        snr: -12
+      })
     })
 
     it('counts a reception heard fifteen minutes before the snapshot', async () => {
