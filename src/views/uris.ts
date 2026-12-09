@@ -4,10 +4,11 @@ export const BAND_CONDITIONS_URI = 'band-conditions://current'
 export const BAND_ACTIVITY_URI = 'band-activity://current'
 export const STATION_URI = 'station://current'
 
-export const SOLAR_IMAGE_TEMPLATE = 'solar-image://sdo/{id}'
 export const SOLAR_IMAGE_PREFIX = 'solar-image://'
+export const SOLAR_IMAGE_TEMPLATE = `${SOLAR_IMAGE_PREFIX}sdo/{id}`
 
-export const QSL_IMAGE_TEMPLATE = 'qsl-image://{name}'
+const QSL_IMAGE_PREFIX = 'qsl-image://'
+export const QSL_IMAGE_TEMPLATE = `${QSL_IMAGE_PREFIX}{name}`
 
 export const BAND_CONDITIONS_VIEW_URI =
   'ui://band-conditions/band-conditions.html'
@@ -16,9 +17,9 @@ export const QSL_CARD_VIEW_URI = 'ui://qsl-card/qsl-card.html'
 export const PROPAGATION_VIEW_URI = 'ui://propagation/propagation.html'
 
 export function solarImageURI(id: string): string {
-  return `solar-image://sdo/${id}`
+  return `${SOLAR_IMAGE_PREFIX}sdo/${id}`
 }
 
 export function qslImageURI(name: string): string {
-  return `qsl-image://${name}`
+  return `${QSL_IMAGE_PREFIX}${name}`
 }
