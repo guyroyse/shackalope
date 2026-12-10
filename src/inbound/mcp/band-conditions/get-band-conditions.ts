@@ -1,9 +1,9 @@
 import type { McpServer } from '@modelcontextprotocol/server'
-import { z } from 'zod'
 
 import { nodent } from '@inbound/mcp/nodent'
+import { VoidInputSchema } from '@inbound/mcp/void-input-schema'
 import { BAND_CONDITIONS_URI } from '@views/uris'
-import { BandConditionsSchema } from './band-conditions-schema'
+import { BandConditionsOutputSchema } from './band-conditions-schema'
 import { summarizeBandConditions } from './band-conditions-summary'
 import type { BandConditionsReportingPort } from '@services/band-conditions/band-conditions-service'
 
@@ -26,8 +26,8 @@ export function registerGetBandConditionsTool(
     {
       title: 'Get Band Conditions',
       description: DESCRIPTION,
-      inputSchema: z.strictObject({}),
-      outputSchema: BandConditionsSchema,
+      inputSchema: VoidInputSchema,
+      outputSchema: BandConditionsOutputSchema,
       annotations: { readOnlyHint: true, openWorldHint: true }
     },
     async () => {

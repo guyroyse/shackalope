@@ -1,7 +1,9 @@
 import type { Band } from './band'
 import type { Callsign } from './callsign'
 import type { Continent } from './continent'
+import type { Coordinates } from './coordinates'
 import type { DXCC_EntityCode } from './dxcc-entity-code'
+import type { Distance } from './distance'
 import type { GridSquare } from './grid-square'
 
 export type FeedState = 'connecting' | 'connected' | 'reconnecting'
@@ -36,10 +38,12 @@ export type ActivityCell = {
   lastHeard: string
 }
 
-/* receivers within this distance of the station's grid count as near us */
+/* receivers within the radius of the center of the station's grid count
+   as near us */
 export type ReceiverArea = {
-  grid: string
-  radiusMiles: number
+  grid: GridSquare
+  center: Coordinates
+  radius: Distance
 }
 
 export type BandActivity = {

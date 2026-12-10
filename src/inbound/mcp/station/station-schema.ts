@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const StationSchema = z.object({
+export const StationOutputSchema = z.object({
   callsign: z.string(),
   operatorName: z.string().nullable(),
   qth: z.string().nullable().describe("The station's location, e.g. a town"),

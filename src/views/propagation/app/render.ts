@@ -1,7 +1,7 @@
 import { renderHF_Row } from '@views/shared/ratings'
 import { renderReadout } from '@views/shared/readouts'
 import type { Readout } from '@views/shared/readouts'
-import type { BandActivity } from '@domain/band-activity'
+import type { BandActivityOutput } from '@inbound/mcp/band-activity/band-activity-schema'
 import {
   readA_Index,
   readBz,
@@ -38,7 +38,10 @@ export function renderConditions(
   panel.dataset.state = 'ready'
 }
 
-export function renderActivity(panel: HTMLElement, activity: BandActivity) {
+export function renderActivity(
+  panel: HTMLElement,
+  activity: BandActivityOutput
+) {
   const totals = stationsByBand(activity)
 
   panel.dataset.activity = activity.area === null ? 'no-grid' : 'ready'
@@ -54,7 +57,7 @@ export function renderActivity(panel: HTMLElement, activity: BandActivity) {
 }
 
 /* which tier each band is in, to tell whether the strip has changed much */
-export function activitySignature(activity: BandActivity): string {
+export function activitySignature(activity: BandActivityOutput): string {
   const totals = stationsByBand(activity)
   return activity.bands
     .map(band => `${band}:${tierOf(totals.get(band) ?? 0)}`)
@@ -103,7 +106,7 @@ function buildReadouts({ solar }: BandConditions): Readout[] {
 }
 
 /* a sender is on one continent, so summing the cells counts each once */
-function stationsByBand({ cells }: BandActivity): Map<string, number> {
+function stationsByBand({ cells }: BandActivityOutput): Map<string, number> {
   const totals = new Map<string, number>()
   for (const { band, stations } of cells)
     totals.set(band, (totals.get(band) ?? 0) + stations)
@@ -133,7 +136,7 @@ function bandItem(band: string, stations: number) {
   return item
 }
 
-function describeActivity({ area, windowMinutes, feed }: BandActivity) {
+function describeActivity({ area, windowMinutes, feed }: BandActivityOutput) {
   if (area === null) return 'Band activity · no station grid set'
   if (feed === 'connecting') return 'Band activity · connecting to PSKReporter'
 
@@ -141,7 +144,7 @@ function describeActivity({ area, windowMinutes, feed }: BandActivity) {
   return `Band activity · stations heard ${near}, last ${windowMinutes} min`
 }
 
-function noticeFor(activity: BandActivity): string | null {
+function noticeFor(activity: BandActivityOutput): string | null {
   const { area, listeningSince, updated, windowMinutes } = activity
 
   if (area === null)

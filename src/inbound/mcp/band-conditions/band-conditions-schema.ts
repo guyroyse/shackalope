@@ -44,7 +44,7 @@ const SolarIndicesSchema = z.object({
   aurora: z.number().nullable()
 })
 
-export const BandConditionsSchema = z.object({
+export const BandConditionsOutputSchema = z.object({
   source: z.string(),
   updated: z
     .string()

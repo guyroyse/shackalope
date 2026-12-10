@@ -1,8 +1,9 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 
+import { VoidInputSchema } from '@inbound/mcp/void-input-schema'
 import { qslImageURI } from '@views/uris'
-import { CardImageSchema } from './card-image-schema'
+import { CardImageOutputSchema } from './card-image-schema'
 import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
 
 /* the model gets names to pass to show_qsl_card, not the images themselves */
@@ -15,8 +16,8 @@ export function registerListQSL_ImagesTool(
     {
       title: 'List QSL Card Images',
       description: 'Lists the saved QSL card background images',
-      inputSchema: z.strictObject({}),
-      outputSchema: z.object({ images: z.array(CardImageSchema) }),
+      inputSchema: VoidInputSchema,
+      outputSchema: z.object({ images: z.array(CardImageOutputSchema) }),
       annotations: { readOnlyHint: true }
     },
     async () => {

@@ -4,6 +4,10 @@ import { z } from 'zod'
 import { toImageName } from '@services/qsl-card/card-image-service'
 import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
 
+const DeleteQSL_ImageInputSchema = z.strictObject({
+  name: z.string().describe('Name of the image to delete')
+})
+
 export function registerDeleteQSL_ImageTool(
   server: McpServer,
   cardImages: CardImageManagementPort
@@ -13,9 +17,7 @@ export function registerDeleteQSL_ImageTool(
     {
       title: 'Delete QSL Card Image',
       description: 'Deletes a saved QSL card background image',
-      inputSchema: z.strictObject({
-        name: z.string().describe('Name of the image to delete')
-      }),
+      inputSchema: DeleteQSL_ImageInputSchema,
       outputSchema: z.object({ deleted: z.boolean() }),
       annotations: { destructiveHint: true, idempotentHint: true }
     },

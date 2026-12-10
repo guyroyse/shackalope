@@ -6,7 +6,6 @@ import type {
   Reception
 } from '@domain/band-activity'
 import { CONTINENTS } from '@domain/continent'
-import type { Coordinates } from '@domain/coordinates'
 import { Distance } from '@domain/distance'
 import type { GridSquare } from '@domain/grid-square'
 import type { Station } from '@domain/station'
@@ -50,7 +49,6 @@ export class BandActivityService implements BandActivityMonitoringPort {
   #now: () => number
   #window = new ActivityWindow(WINDOW_MS)
   #area: ReceiverArea | null = null
-  #center: Coordinates | null = null
   #listeningSince: number | null = null
   #lastAsked = 0
 
@@ -97,28 +95,27 @@ export class BandActivityService implements BandActivityMonitoringPort {
   /* reconnects only when the station's grid changes; an area means the
      feed is open, since only stopping closes it */
   #listenNear(grid: GridSquare, now: number) {
-    const name = grid.toString()
-    if (this.#area?.grid === name) return
+    if (this.#area?.grid.toString() === grid.toString()) return
 
-    const center = gridCenter(grid)
+    const area = { grid, center: gridCenter(grid), radius: RADIUS }
 
     this.#window.clear()
-    this.#feed.connect(squaresWithin(center, RADIUS), reception =>
+    this.#feed.connect(squaresWithin(area.center, area.radius), reception =>
       this.#hear(reception)
     )
 
-    this.#area = { grid: name, radiusMiles: RADIUS.miles }
-    this.#center = center
+    this.#area = area
     this.#listeningSince = now
   }
 
   /* the broker sends whole squares, so the circle's edge is cut here */
   #hear(reception: Reception) {
     const continent = continentOf(reception.senderEntity)
-    if (continent === null || this.#center === null) return
+    if (continent === null || this.#area === null) return
 
+    const { center, radius } = this.#area
     const receiver = gridCenter(reception.receiverGrid)
-    if (distanceBetween(this.#center, receiver).isAtMost(RADIUS))
+    if (distanceBetween(center, receiver).isAtMost(radius))
       this.#window.add(reception, continent)
   }
 
@@ -131,7 +128,6 @@ export class BandActivityService implements BandActivityMonitoringPort {
     this.#feed.close()
     this.#window.clear()
     this.#area = null
-    this.#center = null
     this.#listeningSince = null
   }
 }

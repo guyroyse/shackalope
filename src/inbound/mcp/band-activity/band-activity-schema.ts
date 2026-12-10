@@ -28,7 +28,7 @@ const ReceiverAreaSchema = z.object({
   radiusMiles: z.number()
 })
 
-export const BandActivitySchema = z.object({
+export const BandActivityOutputSchema = z.object({
   source: z.string(),
   updated: z.string().describe(`When this was taken, ${ISO_TIME}`),
   windowMinutes: z.number().describe('Minutes of reports the counts cover'),
@@ -51,3 +51,5 @@ export const BandActivitySchema = z.object({
     .array(ActivityCellSchema)
     .describe('One per band and continent heard; a missing pair was quiet')
 })
+
+export type BandActivityOutput = z.infer<typeof BandActivityOutputSchema>

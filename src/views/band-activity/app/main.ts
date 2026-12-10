@@ -4,7 +4,7 @@ import { summarizeBandActivity } from '@inbound/mcp/band-activity/band-activity-
 import { BAND_ACTIVITY_URI } from '@views/uris'
 import { isBandActivity } from '@views/shared/guards'
 import { connectViewApp, createViewApp } from '@views/shared/view-app'
-import type { BandActivity } from '@domain/band-activity'
+import type { BandActivityOutput } from '@inbound/mcp/band-activity/band-activity-schema'
 
 import { renderBandActivity, renderLegend, showDetail, slot } from './render'
 
@@ -19,7 +19,7 @@ const MODEL_UPDATE_MS = 60_000
 const panel = document.querySelector<HTMLElement>('.panel')!
 const app = createViewApp('band-activity')
 
-let latest: BandActivity | null = null
+let latest: BandActivityOutput | null = null
 let selected: string | null = null
 let toldModel = { at: Date.now(), heard: '' }
 
@@ -57,7 +57,7 @@ async function poll() {
 }
 
 /* rebuilding the grid would drop keyboard focus, so put it back */
-function show(activity: BandActivity) {
+function show(activity: BandActivityOutput) {
   const focused = (document.activeElement as HTMLElement | null)?.dataset.key
 
   latest = activity
@@ -67,7 +67,7 @@ function show(activity: BandActivity) {
     panel.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus()
 }
 
-async function tellModelIfChanged(activity: BandActivity) {
+async function tellModelIfChanged(activity: BandActivityOutput) {
   const heard = heardSignature(activity)
   const now = Date.now()
 
@@ -97,7 +97,7 @@ function listenForSelection() {
   rows.addEventListener('click', select)
 }
 
-function heardSignature({ cells }: BandActivity): string {
+function heardSignature({ cells }: BandActivityOutput): string {
   return cells
     .map(({ band, continent }) => `${band} ${continent}`)
     .sort()

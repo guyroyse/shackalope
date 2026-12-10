@@ -1,12 +1,14 @@
 import { nodent } from '@inbound/mcp/nodent'
-import type { ActivityCell, BandActivity } from '@domain/band-activity'
+import type { ActivityCell } from '@domain/band-activity'
+
+import type { BandActivityOutput } from './band-activity-schema'
 
 const NO_GRID = nodent`
   No band activity: the station has no Maidenhead grid, so there's nowhere to
   listen from. Set one with set_station.
 `
 
-export function summarizeBandActivity(activity: BandActivity): string {
+export function summarizeBandActivity(activity: BandActivityOutput): string {
   const { area, windowMinutes, receivers, bands, cells } = activity
 
   if (area === null) return NO_GRID
@@ -44,7 +46,7 @@ function describeCell({ continent, stations, strongest }: ActivityCell) {
   return `${continent} ${count} (strongest ${strongest.callsign} ${snr} dB)`
 }
 
-function describeListening(activity: BandActivity): string {
+function describeListening(activity: BandActivityOutput): string {
   const { feed, listeningSince, updated, windowMinutes } = activity
   if (feed === 'connecting') return 'Connecting to the PSKReporter feed now.'
   if (feed === 'reconnecting') return 'Reconnecting to the PSKReporter feed.'

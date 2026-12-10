@@ -1,11 +1,12 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
-import { z } from 'zod'
 
-import { BandActivitySchema } from '@inbound/mcp/band-activity/band-activity-schema'
+import { toBandActivityOutput } from '@inbound/mcp/band-activity/band-activity-output'
+import { BandActivityOutputSchema } from '@inbound/mcp/band-activity/band-activity-schema'
 import { summarizeBandActivity } from '@inbound/mcp/band-activity/band-activity-summary'
 import { nodent } from '@inbound/mcp/nodent'
 import { registerViewResource } from '@inbound/mcp/views/view-resource'
+import { VoidInputSchema } from '@inbound/mcp/void-input-schema'
 import { BAND_ACTIVITY_VIEW_URI } from '@views/uris'
 import type { BandActivityMonitoringPort } from '@services/band-activity/band-activity-service'
 
@@ -28,15 +29,20 @@ export function registerBandActivityView(
     {
       title: 'Show Band Activity',
       description: DESCRIPTION,
-      inputSchema: z.strictObject({}),
-      outputSchema: BandActivitySchema,
+      inputSchema: VoidInputSchema,
+      outputSchema: BandActivityOutputSchema,
       annotations: { readOnlyHint: true, openWorldHint: true },
       _meta: { ui: { resourceUri: BAND_ACTIVITY_VIEW_URI } }
     },
     async () => {
-      const activity = await bandActivity.snapshot()
+      const activity = toBandActivityOutput(await bandActivity.snapshot())
       return {
-        content: [{ type: 'text', text: summarizeBandActivity(activity) }],
+        content: [
+          {
+            type: 'text',
+            text: summarizeBandActivity(activity)
+          }
+        ],
         structuredContent: activity
       }
     }

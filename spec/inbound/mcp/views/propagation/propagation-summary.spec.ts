@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { summarizePropagation } from '@inbound/mcp/views/propagation/propagation-summary'
 
-import type { BandActivity } from '@domain/band-activity'
+import type { BandActivityOutput } from '@inbound/mcp/band-activity/band-activity-schema'
 import type { BandConditions } from '@domain/band-conditions'
 
 const SOME_BAND_CONDITIONS: BandConditions = {
@@ -28,7 +28,7 @@ const SOME_BAND_CONDITIONS: BandConditions = {
   ]
 }
 
-const SOME_BAND_ACTIVITY: BandActivity = {
+const SOME_BAND_ACTIVITY: BandActivityOutput = {
   source: 'PSKReporter',
   updated: '2026-12-04T12:30:00.000Z',
   windowMinutes: 15,
@@ -50,7 +50,7 @@ const SOME_BAND_ACTIVITY: BandActivity = {
   ]
 }
 
-const BAND_ACTIVITY_WITHOUT_A_GRID: BandActivity = {
+const BAND_ACTIVITY_WITHOUT_A_GRID: BandActivityOutput = {
   ...SOME_BAND_ACTIVITY,
   area: null
 }

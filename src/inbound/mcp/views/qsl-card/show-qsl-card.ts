@@ -3,9 +3,9 @@ import { registerAppTool } from '@modelcontextprotocol/ext-apps/server'
 import { z } from 'zod'
 
 import { BandSchema } from '@inbound/mcp/band-schema'
-import { CardImageSchema } from '@inbound/mcp/qsl-images/card-image-schema'
+import { CardImageOutputSchema } from '@inbound/mcp/qsl-images/card-image-schema'
 import { nodent } from '@inbound/mcp/nodent'
-import { StationSchema } from '@inbound/mcp/station/station-schema'
+import { StationOutputSchema } from '@inbound/mcp/station/station-schema'
 import { registerViewResource } from '@inbound/mcp/views/view-resource'
 import { QSL_CARD_VIEW_URI, qslImageURI } from '@views/uris'
 import { Callsign } from '@domain/callsign'
@@ -35,14 +35,14 @@ const ContactSchema = z.object({
   rst: z.string().nullable()
 })
 
-const CardSchema = z.object({
-  station: StationSchema,
+const QSL_CardOutputSchema = z.object({
+  station: StationOutputSchema,
   contact: ContactSchema,
   remarks: z.string().nullable(),
-  image: CardImageSchema.nullable()
+  image: CardImageOutputSchema.nullable()
 })
 
-const InputSchema = z.strictObject({
+const ShowQSL_CardInputSchema = z.strictObject({
   callsign: z.string().describe('Callsign of the station worked'),
   operatorName: z
     .string()
@@ -79,7 +79,10 @@ const InputSchema = z.strictObject({
     .describe('Name of a saved background image. Omit to pick automatically.')
 })
 
-type ContactArguments = Omit<z.infer<typeof InputSchema>, 'remarks' | 'image'>
+type ContactArguments = Omit<
+  z.infer<typeof ShowQSL_CardInputSchema>,
+  'remarks' | 'image'
+>
 
 export function registerQSL_CardView(
   server: McpServer,
@@ -92,8 +95,8 @@ export function registerQSL_CardView(
     {
       title: 'Show QSL Card',
       description: DESCRIPTION,
-      inputSchema: InputSchema,
-      outputSchema: CardSchema,
+      inputSchema: ShowQSL_CardInputSchema,
+      outputSchema: QSL_CardOutputSchema,
       _meta: { ui: { resourceUri: QSL_CARD_VIEW_URI } }
     },
     async ({ remarks, image, ...given }) => {

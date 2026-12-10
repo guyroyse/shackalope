@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { nodent } from '@inbound/mcp/nodent'
 import { qslImageURI } from '@views/uris'
-import { CardImageSchema } from './card-image-schema'
+import { CardImageOutputSchema } from './card-image-schema'
 import type { CardImageManagementPort } from '@services/qsl-card/card-image-service'
 
 const DESCRIPTION = nodent`
@@ -11,6 +11,16 @@ const DESCRIPTION = nodent`
   downloaded from a URL or given as base64 data. Saving under an existing name
   replaces that image.
 `
+
+const SaveQSL_ImageInputSchema = z
+  .strictObject({
+    name: z.string().describe('Name to save it under, e.g. "shack"'),
+    url: z.string().optional().describe('http(s) URL of the image'),
+    data: z.string().optional().describe('Base64-encoded image data')
+  })
+  .refine(({ url, data }) => (url === undefined) !== (data === undefined), {
+    message: 'provide exactly one of url or data'
+  })
 
 export function registerSaveQSL_ImageTool(
   server: McpServer,
@@ -21,19 +31,8 @@ export function registerSaveQSL_ImageTool(
     {
       title: 'Save QSL Card Image',
       description: DESCRIPTION,
-      inputSchema: z
-        .strictObject({
-          name: z.string().describe('Name to save it under, e.g. "shack"'),
-          url: z.string().optional().describe('http(s) URL of the image'),
-          data: z.string().optional().describe('Base64-encoded image data')
-        })
-        .refine(
-          ({ url, data }) => (url === undefined) !== (data === undefined),
-          {
-            message: 'provide exactly one of url or data'
-          }
-        ),
-      outputSchema: CardImageSchema
+      inputSchema: SaveQSL_ImageInputSchema,
+      outputSchema: CardImageOutputSchema
     },
     async ({ name, url, data }) => {
       const source = url !== undefined ? { url } : { data: data! }

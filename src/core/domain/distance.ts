@@ -29,6 +29,10 @@ export class Distance {
   isAtMost(other: Distance): boolean {
     return this.#km <= other.#km
   }
+
+  toJSON(): number {
+    return this.miles
+  }
 }
 
 function isValid(km: number): boolean {

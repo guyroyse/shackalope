@@ -1,4 +1,5 @@
-import type { ActivityCell, BandActivity } from '@domain/band-activity'
+import type { ActivityCell } from '@domain/band-activity'
+import type { BandActivityOutput } from '@inbound/mcp/band-activity/band-activity-schema'
 import type { Continent } from '@domain/continent'
 
 type Tier = {
@@ -30,7 +31,7 @@ const STALE_MS = 5 * 60 * 1000
 
 export function renderBandActivity(
   panel: HTMLElement,
-  activity: BandActivity,
+  activity: BandActivityOutput,
   selected: string | null
 ) {
   const { area, feed, bands, continents, cells } = activity
@@ -90,7 +91,7 @@ export function renderLegend(panel: HTMLElement) {
 
 export function showDetail(
   panel: HTMLElement,
-  activity: BandActivity,
+  activity: BandActivityOutput,
   selected: string | null
 ) {
   const detail = slot(panel, 'detail')
@@ -187,7 +188,7 @@ function headerCell(text: string, scope: 'col' | 'row') {
   return header
 }
 
-function renderNotice(panel: HTMLElement, activity: BandActivity) {
+function renderNotice(panel: HTMLElement, activity: BandActivityOutput) {
   const notice = slot(panel, 'notice')
   const message = noticeFor(activity)
 
@@ -195,7 +196,7 @@ function renderNotice(panel: HTMLElement, activity: BandActivity) {
   notice.textContent = message ?? ''
 }
 
-function noticeFor(activity: BandActivity): string | null {
+function noticeFor(activity: BandActivityOutput): string | null {
   const { area, listeningSince, updated, windowMinutes } = activity
 
   if (area === null)
@@ -212,7 +213,7 @@ function noticeFor(activity: BandActivity): string | null {
     : null
 }
 
-function describeWhere({ area, receivers, windowMinutes }: BandActivity) {
+function describeWhere({ area, receivers, windowMinutes }: BandActivityOutput) {
   if (area === null) return 'No station grid set'
 
   const heardBy = receivers === 1 ? '1 receiver' : `${receivers} receivers`
@@ -220,7 +221,7 @@ function describeWhere({ area, receivers, windowMinutes }: BandActivity) {
   return `Heard by ${heardBy} ${within} · last ${windowMinutes} min`
 }
 
-function describeFeed({ feed, updated }: BandActivity): string {
+function describeFeed({ feed, updated }: BandActivityOutput): string {
   if (feed === 'connecting') return 'Connecting'
   if (feed === 'reconnecting') return 'Reconnecting'
   if (feed === null) return 'Not listening'

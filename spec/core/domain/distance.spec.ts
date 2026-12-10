@@ -252,4 +252,45 @@ describe('Distance', () => {
       })
     })
   })
+
+  describe('toJSON', () => {
+    describe('with a distance made in kilometers', () => {
+      it.each([
+        { km: 0, expected: 0 },
+        { km: KILOMETERS_IN_A_MILE, expected: 1 },
+        { km: THE_APP_RADIUS_IN_KILOMETERS, expected: THE_APP_RADIUS_IN_MILES }
+      ])('gives $km km as $expected miles', ({ km, expected }) => {
+        const distance = Distance.km(km)
+
+        const json = distance.toJSON()
+
+        expect(json).toBe(expected)
+      })
+    })
+
+    describe('with a distance made in miles', () => {
+      it.each([
+        { miles: 0, expected: 0 },
+        { miles: 1, expected: 1 },
+        { miles: THE_APP_RADIUS_IN_MILES, expected: THE_APP_RADIUS_IN_MILES },
+        { miles: A_MILEAGE_THAT_DRIFTS, expected: THE_DRIFTED_MILEAGE }
+      ])('gives $miles miles back as $expected', ({ miles, expected }) => {
+        const distance = Distance.miles(miles)
+
+        const json = distance.toJSON()
+
+        expect(json).toBe(expected)
+      })
+    })
+
+    describe('when an object holding it is stringified', () => {
+      it('writes the distance as its miles', () => {
+        const holder = { radius: Distance.miles(THE_APP_RADIUS_IN_MILES) }
+
+        const json = JSON.stringify(holder)
+
+        expect(json).toBe('{"radius":250}')
+      })
+    })
+  })
 })

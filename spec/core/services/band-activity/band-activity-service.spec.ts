@@ -10,7 +10,12 @@ import type {
   ReceptionFeedPort,
   StationLookup
 } from '@services/band-activity/band-activity-service'
-import type { FeedState, Reception } from '@domain/band-activity'
+import type {
+  BandActivity,
+  FeedState,
+  ReceiverArea,
+  Reception
+} from '@domain/band-activity'
 
 type ReceptionListener = (reception: Reception) => void
 
@@ -58,6 +63,28 @@ const NO_ACTIVITY = {
   bands: THE_BANDS,
   continents: THE_CONTINENTS,
   cells: []
+}
+
+const THE_AREA_AROUND_FN31 = {
+  grid: 'FN31',
+  latitude: 41.5,
+  longitude: -73,
+  radiusMiles: 250
+}
+
+/* a subsquare's center is a fraction of a degree, so near enough will do */
+const THE_AREA_AROUND_FN31PR = {
+  grid: 'FN31pr',
+  latitude: expect.closeTo(41.729167, 6),
+  longitude: expect.closeTo(-72.708333, 6),
+  radiusMiles: 250
+}
+
+const THE_AREA_AROUND_EN52 = {
+  grid: 'EN52',
+  latitude: 42.5,
+  longitude: -89,
+  radiusMiles: 250
 }
 
 const THE_SQUARES_NEAR_FN31 = [
@@ -299,6 +326,21 @@ function stationAt(grid: string | null): Station {
   })
 }
 
+/* toEqual sees nothing inside a value object, so compare the area by the
+   values it holds */
+function partsOf({ grid, center, radius }: ReceiverArea) {
+  return {
+    grid: grid.toString(),
+    latitude: center.latitude,
+    longitude: center.longitude,
+    radiusMiles: radius.miles
+  }
+}
+
+function withPlainArea(activity: BandActivity) {
+  return { ...activity, area: partsOf(activity.area!) }
+}
+
 function serviceAt(grid: string | null) {
   const clock = new FakeClock()
   const feed = new FakeFeed()
@@ -367,9 +409,9 @@ describe('BandActivityService', () => {
 
         const activity = await service.snapshot()
 
-        expect(activity).toEqual({
+        expect(withPlainArea(activity)).toEqual({
           ...NO_ACTIVITY,
-          area: { grid: 'FN31', radiusMiles: 250 },
+          area: THE_AREA_AROUND_FN31,
           feed: 'connecting',
           listeningSince: '2026-12-05T12:00:00.000Z'
         })
@@ -399,12 +441,12 @@ describe('BandActivityService', () => {
     })
 
     describe('with a six character grid', () => {
-      it('names the area by the whole grid', async () => {
+      it('names the area by the whole grid and centers it on the subsquare', async () => {
         const { service } = serviceAt(A_SIX_CHARACTER_GRID)
 
         const activity = await service.snapshot()
 
-        expect(activity.area).toEqual({ grid: 'FN31pr', radiusMiles: 250 })
+        expect(partsOf(activity.area!)).toEqual(THE_AREA_AROUND_FN31PR)
       })
 
       it('connects for the squares within 250 miles of the subsquare', async () => {
@@ -482,8 +524,8 @@ describe('BandActivityService', () => {
 
         const activity = await service.snapshot()
 
-        expect([activity.area, activity.listeningSince]).toEqual([
-          { grid: 'EN52', radiusMiles: 250 },
+        expect([partsOf(activity.area!), activity.listeningSince]).toEqual([
+          THE_AREA_AROUND_EN52,
           '2026-12-05T12:01:00.000Z'
         ])
       })

@@ -1,9 +1,10 @@
 import type { McpServer } from '@modelcontextprotocol/server'
-import { z } from 'zod'
 
 import { nodent } from '@inbound/mcp/nodent'
+import { VoidInputSchema } from '@inbound/mcp/void-input-schema'
 import { BAND_ACTIVITY_URI } from '@views/uris'
-import { BandActivitySchema } from './band-activity-schema'
+import { toBandActivityOutput } from './band-activity-output'
+import { BandActivityOutputSchema } from './band-activity-schema'
 import { summarizeBandActivity } from './band-activity-summary'
 import type { BandActivityMonitoringPort } from '@services/band-activity/band-activity-service'
 
@@ -30,15 +31,18 @@ export function registerGetBandActivityTool(
     {
       title: 'Get Band Activity',
       description: DESCRIPTION,
-      inputSchema: z.strictObject({}),
-      outputSchema: BandActivitySchema,
+      inputSchema: VoidInputSchema,
+      outputSchema: BandActivityOutputSchema,
       annotations: { readOnlyHint: true, openWorldHint: true }
     },
     async () => {
-      const activity = await bandActivity.snapshot()
+      const activity = toBandActivityOutput(await bandActivity.snapshot())
       return {
         content: [
-          { type: 'text', text: summarizeBandActivity(activity) },
+          {
+            type: 'text',
+            text: summarizeBandActivity(activity)
+          },
           {
             type: 'resource_link',
             uri: BAND_ACTIVITY_URI,

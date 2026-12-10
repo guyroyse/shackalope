@@ -3,6 +3,8 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { Callsign } from '@domain/callsign'
+import { Coordinates } from '@domain/coordinates'
+import { Distance } from '@domain/distance'
 import { GridSquare } from '@domain/grid-square'
 import { Station } from '@domain/station'
 import { buildMcpServer } from '@inbound/mcp/mcp-server'
@@ -51,6 +53,23 @@ const SOME_BAND_CONDITIONS: BandConditions = {
 }
 
 const SOME_BAND_ACTIVITY: BandActivity = {
+  source: 'PSKReporter (pskreporter.info), via its MQTT feed',
+  updated: '2026-12-05T18:42:37.512Z',
+  windowMinutes: 15,
+  area: {
+    grid: GridSquare.parse('FN31'),
+    center: Coordinates.of(41.5, -73),
+    radius: Distance.miles(250)
+  },
+  feed: 'connected',
+  listeningSince: '2026-12-05T18:30:00.000Z',
+  receivers: 0,
+  bands: [],
+  continents: [],
+  cells: []
+}
+
+const THE_BAND_ACTIVITY_JSON = {
   source: 'PSKReporter (pskreporter.info), via its MQTT feed',
   updated: '2026-12-05T18:42:37.512Z',
   windowMinutes: 15,
@@ -284,7 +303,7 @@ describe('buildMcpServer', () => {
         name: 'get_band_activity'
       })
 
-      expect(structuredContent).toEqual(SOME_BAND_ACTIVITY)
+      expect(structuredContent).toEqual(THE_BAND_ACTIVITY_JSON)
     })
 
     it('reads a solar image from the solar image library', async () => {

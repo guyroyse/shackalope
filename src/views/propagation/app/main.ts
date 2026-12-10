@@ -4,9 +4,9 @@ import { summarizePropagation } from '@inbound/mcp/views/propagation/propagation
 import { BAND_ACTIVITY_URI, BAND_CONDITIONS_URI } from '@views/uris'
 import { isBandActivity, isBandConditions } from '@views/shared/guards'
 import { connectViewApp, createViewApp } from '@views/shared/view-app'
-import type { BandActivity } from '@domain/band-activity'
+import type { BandActivityOutput } from '@inbound/mcp/band-activity/band-activity-schema'
 import type { BandConditions } from '@domain/band-conditions'
-import type { Propagation } from '@inbound/mcp/views/propagation/propagation-schema'
+import type { PropagationOutput } from '@inbound/mcp/views/propagation/propagation-schema'
 
 import {
   activitySignature,
@@ -28,7 +28,7 @@ const panel = document.querySelector<HTMLElement>('.panel')!
 const app = createViewApp('propagation')
 
 let conditions: BandConditions | null = null
-let activity: BandActivity | null = null
+let activity: BandActivityOutput | null = null
 let toldModel = { at: Date.now(), signature: '' }
 
 app.addEventListener('toolresult', ({ structuredContent, isError }) => {
@@ -85,7 +85,7 @@ function showConditions(fresh: BandConditions) {
   renderConditions(panel, fresh)
 }
 
-function showActivity(fresh: BandActivity) {
+function showActivity(fresh: BandActivityOutput) {
   activity = fresh
   renderActivity(panel, fresh)
 }
@@ -117,7 +117,7 @@ async function readJSON(uri: string): Promise<unknown> {
   return content && 'text' in content ? JSON.parse(content.text) : null
 }
 
-function isPropagation(value: unknown): value is Propagation {
+function isPropagation(value: unknown): value is PropagationOutput {
   if (typeof value !== 'object' || value === null) return false
   const { conditions, activity } = value as Record<string, unknown>
   return isBandConditions(conditions) && isBandActivity(activity)

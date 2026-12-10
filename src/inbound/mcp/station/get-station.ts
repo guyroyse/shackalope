@@ -1,10 +1,10 @@
 import type { McpServer } from '@modelcontextprotocol/server'
-import { z } from 'zod'
 
 import { nodent } from '@inbound/mcp/nodent'
+import { VoidInputSchema } from '@inbound/mcp/void-input-schema'
 import { STATION_URI } from '@views/uris'
 import { describeStation } from './station-description'
-import { StationSchema } from './station-schema'
+import { StationOutputSchema } from './station-schema'
 import type { StationManagementPort } from '@services/station/station-service'
 
 const MIME_TYPE = 'application/json'
@@ -23,8 +23,8 @@ export function registerGetStationTool(
     {
       title: 'Get Station',
       description: DESCRIPTION,
-      inputSchema: z.strictObject({}),
-      outputSchema: StationSchema,
+      inputSchema: VoidInputSchema,
+      outputSchema: StationOutputSchema,
       annotations: { readOnlyHint: true }
     },
     async () => {

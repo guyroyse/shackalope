@@ -4,10 +4,17 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { BANDS } from '@domain/band'
 import type { Band } from '@domain/band'
+import { Coordinates } from '@domain/coordinates'
+import { Distance } from '@domain/distance'
+import { GridSquare } from '@domain/grid-square'
 import { registerPropagationView } from '@inbound/mcp/views/propagation/show-propagation'
 
 import type { BandActivityMonitoringPort } from '@services/band-activity/band-activity-service'
-import type { ActivityCell, BandActivity } from '@domain/band-activity'
+import type {
+  ActivityCell,
+  BandActivity,
+  ReceiverArea
+} from '@domain/band-activity'
 import type { BandConditionsReportingPort } from '@services/band-conditions/band-conditions-service'
 import type { BandConditions } from '@domain/band-conditions'
 
@@ -125,6 +132,13 @@ const A_40M_SOUTH_AMERICA_CELL: ActivityCell = {
   lastHeard: '2026-12-05T18:39:00.000Z'
 }
 
+/* the center of FN31pr, near enough; it never reaches the wire */
+const AN_AREA_AROUND_FN31PR: ReceiverArea = {
+  grid: GridSquare.parse('FN31pr'),
+  center: Coordinates.of(41.729167, -72.708333),
+  radius: Distance.miles(250)
+}
+
 /* what BandActivityService returns when the station has no grid */
 const SOME_ACTIVITY_WITHOUT_A_GRID: BandActivity = {
   source: THE_SOURCE,
@@ -144,7 +158,7 @@ const SOME_ACTIVITY_JUST_CONNECTING: BandActivity = {
   source: THE_SOURCE,
   updated: '2026-12-05T18:42:37.512Z',
   windowMinutes: 15,
-  area: { grid: 'FN31pr', radiusMiles: 250 },
+  area: AN_AREA_AROUND_FN31PR,
   feed: 'connecting',
   listeningSince: '2026-12-05T18:42:37.512Z',
   receivers: 0,
@@ -158,7 +172,7 @@ const SOME_ACTIVITY_HEARD: BandActivity = {
   source: THE_SOURCE,
   updated: '2026-12-05T18:42:37.512Z',
   windowMinutes: 15,
-  area: { grid: 'FN31pr', radiusMiles: 250 },
+  area: AN_AREA_AROUND_FN31PR,
   feed: 'connected',
   listeningSince: '2026-12-05T18:20:04.118Z',
   receivers: 7,
